@@ -16,6 +16,14 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+if (args is ["--extension-callable", var callJp, var callEn, var callEdition, var callFolder])
+    return NativeExtensionProbe.Run(callJp, callEn, callEdition, callFolder, callable: true);
+if (args is ["--extension-probe", var probeJp, var probeEn, var probeEdition, var probeFolder])
+    return NativeExtensionProbe.Run(probeJp, probeEn, probeEdition, probeFolder);
+if (args is ["--extension-metadata", var metadataImage, var metadataFolder])
+    return NativeElfMetadataSurvey.Run(metadataImage, metadataFolder);
+if (args is ["--extension-survey", var layoutImage, var layoutFolder])
+    return NativeExtensionSurvey.Run(layoutImage, layoutFolder);
 if (args is ["--inspect-placement", string imagePath, string archiveIndex, string placementGroup, string placementSlot])
     return PlacementExportInspection.Run(imagePath, archiveIndex, placementGroup, placementSlot);
 if (args is ["--inspect-army-starts", string armyImagePath, string mapArchiveIndex, string groupIndex, string armyNumber])
@@ -584,6 +592,10 @@ Test("Skill, starting item and bracket fields agree with the decoders",()=>{
     Equal("Yes",FieldCodec.Format(CharacterFields.Record.First(f=>f.IsFlag),1));
     Equal("S",FieldCodec.Format(ItemEncoder.Field("durability"),0));
 });
+TemporarySkillAssignmentTests.Run(Test);
+NativeExtensionLayoutTests.Run(Test);
+NativeExtensionActivationTests.Run(Test);
+NativeElfMetadataTests.Run(Test);
 RuleAndFieldTests.Run(Test);
 Test("Live game: units, record and item edits, rules and undo over a stand-in for PCSX2",()=>{
     var memory=new byte[0x02000000];
