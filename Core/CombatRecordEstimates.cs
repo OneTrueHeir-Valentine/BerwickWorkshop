@@ -3,7 +3,7 @@ namespace Berwick.Core;
 /// <summary>Record-based estimates for existing native stat choices. Effective combat inputs are explicit, not inferred.</summary>
 public static class CombatRecordEstimates
 {
-    public static bool Supports(string key) => key is "physical" or "magic" or "speed";
+    public static bool Supports(string key) => key is "physical" or "magic" or "speed" or "physical-defense" or "magic-defense";
     public static IReadOnlyList<Formula> Catalogue { get; } =
     [
         new("physical", "Physical attack", "Weapon Might + selected effective stat + other attack contribution",
@@ -24,7 +24,19 @@ public static class CombatRecordEstimates
              new("Carrying share",FormulaTermKind.Editable,"","All, half, quarter or eighth.",101),
              new("Equipment weight",FormulaTermKind.Input,"","From the selected weapon and optional shield; enter other weight adjustments explicitly.")],
             ["The calculator uses nonnegative whole effective stats and rounds the carrying contribution down. The displayed result is before any unresolved final speed bounds or battle-specific effects."],
-            "Existing native speed and carrying bindings 0x0017C514, 0x0017C4E0, 0x0017C4EC/0x0017C4F4; Mechanics attack speed entry.","Attack speed")
+            "Existing native speed and carrying bindings 0x0017C514, 0x0017C4E0, 0x0017C4EC/0x0017C4F4; Mechanics attack speed entry.","Attack speed"),
+        new("physical-defense", "Physical defense", "Effective defense stat + other defense + conditional shield protection",
+            [new("Defense stat",FormulaTermKind.Editable,"","Existing native defense stat selection.",97),
+             new("Shield guard",FormulaTermKind.Editable,"","Portion of usable shield Might on a failed block.",10),
+             new("Shield block",FormulaTermKind.Editable,"","Normal, Always or Never for eligible block attempts.",9),
+             new("Other defense",FormulaTermKind.Input,"","Enter contributions not already included in the effective stat.")],
+            ["Supply defense after Guard, Desperation and other nonshield adjustments. A successful block adds full Might in total, not Might plus guard. Ineligible or ignored shields add nothing. This is not a damage forecast; attacks ignoring defense require separate handling."],
+            "Existing defense stat binding 0x0017B9F8/0x0017BB48 and shield guard rule.","Physical defense"),
+        new("magic-defense", "Magic defense", "Effective magic defense stat + elemental and other defense bonuses",
+            [new("Defense stat",FormulaTermKind.Editable,"","Existing native magic defense stat selection.",98),
+             new("Resistance and other bonuses",FormulaTermKind.Input,"","Enter contributions not already included in the effective stat.")],
+            ["For an ordinary magic damage component. Shields do not reduce that component. Mixed damage, immunity and resistance effects are not inferred."],
+            "Existing magic defense stat binding 0x0017B6C0 and Mechanics magic defense entry.","Magic defense")
     ];
     public static int Setting(EditSession session,int id,bool original)
     {
@@ -37,10 +49,32 @@ public static class CombatRecordEstimates
         3=>c.Mind+side.Unit.MindBonus,4=>c.Hp+side.Unit.HpBonus,_=>throw new EditException("Unknown stat choice.")
     };
     public static (int? Value,string Steps) Evaluate(EditSession session,string key,bool original,FormulaRecordSide side,ItemRecord? shield,
-        int? effectivePrimary,int? effectiveCarry,int? adjustment)
+        int? effectivePrimary,int? effectiveCarry,int? adjustment, int shieldOutcome = 0)
     {
         static int Required(int? n,string label) => n is >=0 and <=1023 ? n.Value : throw new EditException($"Enter {label} between 0 and 1023.");
         if(!Supports(key)) throw new EditException("Unknown combat formula.");
+        if(key is "physical-defense" or "magic-defense")
+        {
+            bool magical=key=="magic-defense";
+            int stat=Setting(session,magical?98:97,original);
+            int effective=Required(effectivePrimary,GameRules.StatNames[stat]);
+            if(adjustment is not int bonus || bonus is < -1023 or > 1023) throw new EditException("Enter other defense bonuses explicitly, including zero if none.");
+            int protection=0;
+            if(!magical)
+            {
+                if(shieldOutcome is <0 or >2) throw new EditException("Select a shield outcome.");
+                if(shieldOutcome!=0)
+                {
+                    if(shield is null || shield.IsUnused || shield.Category is not ("Small shield" or "Medium shield" or "Large shield")) throw new EditException("Select a usable shield for the stated block outcome.");
+                    int mode=Setting(session,9,original);
+                    if((mode==1 && shieldOutcome==1)||(mode==2 && shieldOutcome==2)) throw new EditException("The selected block outcome conflicts with the rule for an eligible roll.");
+                    int might=shield.Might,guard=Setting(session,10,original);
+                    protection=shieldOutcome==2?might:guard switch {0=>0,1=>might/4,2=>might/2,3=>might,4=>might==0?0:Math.Max(1,might/4),5=>might==0?0:Math.Max(1,might/2),_=>throw new EditException("Unknown shield guard setting.")};
+                }
+            }
+            int defense=checked(effective+bonus+protection);
+            return (defense,$"{GameRules.StatNames[stat]} {effective} + other {bonus} + shield {protection} = {defense}");
+        }
         string type=side.Item.Category;
         bool spell=type is "Fire" or "Thunder" or "Wind" or "Holy" or "Dark";
         if(key=="magic" && !spell || key=="physical" && (spell || WeaponFamilies.LevelFor(type) is null || WeaponFamilies.IsSupport(type)))
