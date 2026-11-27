@@ -25,7 +25,7 @@ internal static class NativeExtensionProbe
         if (a.Offset != Offset || a.Length != Marker.Length) throw new EditException("Unexpected loader probe allocation.");
         return a;
     }
-    public static int Run(string japanese, string english, string edition, string folder)
+    public static int Run(string japanese, string english, string edition, string folder, bool callable = false)
     {
         var jp = Inspector.Inspect(japanese); var en = Inspector.Inspect(english);
         if (!jp.IsVerifiedOriginal || !en.IsVerifiedOriginal || jp.ExecutableFile is null || en.ExecutableFile is null ||
@@ -38,7 +38,23 @@ internal static class NativeExtensionProbe
         var disc = edition switch { "JP" => jp, "EN" => en, _ => throw new EditException("Select JP or EN.") };
         var exe = disc.ExecutableFile!;
         byte[] original = jpPage.AsSpan(Offset, Length).ToArray();
-        var markerPatch = new DiscPatch(exe.Offset + allocation.FileOffset, Marker, original);
+        // Callable probe replaces the accepted marker with a transparent trampoline.
+        // The original instruction is move v0,s0; the next word is its original NOP.
+        const uint hook = 0x00177FF0, continuation = 0x00177FF8;
+        static uint Jump(uint target) => 0x08000000u | ((target >> 2) & 0x03FFFFFFu);
+        byte[] code = callable ? new uint[] { 0x0200102Du, Jump(continuation), 0u, 0u }.SelectMany(Word).ToArray() : Marker;
+        var markerPatch = new DiscPatch(exe.Offset + allocation.FileOffset, code, original);
+        DiscPatch? hookPatch = null;
+        if (callable)
+        {
+            foreach (var originalDisc in new[] { jp, en })
+            {
+                var file = originalDisc.ExecutableFile!;
+                if (!Read(originalDisc.Path, file.Offset + GameRules.FileOf(hook), 8).AsSpan().SequenceEqual(new uint[] { 0x0200102Du, 0u }.SelectMany(Word).ToArray()))
+                    throw new EditException("Original Parry return instructions do not match the trace.");
+            }
+            hookPatch = new DiscPatch(exe.Offset + GameRules.FileOf(hook), Word(Jump(allocation.Address)), Word(0x0200102Du));
+        }
         // Use the same shared sites as the released shield rule. No second header encoder.
         var guard = GameRules.ById(10);
         var offsets = Enumerable.Range(0, 8).Select(i => 0x74L + 4L * i).Append(GameRules.FileOf(0x00126114)).ToHashSet();
@@ -57,20 +73,20 @@ internal static class NativeExtensionProbe
             throw new EditException("Coexistence would alter shared activation.");
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, "original-probe-region.dat"), original);
-        var report = new List<string> { $"Edition: {edition}; original SHA256: {disc.Sha256}", $"Probe VA 0x{allocation.Address:X8}; ELF offset 0x{allocation.FileOffset:X}; original region SHA256 {RegionHash}", "16 bytes of nonloaded debug data replaced only in test copies. No executable hook; no gameplay function." };
+        var report = new List<string> { $"Edition: {edition}; original SHA256: {disc.Sha256}", $"Probe VA 0x{allocation.Address:X8}; ELF offset 0x{allocation.FileOffset:X}; original region SHA256 {RegionHash}", callable ? "Transparent Parry return trampoline; 16 original debug bytes backed up. No new skill or changed calculation." : "16 bytes of nonloaded debug data replaced only in test copies. No executable hook; no gameplay function." };
         void Export(string name, IEnumerable<DiscPatch> list)
         {
-            var patches = list.Append(markerPatch).ToArray();
+            var patches = callable ? list.Append(markerPatch).Append(hookPatch!).ToArray() : list.Append(markerPatch).ToArray();
             var path = Path.Combine(folder, name+".iso");
             var r = Exporter.Export(disc.Path, disc.Sha256, path, patches);
-            if (!Read(path, markerPatch.Offset, Length).AsSpan().SequenceEqual(Marker)) throw new EditException("Probe readback differs.");
+            if (!Read(path, markerPatch.Offset, Length).AsSpan().SequenceEqual(code)) throw new EditException("Probe readback differs.");
             foreach (var p in patches)
                 if (!Read(path,p.Offset,p.Bytes.Length).AsSpan().SequenceEqual(p.Bytes)) throw new EditException("Export readback differs.");
             report.Add($"{name}: {r.PatchCount} patches; SHA256 {r.Sha256}; readback passed; runtime not tested.");
             Console.WriteLine(report[^1]);
         }
-        Export("Probe-Only", activationPatches);
-        Export("Shield-And-Probe", shield);
+        Export(callable ? "Callable-Only" : "Probe-Only", activationPatches);
+        Export(callable ? "Shield-And-Callable" : "Shield-And-Probe", shield);
         if (Inspector.Inspect(disc.Path).Sha256 != disc.Sha256) throw new EditException("Original image changed.");
         File.WriteAllLines(Path.Combine(folder,"probe-report.txt"), report);
         return 0;

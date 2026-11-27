@@ -16,6 +16,8 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+if (args is ["--extension-callable", var callJp, var callEn, var callEdition, var callFolder])
+    return NativeExtensionProbe.Run(callJp, callEn, callEdition, callFolder, callable: true);
 if (args is ["--extension-probe", var probeJp, var probeEn, var probeEdition, var probeFolder])
     return NativeExtensionProbe.Run(probeJp, probeEn, probeEdition, probeFolder);
 if (args is ["--extension-metadata", var metadataImage, var metadataFolder])
