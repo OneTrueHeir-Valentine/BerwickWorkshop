@@ -16,6 +16,8 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+if (args is ["--formula-furniture-real", var formulaImage, var formulaFolder])
+    return FormulaFurnitureRealCheck.Run(formulaImage, formulaFolder);
 if (args is ["--inspect-placement", string imagePath, string archiveIndex, string placementGroup, string placementSlot])
     return PlacementExportInspection.Run(imagePath, archiveIndex, placementGroup, placementSlot);
 if (args is ["--inspect-army-starts", string armyImagePath, string mapArchiveIndex, string groupIndex, string armyNumber])
