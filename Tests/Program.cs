@@ -217,6 +217,7 @@ Test("Skill delivery bindings use source codes, not the personal skill numbering
     Equal("Skill: Counter (effect 10)",DishData.EffectName(10));
     Equal("Skill: Counter (effect 29)",DishData.EffectName(29));
 });
+RecordResearchTests.Run(Test);
 Test("Extended starting items survive project reopen without changing bag bytes",()=>{
     var disc=BulkEditTests.Fixture();var session=new EditSession(disc);
     Equal(8,CharacterFields.ItemSlots);Equal(5,CharacterFields.VerifiedItemSlots);

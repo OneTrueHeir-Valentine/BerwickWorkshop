@@ -13,9 +13,10 @@ public partial class MainWindow
     private async void EventTabChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ScriptTabs is null || !ReferenceEquals(e.Source, ScriptTabs)
-            || ScriptTabs.SelectedIndex is not (1 or 2 or 3) || events is not { } library
+            || ScriptTabs.SelectedIndex is not (1 or 2 or 3 or 5) || events is not { } library
             || EventList.SelectedValue is not int selected) return;
-        if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
+        if (ScriptTabs.SelectedIndex == 5) await ShowEventRelatedRecords(library, selected);
+        else if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
         else await ShowEventReferences(library, selected);
     }
 

@@ -783,6 +783,7 @@ public partial class MainWindow : Window
             UpdateTextButtons(number);
             if (ScriptTabs.SelectedIndex is 1 or 2) await ShowEventReferences(library, number);
             else if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
+            else if (ScriptTabs.SelectedIndex == 5) await ShowEventRelatedRecords(library, number);
         }
         catch(InvalidDataException){EventText.Text="This event could not be read.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
         UpdateEditButtons();
@@ -1173,6 +1174,12 @@ public partial class MainWindow : Window
         Section("Personal skills");Text(c.Skills.Count==0?"None":string.Join(", ",c.Skills));
         Section("Learned on level up");
         if(c.Learned.Count==0)Text("None");else foreach(var l in c.Learned)Pair(l.Skill,$"Level {l.Level}");
+        if(session is { } activeSession)
+        {
+            var inspectSkills=new Button { Content="Inspect skill sources", HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(0,4,0,8) };
+            inspectSkills.Click+=(_,_)=>new SkillSourcesWindow(activeSession,c.Id){Owner=this}.ShowDialog();
+            CharacterFields.Children.Add(inspectSkills);
+        }
         Section("Starting items");
         if(c.Items.Count==0)Text("None");else foreach(var i in c.Items)Pair(i.Name,i.Durability.ToString());
         if(primary?.BagBytes.TryGetValue(c.Id,out var bag)==true)
