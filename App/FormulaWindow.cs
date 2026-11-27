@@ -87,10 +87,17 @@ public sealed class FormulaWindow : Window
         foreach (string limit in formula.Limits) details.Children.Add(Text(limit, 13, false, Brushes.DimGray));
         details.Children.Add(Text("Evidence: " + formula.Evidence, 12, false, Brushes.DimGray));
         var records = new Button { Content = "Compare selected records", HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 8) };
-        records.Click += (_, _) => new RecordFormulaWindow(session, formula.Key) { Owner = this }.ShowDialog();
+        records.Click += (_, _) =>
+        {
+            Window window = CombatRecordEstimates.Supports(formula.Key) ? new CombatRecordWindow(session, formula.Key) : new RecordFormulaWindow(session, formula.Key);
+            window.Owner = this; window.ShowDialog();
+        };
         details.Children.Add(records);
-        details.Children.Add(Text("Try it", 15, true));
-        details.Children.Add(Calculator(formula));
+        if (!CombatRecordEstimates.Supports(formula.Key))
+        {
+            details.Children.Add(Text("Try it", 15, true));
+            details.Children.Add(Calculator(formula));
+        }
     }
 
     private UIElement Calculator(Formula formula)

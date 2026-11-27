@@ -92,6 +92,7 @@ public static class Formulas
         ["Small and medium shields share their animations in tested classes; large shields use different ones. Size permission, level and cap are separate."],
         "Program reading (0x00177C70); block roll checked in a running game.",
         "Shield block chance"),
+        .. CombatRecordEstimates.Catalogue,
     ];
 
     public static Formula ByKey(string key) => All.FirstOrDefault(f => f.Key == key) ?? throw new EditException($"There is no formula called \"{key}\".");
