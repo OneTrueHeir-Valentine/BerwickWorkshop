@@ -36,7 +36,7 @@ public sealed class GameRule(int id, string key, string name, string description
     /// <summary>Checked in a running game. Source-bound experimental rules can also be offered separately.</summary>
     public bool Confirmed { get; } = confirmed;
     /// <summary>Existing source-bound settings offered for deliberate testing. This is not gameplay confirmation.</summary>
-    public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266);
+    public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 268 or 269 or 270 or 271 or 272 or 273);
     public bool EditorVisible => Confirmed || ExperimentalEditor;
     /// <summary>Rules that share a group are shown together as one formula; Short is the name inside the group.</summary>
     public string Group { get; init; } = "";
@@ -314,6 +314,7 @@ public static partial class GameRules
         ["Leader"] = "Each ally within range gets this much avoid for every unit with Leader near it. The game gives 5, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
         ["Protector"] = "Each ally within range gets this much defense for every unit with Protector near it. The game gives 5, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
         ["Resistor"] = "Each ally within range gets this much magic defense for every unit with Resistor near it. The game gives 5, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
+        [OutcomeThresholdGroup] = "Experimental terms in the post-combat outcome calculation. The four deductions and conditional scaling retain the original branch conditions, food modifiers, protection checks and final clamp. Some branch identities remain unresolved; these are not a complete cripple probability formula.",
         [InjuryGroup] = "The injury roll starts with the base, adds the knife bonus for knives, the Flourish bonus, food and item contributions, then compares with a roll from 0 to 99. Robust and Robust+ can bypass this injury path. Crippling is a separate outcome; its complete formula is not yet resolved. The game's base is 3 and the knife bonus 6.",
         ["Miracle"] ="When a hit would kill a unit with Miracle, the hit is rolled again with the attacker's hit lowered by this much. The game takes off 10.",
         ["Mug"] = "From an adjacent hex, a hit can take an item the enemy is not using. The chance is the unit's level divided by 10 plus this base, plus any steal bonus on the unit's items, in percent. The game's base is 3. The level contribution can also be changed independently.",
@@ -1206,6 +1207,7 @@ public static partial class GameRules
         Limit(7, "defenseLimit", "Defense bonus limit", "The most Defense a character can gain above the class base. The game stores at most 15.", 15, 15, 0x00174C7C, 0x0017474C),
         Limit(8, "mindLimit", "Mind bonus limit", "The most Mind a character can gain above the class base. The game stores at most 15.", 15, 15, 0x00174C94, 0x00174764),
         ..FormulaTermRules(),
+        ..OutcomeFormulaRules(),
         .. PromotionQuestWindows.Rules,
     ]);
 

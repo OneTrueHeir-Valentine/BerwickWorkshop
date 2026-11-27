@@ -30,6 +30,8 @@ if (args is ["--workshop-catalogue-audit", var auditFolder])
     return WorkshopCatalogueAudit.Run(auditFolder);
 if (args is ["--starting-slots-real", var slotsImage, var slotsFolder])
     return StartingSlotsRealCheck.Run(slotsImage, slotsFolder);
+if (args is ["--outcome-terms-real", var outcomeImage, var outcomeFolder])
+    return OutcomeFormulaTests.RealCheck(outcomeImage, outcomeFolder);
 if (args is ["--workshop-effects-real", var effectsImage, var effectsFolder])
     return WorkshopEffectsRealCheck.Run(effectsImage, effectsFolder);
 if (args is ["--item-survey", var surveyImage])
@@ -219,6 +221,7 @@ Test("Skill delivery bindings use source codes, not the personal skill numbering
 });
 RecordResearchTests.Run(Test);
 CombatRecordEstimateTests.Run(Test);
+OutcomeFormulaTests.Run(Test);
 Test("Extended starting items survive project reopen without changing bag bytes",()=>{
     var disc=BulkEditTests.Fixture();var session=new EditSession(disc);
     Equal(8,CharacterFields.ItemSlots);Equal(5,CharacterFields.VerifiedItemSlots);
