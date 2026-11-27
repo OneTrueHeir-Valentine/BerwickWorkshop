@@ -36,7 +36,7 @@ public sealed class GameRule(int id, string key, string name, string description
     /// <summary>Checked in a running game. Source-bound experimental rules can also be offered separately.</summary>
     public bool Confirmed { get; } = confirmed;
     /// <summary>Existing source-bound settings offered for deliberate testing. This is not gameplay confirmation.</summary>
-    public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 268 or 269 or 270 or 271 or 272 or 273);
+    public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 267 or 268 or 269 or 270 or 271 or 272 or 273);
     public bool EditorVisible => Confirmed || ExperimentalEditor;
     /// <summary>Rules that share a group are shown together as one formula; Short is the name inside the group.</summary>
     public string Group { get; init; } = "";

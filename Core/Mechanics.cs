@@ -128,7 +128,7 @@ public static class Mechanics
             MechanicStatus.Confirmed, "Program reading (0x0022753C to 0x002277C0), checked in a running game", [new("Bane skill chances", SkillsPage, 42)]),
         new("Skills", "Parry chance", "(Weapon level + 10) ÷ 2 when eligible, plus equipped weapon Parry bonus",
             "A parry cancels the hit completely. The game also adds special item effect 112 after the base chance; its eligibility behavior remains experimental.",
-            MechanicStatus.Located, "Base formula checked in game; item modifier at 0x00177FE8", [new("Global Parry numerator bonus", SkillsPage, 50), new("Item Parry bonus", Items), new("Parry rule", Rules, 1)]),
+            MechanicStatus.Located, "Base formula checked in game; item modifier at 0x00177FE8", [new("Global Parry numerator bonus", SkillsPage, 50), new("Proficiency before halving", SkillsPage, 267), new("Item Parry bonus", Items), new("Parry rule", Rules, 1)]),
         new("Skills", "Active skill bonuses", "Aim +33 hit, Focus Chant +30 hit, Desperation +22 hit and no defense, Throw +10 hit, Deadeye -15 hit, Sunder +25 critical, Pulverize doubles attack",
             "These apply only to the attack the skill is used for.",
             MechanicStatus.Located, "Program reading (battle setup 0x0022C060 to 0x0022C1B4, equipment window 0x00389C68); Aim, Deadeye, Sunder and Desperation checked in a running game",

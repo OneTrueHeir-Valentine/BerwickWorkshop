@@ -166,7 +166,11 @@ public partial class MainWindow
                 int value=RuleSetting(ruleId);
                 effect=string.Format(effect,ruleId==250?(value==1?"Reese has Miracle: a hit that would defeat him is rolled again at 10 less hit.":"No effect (turned off on the Game rules page)."):value.ToString());
             }
-            bool assignable = GameRules.FurnitureTriggerRules.ContainsKey(row.Id);
+            bool assignable = GameRules.FurnitureTriggerPieces.Contains(row.Id);
+            if (FurnitureEvents.OriginalDisplayFlag(row.Id) is int displayFlag)
+                AddPair(FurnitureFields,"Original display flag",$"{displayFlag} (event 1013; see Related events for current script)");
+            if (FurnitureEvents.EffectFlag(row.Id) is int effectFlag)
+                AddPair(FurnitureFields,"Original effect flag",effectFlag.ToString());
             AddPair(FurnitureFields,assignable ? "Original effect (before reassignment)" : "While shown in Reese's room",effect);
             if(FurniturePrices.EffectRules.TryGetValue(row.Id,out int effectRule) && !assignable)
                 BuildRuleGroup(GameRules.FurnitureGroup,FurnitureFields,onlyRule:effectRule);

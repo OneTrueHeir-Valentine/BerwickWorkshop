@@ -24,6 +24,8 @@ if (args is ["--extension-metadata", var metadataImage, var metadataFolder])
     return NativeElfMetadataSurvey.Run(metadataImage, metadataFolder);
 if (args is ["--extension-survey", var layoutImage, var layoutFolder])
     return NativeExtensionSurvey.Run(layoutImage, layoutFolder);
+if (args is ["--formula-furniture-real", var formulaImage, var formulaFolder])
+    return FormulaFurnitureRealCheck.Run(formulaImage, formulaFolder);
 if (args is ["--inspect-placement", string imagePath, string archiveIndex, string placementGroup, string placementSlot])
     return PlacementExportInspection.Run(imagePath, archiveIndex, placementGroup, placementSlot);
 if (args is ["--inspect-army-starts", string armyImagePath, string mapArchiveIndex, string groupIndex, string armyNumber])

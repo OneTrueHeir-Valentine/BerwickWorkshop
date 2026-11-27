@@ -23,11 +23,17 @@ public static class FurnitureEvents
 
     public static int? EffectFlag(int piece) => piece == 14 ? 3707 : GameRules.OriginalFurnitureEffectFlag(piece);
 
-    // Display flag mapping is not yet established per piece. Show shared flag mentions separately.
+    // Original event 1013 maps these display flags to the corresponding effect flags.
+    // Pieces without an observed mapping remain unclassified rather than guessed.
+    public static int? OriginalDisplayFlag(int piece) => piece switch
+    {
+        1 => 3750, 2 => 3751, 4 => 3753, 5 => 3754, 8 => 3757,
+        9 => 3758, 10 => 3759, 11 => 3760, 13 => 3762, 14 => 3763, _ => null
+    };
     public static IReadOnlyList<FurnitureEventReference> Discover(int piece, ScriptDependencyIndex index)
     {
         if (!FurniturePrices.Names.ContainsKey(piece)) return [];
-        int? flag = EffectFlag(piece);
+        int? flag = EffectFlag(piece), display = OriginalDisplayFlag(piece);
         var hits = index.Filter(ScriptDependencyKind.Flags)
             .SelectMany(site => site.Arguments.Where(arg => arg.SourceNumber && arg.Value.HasValue)
                 .Select(arg => (site.Event, Flag: arg.Value!.Value)))
@@ -35,6 +41,6 @@ public static class FurnitureEvents
             .Distinct().GroupBy(x => x.Event).OrderBy(g => g.Key);
         return hits.Select(g => new FurnitureEventReference(g.Key,
             "Literal flag reference: " + string.Join(", ", g.Select(x => x.Flag).Distinct().Order()) +
-            (g.Any(x => x.Flag is >= 3750 and <= 3763) ? " (includes shared display flags)" : ""))).ToArray();
+            (g.Any(x => x.Flag is >= 3750 and <= 3763) ? " (includes display flags; original piece flag " + (display?.ToString() ?? "unmapped") + ")" : ""))).ToArray();
     }
 }
