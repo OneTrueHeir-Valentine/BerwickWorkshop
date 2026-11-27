@@ -16,6 +16,8 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+if (args is ["--extension-probe", var probeJp, var probeEn, var probeEdition, var probeFolder])
+    return NativeExtensionProbe.Run(probeJp, probeEn, probeEdition, probeFolder);
 if (args is ["--extension-metadata", var metadataImage, var metadataFolder])
     return NativeElfMetadataSurvey.Run(metadataImage, metadataFolder);
 if (args is ["--extension-survey", var layoutImage, var layoutFolder])
