@@ -16,6 +16,21 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+void TextKindTests()
+{
+    string Kind(string name) => GameTexts.Kind(new TextEntry(GameTexts.SystemArchive, name, []));
+    Test("Skill names remain names", () => Equal("Skill names", Kind("skill042")));
+    Test("Numbered skill explanation", () => Equal("Skill explanations", Kind("skill042_exp")));
+    Test("Numbered skill explanation variant", () => Equal("Skill explanations", Kind("skill042_exp01")));
+    Test("Existing option explanations", () => Equal("Skill explanations", Kind("skill_exp_opt1")));
+    Test("Other item name classification", () => Equal("Item names", Kind("it042")));
+}
+if (args is ["--text-kind-tests"])
+{
+    TextKindTests();
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
 #if WINDOWS
 if (args is ["--xdelta-ui"])
 {
@@ -130,6 +145,7 @@ if (args.Length > 0 && args[0] == "--promotions")
     Console.WriteLine($"{passed} passed, {failed} failed");
     return failed == 0 ? 0 : 1;
 }
+TextKindTests();
 AnimationExportTests.Run(Test);
 EffectTrackTests.Run(Test);
 AnimationCanvasTests.Run(Test);

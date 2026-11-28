@@ -229,6 +229,10 @@ public static class GameTexts
     public static string Kind(TextEntry text)
     {
         if (!text.Archive.Nested) return text.Archive.Kind;
+        // Skill explanation entries put the numeric skill ID before the suffix.
+        // Classify these before splitting names at their first digit.
+        if (Regex.IsMatch(text.Name, @"^skill[0-9]+_exp[0-9]*$", RegexOptions.CultureInvariant))
+            return "Skill explanations";
         string stem = new(text.Name.TakeWhile(c => !char.IsDigit(c)).ToArray());
         return stem switch
         {
