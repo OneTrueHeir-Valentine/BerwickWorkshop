@@ -309,6 +309,9 @@ public partial class MainWindow : Window
             actions.Children.Add(revert);
             DetailFields.Children.Add(actions);
         }
+        var helpButton = new Button { Content="Related in-game help", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="Inspect the indexed original help entry. Editing and in-game display are not yet verified." };
+        helpButton.Click += (_,_) => ShowItemHelp(item.Id);
+        DetailFields.Children.Add(helpButton);
         ItemEffect.Text=item.EffectDescription;
         ItemComparisonText.Text=!row.HasComparison?"":row.Differences.Count==0?"This item's compared fields match.":string.Join("\n",row.Differences.Select(d=>$"{d.Field}: {d.First} → {d.Second}"));
     }
@@ -333,6 +336,18 @@ public partial class MainWindow : Window
     private void ClearItem()
     {
         if(ItemName is null)return;if(editing?.Page==View.Items)EndEdit();UpdateEditButtons();ItemName.Text="Select an item";ItemIdentity.Text="";DetailFields.Children.Clear();ItemEffect.Text="";ItemComparisonText.Text="";
+    }
+    private void ShowItemHelp(int itemId)
+    {
+        string key = HelpEntryWords.ItemKey(itemId);
+        ShowTexts(this, null!);
+        if (TextKindBox.Items.Count > 0) TextKindBox.SelectedIndex = 0;
+        TextSearch.Text = key;
+        ApplyTextList();
+        var row = textRows.FirstOrDefault(x => x.Name == key);
+        if (row is null) { GameTextNote.Text = "No indexed help entry was found on this disc."; return; }
+        TextGrid.SelectedItem = row;
+        TextGrid.ScrollIntoView(row);
     }
     private void ShowItems(object sender,RoutedEventArgs e) { view=View.Items;UpdatePage(); }
     private void ShowCharacters(object sender,RoutedEventArgs e) { view=View.Characters;UpdatePage(); }

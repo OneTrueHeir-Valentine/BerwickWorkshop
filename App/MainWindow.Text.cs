@@ -33,7 +33,7 @@ public partial class MainWindow
         }
         if(discTexts is not { } loaded || loaded.Texts.Count==0){TextGrid.ItemsSource=null;TextCount.Text="This disc's texts could not be read.";return;}
         int? selected=(TextGrid.SelectedItem as TextRow)?.Id;
-        textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
+        textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),HelpEntryWords.IsItemHelp(t) ? HelpEntryWords.Status(t.Bytes) : Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
         string query=TextSearch.Text.Trim();
         string kind=TextKindBox.SelectedItem as string ?? "Every kind";
         var shown=textRows.Where(r=>(kind=="Every kind" || r.Kind==kind) && (query.Length==0 || r.Text.Contains(query,StringComparison.OrdinalIgnoreCase) || r.Name.Contains(query,StringComparison.OrdinalIgnoreCase))).ToList();
@@ -50,6 +50,15 @@ public partial class MainWindow
         var entry=loaded.Texts[row.Id];
         GameTextName.Text=row.Kind;
         AddPair(GameTextFields,"Entry",row.Name);
+        if (HelpEntryWords.IsItemHelp(entry))
+        {
+            AddPair(GameTextFields,"Status",HelpEntryWords.Status(entry.Bytes));
+            AddPair(GameTextFields,"Stored words",entry.Bytes.Length == 0 ? "None" : HelpEntryWords.Display(entry.Bytes));
+            AddText(GameTextFields,"Read-only: glyph meanings, control sequences and in-game display are not fully verified. Stored words preserve the original bytes.");
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=RestoreGameTextButton.Visibility=Visibility.Collapsed;
+            GameTextNote.Text="Editing is not available for item help.";
+            return;
+        }
         string original=loaded.FontOf(entry)?.Decode(entry.Bytes)??"";
         AddPair(GameTextFields,"On the disc",original);
         string current=session?.Text(row.Id)??original;

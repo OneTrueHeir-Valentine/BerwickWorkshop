@@ -222,6 +222,20 @@ public static class GameTexts
             fonts[archive.Path] = font;
             texts.AddRange(entries.Where(e => !NotText.Contains(e.Name)).Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
         }
+        // Preserve the existing text order for saved projects; append unsupported help entries.
+        // No font is registered: these entries are intentionally inspection-only.
+        int helpTop = archives.Find("msg/helpmsg.ar");
+        if (helpTop >= 0)
+        {
+            try
+            {
+                var data = archives.Top(helpTop);
+                var archive = new TextArchive("msg/helpmsg.ar", false, false, true, "Item help (read-only)");
+                texts.AddRange(Tarc.Parse(data).Where(e => Regex.IsMatch(e.Name, @"^item[0-9]{3}$", RegexOptions.CultureInvariant))
+                    .Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
+            }
+            catch (InvalidDataException) { /* Other text archives remain usable. */ }
+        }
         return (texts, fonts);
     }
 

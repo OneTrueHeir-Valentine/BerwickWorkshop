@@ -25,6 +25,14 @@ void TextKindTests()
     Test("Existing option explanations", () => Equal("Skill explanations", Kind("skill_exp_opt1")));
     Test("Other item name classification", () => Equal("Item names", Kind("it042")));
 }
+if (args is ["--help-archive-roundtrip", var jpHelp, var enHelp, var jpHelpDisc, var enHelpDisc])
+    return HelpArchiveRoundtrip.Run(jpHelp, enHelp, jpHelpDisc, enHelpDisc);
+if (args is ["--help-inspection-tests"])
+{
+    HelpEntryTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
 if (args is ["--text-kind-tests"])
 {
     TextKindTests();
@@ -146,6 +154,7 @@ if (args.Length > 0 && args[0] == "--promotions")
     return failed == 0 ? 0 : 1;
 }
 TextKindTests();
+HelpEntryTests.Run(Test);
 AnimationExportTests.Run(Test);
 EffectTrackTests.Run(Test);
 AnimationCanvasTests.Run(Test);
