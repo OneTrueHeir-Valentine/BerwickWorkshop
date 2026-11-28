@@ -25,6 +25,7 @@
     <Compile Include="../App/MapSelectionState.cs" Link="MapSelectionState.cs" />
     <Compile Include="../App/MapEditorDocument.cs" Link="MapEditorDocument.cs" />
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Fixtures/native-site-inventory.tsv" LogicalName="Berwick.Tests.NativeSiteInventory" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Fixtures/rule-inventory.tsv" LogicalName="Berwick.Tests.RuleInventory" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Fixtures/shield-guard-quarter.hex" LogicalName="Berwick.Tests.ShieldGuardQuarter" /></ItemGroup>
 </Project>

@@ -74,6 +74,7 @@ public static class Exporter
         if (!string.Equals(session.Disc.Sha256, disc.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new EditException("This project belongs to a different disc image. Open its original disc before exporting.");
         var patches = new List<DiscPatch>();
+        var nativeWrites = new List<NativePatchWrite>();
         var stable = new Dictionary<int, int>();
         var furniture = new Dictionary<int, int>();
         var scripts = new Dictionary<int, Dictionary<int, int>>();
@@ -127,7 +128,10 @@ public static class Exporter
                     if (edited.AsSpan(i * 4, 4).SequenceEqual(original.Slice(i * 4, 4))) continue;
                     long at = rule.Sites[i].FileOffset;
                     if (at < 0 || at + 4 > exe.Length) throw new InvalidDataException("The game program is incomplete.");
-                    patches.Add(new(exe.Offset + at, edited.AsSpan(i * 4, 4).ToArray(), original.Slice(i * 4, 4).ToArray()));
+                    var replacement = edited.AsSpan(i * 4, 4).ToArray();
+                    var expected = original.Slice(i * 4, 4).ToArray();
+                    nativeWrites.Add(new(rule.Name, at, expected, replacement));
+                    patches.Add(new(exe.Offset + at, replacement, expected));
                 }
                 continue;
             }
@@ -162,6 +166,8 @@ public static class Exporter
                     patches.Add(new(file.Offset + location + start, edited.AsSpan(start, length).ToArray(), original.Slice(start, length).ToArray()));
             }
         }
+        if (NativePatchConflicts.Find(nativeWrites).FirstOrDefault() is { } nativeConflict)
+            throw new EditException(nativeConflict);
         if (stable.Count > 0 || furniture.Count > 0 || scripts.Count > 0 || replaced.Count > 0 || deployments.Count > 0 || placements.Count > 0 || changedTexts.Count > 0)
         {
             // Stable and furniture prices live in compressed event scripts, each stored several times and partly in the same
