@@ -19,6 +19,8 @@ internal static class MechanicVerificationTests
             var parry = MechanicVerification.ForRule(267);
             Check(parry.Classification == VerificationClassification.GameplayVerified && parry.ExportTested, "Prior Parry gameplay and export evidence must be preserved.");
             Check(!parry.CombinedGameplayVerified, "Prior Parry gameplay must not imply combined acceptance.");
+            var furnitureAmount = MechanicVerification.ForRule(246);
+            Check(furnitureAmount.Classification == VerificationClassification.GameplayVerified && furnitureAmount.ExportTested && !furnitureAmount.CombinedGameplayVerified, "The tested furniture bonus amount must preserve prior acceptance, with combined gameplay pending.");
             var furniture = MechanicVerification.ForRule(257);
             Check(furniture.Classification == VerificationClassification.GameplayVerified && furniture.ExportTested, "Prior furniture reassignment acceptance must be preserved.");
             Check(!furniture.CombinedGameplayVerified && furniture.Description.Contains("selected settings"), "Prior acceptance must identify its limited scope and preserve combined pending.");

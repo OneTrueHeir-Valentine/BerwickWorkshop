@@ -24,7 +24,7 @@ public static class MechanicVerification
     // Evidence for an original formula or a successful build does not promote its edited settings.
     public static MechanicVerificationStatus ForRule(int id) => id switch
     {
-        10 or 257 => new(VerificationClassification.GameplayVerified, true, false),
+        10 or 246 or 257 => new(VerificationClassification.GameplayVerified, true, false),
         268 => new(VerificationClassification.StaticallyVerified, true, false),
         >= 269 and <= 272 => new(VerificationClassification.StaticallyVerified, true, false),
         267 => new(VerificationClassification.GameplayVerified, true, false),
