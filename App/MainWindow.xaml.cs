@@ -345,7 +345,16 @@ public partial class MainWindow : Window
         TextSearch.Text = key;
         ApplyTextList();
         var row = textRows.FirstOrDefault(x => x.Name == key);
-        if (row is null) { GameTextNote.Text = "No indexed help entry was found on this disc."; return; }
+        if (row is null)
+        {
+            GameTextNote.Text = discTexts?.HelpStatus switch
+            {
+                HelpArchiveStatus.Missing => "This disc has no item-help archive.",
+                HelpArchiveStatus.Unreadable => "The item-help archive could not be read.",
+                _ => "No indexed help entry was found on this disc."
+            };
+            return;
+        }
         TextGrid.SelectedItem = row;
         TextGrid.ScrollIntoView(row);
     }

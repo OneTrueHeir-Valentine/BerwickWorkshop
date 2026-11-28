@@ -9,6 +9,11 @@ public static class HelpEntryTests
   test("Tail only allowed at end",()=>{try{HelpEntryWords.Write([new(null,1),new(2,null)]);throw new Exception("accepted misplaced tail");}catch(ArgumentException){}});
   test("Help font metadata retains dimensions and widths",()=>{var info=HelpFontMetadata.Parse([18,0,20,0,3,0,0,0],[15,14,13,0]);if(info.GlyphWidth!=18 || info.GlyphHeight!=20 || info.GlyphCount!=3 || info.WidthBytes[1]!=14)throw new Exception("wrong font metadata");});
   test("Short help font widths are rejected",()=>{try{HelpFontMetadata.Parse([18,0,20,0,3,0,0,0],[15]);throw new Exception("accepted short widths");}catch(InvalidDataException){}});
+  test("Missing help archive differs from malformed archive",()=>{
+   var missing=HelpArchiveInspection.Read(null,_=>throw new Exception("must not read"));
+   var damaged=HelpArchiveInspection.Read(1,_=>[1,2,3]);
+   if(missing.Status!=HelpArchiveStatus.Missing || damaged.Status!=HelpArchiveStatus.Unreadable)throw new Exception("wrong archive status");
+  });
   test("Help keys are archive-qualified",()=>{if(HelpEntryWords.ItemKey(23)!="msg/helpmsg.ar:item023")throw new Exception("wrong key");});
   test("Help labels distinguish empty and encoded",()=>{if(HelpEntryWords.Status([])!="Empty description" || HelpEntryWords.Status([0,0])!="Encoded description; glyphs and controls unresolved")throw new Exception("wrong status");});
  }

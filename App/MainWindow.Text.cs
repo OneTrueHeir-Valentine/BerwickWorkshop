@@ -69,8 +69,10 @@ public partial class MainWindow
         GameTextEditor.Visibility=can?Visibility.Visible:Visibility.Collapsed;
         ApplyGameTextButton.Visibility=can?Visibility.Visible:Visibility.Collapsed;
         RestoreGameTextButton.Visibility=can && row.Edited?Visibility.Visible:Visibility.Collapsed;
+        GameTextNote.Text="";
         GameTextEditor.Text=current;
-        if(!can)GameTextNote.Text="Open or start a project to change texts.";
+        if(can)GameTextChanged(this,null!);
+        else GameTextNote.Text="Open or start a project to change texts.";
     }
     private void GameTextChanged(object sender,TextChangedEventArgs e)
     {

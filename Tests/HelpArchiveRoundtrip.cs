@@ -18,7 +18,10 @@ public static class HelpArchiveRoundtrip
    byte[] Resource(string name) => Convert.FromBase64String(archive.GetProperty("entries").EnumerateArray().Single(x=>x.GetProperty("Name").GetString()==name).GetProperty("raw").GetString()!);
    var metadata=HelpFontMetadata.Parse(Resource("fontinfo.dat"),Resource("fontsize.dat"));
    if(metadata.GlyphWidth!=18 || metadata.GlyphHeight!=20 || metadata.GlyphCount!=793 || metadata.WidthBytes.Count!=800)throw new Exception("Unexpected original font metadata");
-   var records=new TextRecords(disc, disc==enDisc);var one=records.IdOf(HelpEntryWords.ItemKey(1)) ?? throw new Exception("Missing item001");var empty=records.IdOf(HelpEntryWords.ItemKey(23)) ?? throw new Exception("Missing item023");
+   var records=new TextRecords(disc, disc==enDisc);
+   if(records.HelpStatus!=HelpArchiveStatus.Available)throw new Exception("Help archive not available");
+   if(records.IdOf("it001")!=244)throw new Exception("Existing text record ordering changed");
+   var one=records.IdOf(HelpEntryWords.ItemKey(1)) ?? throw new Exception("Missing item001");var empty=records.IdOf(HelpEntryWords.ItemKey(23)) ?? throw new Exception("Missing item023");
    if(records.FontOf(records.Texts[one]) is not null || records.FontOf(records.Texts[empty]) is not null)throw new Exception("Read-only entry unexpectedly editable");
    if(records.Texts[one].Bytes.Length==0 || records.Texts[empty].Bytes.Length!=0)throw new Exception("Wrong original empty state");
    if(records.IdOf("it001")==one)throw new Exception("Unqualified name collision");

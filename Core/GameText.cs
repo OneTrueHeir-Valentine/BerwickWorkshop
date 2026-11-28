@@ -187,7 +187,7 @@ public static class GameTexts
     }
 
     /// <summary>Every text and each archive's font.</summary>
-    public static (IReadOnlyList<TextEntry> Texts, IReadOnlyDictionary<string, TextFont> Fonts) Load(GameArchives archives, bool english)
+    public static (IReadOnlyList<TextEntry> Texts, IReadOnlyDictionary<string, TextFont> Fonts, HelpArchiveStatus HelpStatus) Load(GameArchives archives, bool english)
     {
         var texts = new List<TextEntry>();
         var fonts = new Dictionary<string, TextFont>(StringComparer.Ordinal);
@@ -222,21 +222,11 @@ public static class GameTexts
             fonts[archive.Path] = font;
             texts.AddRange(entries.Where(e => !NotText.Contains(e.Name)).Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
         }
-        // Preserve the existing text order for saved projects; append unsupported help entries.
-        // No font is registered: these entries are intentionally inspection-only.
+        // Preserve existing record ordering; add a complete read-only archive or none.
         int helpTop = archives.Find("msg/helpmsg.ar");
-        if (helpTop >= 0)
-        {
-            try
-            {
-                var data = archives.Top(helpTop);
-                var archive = new TextArchive("msg/helpmsg.ar", false, false, true, "Item help (read-only)");
-                texts.AddRange(Tarc.Parse(data).Where(e => Regex.IsMatch(e.Name, @"^item[0-9]{3}$", RegexOptions.CultureInvariant))
-                    .Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
-            }
-            catch (InvalidDataException) { /* Other text archives remain usable. */ }
-        }
-        return (texts, fonts);
+        var help = HelpArchiveInspection.Read(helpTop, archives.Top);
+        texts.AddRange(help.Entries);
+        return (texts, fonts, help.Status);
     }
 
     /// <summary>What a text is, from its archive and entry name.</summary>
@@ -313,6 +303,7 @@ public sealed class TextRecords(string discPath, bool english)
     private List<TextEntry>? texts;
     private Dictionary<string, int>? index;
     private IReadOnlyDictionary<string, TextFont>? fonts;
+    private HelpArchiveStatus helpStatus;
 
     private void Load()
     {
@@ -321,10 +312,12 @@ public sealed class TextRecords(string discPath, bool english)
         var loaded = GameTexts.Load(new GameArchives(new IsoImage(stream)), english);
         texts = loaded.Texts.ToList();
         fonts = loaded.Fonts;
+        helpStatus = loaded.HelpStatus;
         index = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < texts.Count; i++) index.TryAdd(texts[i].Key, i);
     }
 
+    public HelpArchiveStatus HelpStatus { get { lock (gate) { Load(); return helpStatus; } } }
     public IReadOnlyList<TextEntry> Texts { get { lock (gate) { Load(); return texts!; } } }
     public int? IdOf(string key) { lock (gate) { Load(); return index!.TryGetValue(key, out int at) ? at : null; } }
     public TextFont? FontOf(TextEntry text) { lock (gate) { Load(); return fonts!.TryGetValue(text.Archive.Path, out var f) ? f : null; } }
