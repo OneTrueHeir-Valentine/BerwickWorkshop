@@ -16,6 +16,14 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+if (args is ["--native-safety-tests"])
+{
+    NativePatchConflictTests.Run(Test);
+    NativeExtensionActivationTests.Run(Test);
+    NativeExtensionLayoutTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
 if (args is ["--extension-callable", var callJp, var callEn, var callEdition, var callFolder])
     return NativeExtensionProbe.Run(callJp, callEn, callEdition, callFolder, callable: true);
 if (args is ["--extension-probe", var probeJp, var probeEn, var probeEdition, var probeFolder])

@@ -123,6 +123,7 @@ public static class Exporter
                 // Each instruction of a rule lives at its own address in the game program.
                 var exe = disc.ExecutableFile ?? throw new EditException("The game program was not found on this disc.");
                 var rule = GameRules.ById(id);
+                var ruleWrites = new List<NativePatchWrite>();
                 for (int i = 0; i < rule.Sites.Count; i++)
                 {
                     if (edited.AsSpan(i * 4, 4).SequenceEqual(original.Slice(i * 4, 4))) continue;
@@ -130,9 +131,14 @@ public static class Exporter
                     if (at < 0 || at + 4 > exe.Length) throw new InvalidDataException("The game program is incomplete.");
                     var replacement = edited.AsSpan(i * 4, 4).ToArray();
                     var expected = original.Slice(i * 4, 4).ToArray();
-                    nativeWrites.Add(new(rule.Name, at, expected, replacement));
+                    var nativeWrite = new NativePatchWrite(rule.Name, at, expected, replacement);
+                    ruleWrites.Add(nativeWrite);
+                    nativeWrites.Add(nativeWrite);
                     patches.Add(new(exe.Offset + at, replacement, expected));
                 }
+                var target = rule.Decode(edited) ?? throw new EditException($"The requested instructions for {rule.Name} are not recognized.");
+                if (NativeRulePatchPlan.Check(rule, original, target, ruleWrites).FirstOrDefault() is { } incomplete)
+                    throw new EditException(incomplete);
                 continue;
             }
             var runs = new List<(int Start, int Length)>();
