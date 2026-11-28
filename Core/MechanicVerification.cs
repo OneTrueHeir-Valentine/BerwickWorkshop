@@ -1,0 +1,33 @@
+namespace Berwick.Core;
+
+/// <summary>Verification of an editable change, distinct from evidence about the original formula.</summary>
+public enum VerificationClassification { Unreviewed, Experimental, StaticallyVerified, GameplayVerified }
+
+public sealed record MechanicVerificationStatus(
+    VerificationClassification Classification, bool ExportTested, bool CombinedGameplayVerified)
+{
+    public string Label => Classification switch
+    {
+        VerificationClassification.Experimental => "Experimental",
+        VerificationClassification.StaticallyVerified => "Statically verified",
+        VerificationClassification.GameplayVerified => "Gameplay verified in an earlier candidate",
+        _ => "Verification not reviewed"
+    };
+
+    public string Description => (ExportTested ? Label + " · Export tested" : Label) +
+        (CombinedGameplayVerified ? ". Combined gameplay verified." : ". Combined gameplay verification pending.");
+}
+
+public static class MechanicVerification
+{
+    // Each entry is deliberately assigned from the specific evidence available for that edit.
+    // Evidence for an original formula or a successful build does not promote its edited settings.
+    public static MechanicVerificationStatus ForRule(int id) => id switch
+    {
+        10 => new(VerificationClassification.GameplayVerified, true, false),
+        268 => new(VerificationClassification.StaticallyVerified, true, false),
+        >= 269 and <= 272 => new(VerificationClassification.StaticallyVerified, true, false),
+        267 or 273 => new(VerificationClassification.Experimental, true, false),
+        _ => new(VerificationClassification.Unreviewed, false, false)
+    };
+}

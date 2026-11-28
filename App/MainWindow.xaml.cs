@@ -1790,6 +1790,12 @@ public partial class MainWindow : Window
                     foreach(var link in m.Changes)
                     {
                         var b=new Button {Content=link.Label,Style=(Style)FindResource("SmallButton"),Margin=new Thickness(0,0,6,4)};
+                        if (link.RuleId is int ruleId)
+                        {
+                            var evidence = MechanicVerification.ForRule(ruleId);
+                            b.ToolTip = evidence.Description;
+                            System.Windows.Automation.AutomationProperties.SetHelpText(b, evidence.Description);
+                        }
                         b.Click+=(_,_)=>
                         {
                             if(primary?.Supported!=true){Notify("Open a supported disc first to edit these values.");return;}
@@ -1798,7 +1804,14 @@ public partial class MainWindow : Window
                             view=link.Page switch { "items"=>View.Items, "characters"=>View.Characters, "classes"=>View.Classes, "movement"=>View.Movement, "terrain"=>View.Terrain, "skills"=>View.Skills, "furniture"=>View.Furniture, "live"=>View.Live, _=>View.Rules };
                             UpdatePage();
                         };
-                        links.Children.Add(b);
+                        if (link.RuleId is int linkedRule && MechanicVerification.ForRule(linkedRule) is var verification && verification.Classification != VerificationClassification.Unreviewed)
+                        {
+                            var group = new StackPanel { Margin = new Thickness(0,0,6,4) };
+                            group.Children.Add(b);
+                            group.Children.Add(new TextBlock { Text = verification.Description, TextWrapping = TextWrapping.Wrap, MaxWidth = 240, FontSize = 11, Foreground = (Brush)FindResource("Muted") });
+                            links.Children.Add(group);
+                        }
+                        else links.Children.Add(b);
                     }
                     card.Children.Add(links);
                 }
