@@ -12,7 +12,13 @@ internal static class MechanicVerificationTests
             var injury = MechanicVerification.ForRule(268);
             Check(injury.Classification == VerificationClassification.StaticallyVerified && injury.ExportTested, "Injury source and export evidence missing.");
             Check(!injury.CombinedGameplayVerified, "Export must not imply gameplay acceptance.");
-            var unreviewed = MechanicVerification.ForRule(1);
+            var historical = MechanicVerification.ForRule(1);
+            Check(historical.Classification == VerificationClassification.StaticallyVerified && historical.PriorGameplayReported && !historical.CombinedGameplayVerified, "Historical game confirmation must remain separate from combined gameplay acceptance.");
+            Check(historical.Description.Contains("Earlier in-game confirmation reported") && historical.Description.Contains("Combined gameplay verification pending"), "Visible text must distinguish reported prior gameplay from combined acceptance.");
+            Check(MechanicVerification.ForRule(142).Classification == VerificationClassification.Experimental, "Experimental controls must retain their classification.");
+            Check(MechanicVerification.ForRule(1162).Classification == VerificationClassification.StaticallyVerified, "Reviewed promotion windows must retain static classification.");
+            Check(GameRules.All.All(r => MechanicVerification.ForRule(r.Id).Classification != VerificationClassification.Unreviewed), "Each registered rule needs an explicitly reviewed classification.");
+            var unreviewed = MechanicVerification.ForRule(9999);
             Check(unreviewed.Classification == VerificationClassification.Unreviewed && unreviewed.Description.Contains("Verification not reviewed") && !unreviewed.CombinedGameplayVerified, "Unreviewed controls must not imply acceptance.");
             var conditional = MechanicVerification.ForRule(273);
             Check(conditional.Classification == VerificationClassification.Experimental && !conditional.CombinedGameplayVerified, "Unresolved conditional scaling must remain experimental.");
@@ -26,6 +32,19 @@ internal static class MechanicVerificationTests
             Check(!furniture.CombinedGameplayVerified && furniture.Description.Contains("selected settings"), "Prior acceptance must identify its limited scope and preserve combined pending.");
             var furnitureMechanic = Mechanics.All.SingleOrDefault(m => m.Name == "Furniture shield block bonus");
             Check(furnitureMechanic is not null && furnitureMechanic.Changes.Any(link => link.RuleId == 257), "Furniture reassignment verification must be reachable from Mechanics.");
+        });
+        test("Reviewed rule classifications cover Mechanics links without exposing hidden rules", () =>
+        {
+            var linked = Mechanics.All.SelectMany(m => m.Changes).Where(link => link.RuleId.HasValue).Select(link => link.RuleId!.Value).Distinct().ToArray();
+            Check(linked.Length == 80, "Mechanics rule-link coverage changed; review the catalogue.");
+            Check(linked.All(id => MechanicVerification.ForRule(id).Classification != VerificationClassification.Unreviewed), "A Mechanics-linked rule lacks a reviewed classification.");
+            int[] hidden = [160,161,178,188,198,200,210,220,232,233,234,242];
+            foreach (int id in hidden)
+            {
+                Check(!GameRules.ById(id).EditorVisible, $"Hidden rule {id} became visible.");
+                Check(MechanicVerification.ForRule(id).Classification == VerificationClassification.Experimental, $"Hidden rule {id} lost its conservative classification.");
+            }
+            Check(GameRules.All.All(rule => !MechanicVerification.ForRule(rule.Id).CombinedGameplayVerified), "No combined candidate gameplay acceptance has been recorded.");
         });
     }
 
