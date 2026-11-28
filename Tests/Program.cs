@@ -599,6 +599,7 @@ NativeExtensionLayoutTests.Run(Test);
 NativeExtensionActivationTests.Run(Test);
 NativeElfMetadataTests.Run(Test);
 MechanicVerificationTests.Run(Test);
+RuleInventoryTests.Run(Test);
 RuleAndFieldTests.Run(Test);
 Test("Live game: units, record and item edits, rules and undo over a stand-in for PCSX2",()=>{
     var memory=new byte[0x02000000];
