@@ -36,6 +36,8 @@ if (args is ["--bulk-real", var bulkImage, var bulkFolder])
     return BulkEditRealCheck.Run(bulkImage, bulkFolder);
 if (args is ["--related-events-real", var relatedImage, var relatedFolder])
     return RelatedEventsRealCheck.Run(relatedImage, relatedFolder);
+if (args is ["--combined-acceptance-real", var combinedImage, var combinedFolder])
+    return CombinedAcceptancePlans.CreateAndCheck(combinedImage, combinedFolder);
 if (args is ["--workshop-catalogue-audit", var auditFolder])
     return WorkshopCatalogueAudit.Run(auditFolder);
 if (args is ["--starting-slots-real", var slotsImage, var slotsFolder])
@@ -599,6 +601,7 @@ NativeExtensionLayoutTests.Run(Test);
 NativeExtensionActivationTests.Run(Test);
 NativeElfMetadataTests.Run(Test);
 MechanicVerificationTests.Run(Test);
+CombinedAcceptanceTests.Run(Test);
 NativePatchConflictTests.Run(Test);
 NativeSiteInventoryTests.Run(Test);
 RuleInventoryTests.Run(Test);
