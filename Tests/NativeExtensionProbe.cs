@@ -69,6 +69,15 @@ internal static class NativeExtensionProbe
         foreach (var p in activationPatches)
             if (!shield.Any(s => s.Offset == p.Offset && s.Bytes.AsSpan().SequenceEqual(p.Bytes) && s.Expected is not null && s.Expected.AsSpan().SequenceEqual(p.Expected!)))
                 throw new EditException("Existing shield activation disagrees with the shared planner.");
+        var sharedWrites = new List<NativePatchWrite>();
+        foreach (var patch in activationPatches)
+        {
+            var fromShield = shield.Single(s => s.Offset == patch.Offset && s.Bytes.AsSpan().SequenceEqual(patch.Bytes));
+            sharedWrites.Add(new("Shield guard", patch.Offset - exe.Offset, fromShield.Expected!, fromShield.Bytes, "shared-loader"));
+            sharedWrites.Add(new("Callable probe", patch.Offset - exe.Offset, patch.Expected!, patch.Bytes, "shared-loader"));
+        }
+        if (NativePatchConflicts.Find(sharedWrites).FirstOrDefault() is { } overlap)
+            throw new EditException(overlap);
         if (NativeExtensionActivation.Plan(activation.Aggregate(new Dictionary<long,uint>(observed), (m,w)=>{m[w.FileOffset]=w.Replacement; return m;}), ["shield"], ["shield","loader-probe"]).Count != 0)
             throw new EditException("Coexistence would alter shared activation.");
         Directory.CreateDirectory(folder);

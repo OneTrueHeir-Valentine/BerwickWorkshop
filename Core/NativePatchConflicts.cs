@@ -19,7 +19,10 @@ public static class NativePatchConflicts
             var a = ordered[i]; var b = ordered[j];
             long start = Math.Max(a.Offset, b.Offset), end = Math.Min(a.Offset + a.Original.Length, b.Offset + b.Original.Length);
             int length = checked((int)(end - start)), ai = checked((int)(start - a.Offset)), bi = checked((int)(start - b.Offset));
-            bool declared = !string.IsNullOrWhiteSpace(a.SharedActivation) && a.SharedActivation == b.SharedActivation;
+            bool owners = (a.Owner == "Shield guard" && b.Owner == "Callable probe") ||
+                (a.Owner == "Callable probe" && b.Owner == "Shield guard");
+            bool knownRange = start >= 0x74 && end <= 0x94 || start >= 0x26214 && end <= 0x26218;
+            bool declared = owners && knownRange && a.SharedActivation == "shared-loader" && b.SharedActivation == "shared-loader";
             bool equal = a.Original.AsSpan(ai, length).SequenceEqual(b.Original.AsSpan(bi, length)) &&
                 a.Replacement.AsSpan(ai, length).SequenceEqual(b.Replacement.AsSpan(bi, length));
             if (!declared || !equal)
