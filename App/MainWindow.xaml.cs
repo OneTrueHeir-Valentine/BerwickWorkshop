@@ -1804,7 +1804,7 @@ public partial class MainWindow : Window
                             view=link.Page switch { "items"=>View.Items, "characters"=>View.Characters, "classes"=>View.Classes, "movement"=>View.Movement, "terrain"=>View.Terrain, "skills"=>View.Skills, "furniture"=>View.Furniture, "live"=>View.Live, _=>View.Rules };
                             UpdatePage();
                         };
-                        if (link.RuleId is int linkedRule && MechanicVerification.ForRule(linkedRule) is var verification && verification.Classification != VerificationClassification.Unreviewed)
+                        if (link.RuleId is int linkedRule && MechanicVerification.ForRule(linkedRule) is var verification)
                         {
                             var group = new StackPanel { Margin = new Thickness(0,0,6,4) };
                             group.Children.Add(b);

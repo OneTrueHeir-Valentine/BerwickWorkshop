@@ -10,7 +10,7 @@ public sealed record MechanicVerificationStatus(
     {
         VerificationClassification.Experimental => "Experimental",
         VerificationClassification.StaticallyVerified => "Statically verified",
-        VerificationClassification.GameplayVerified => "Gameplay verified in an earlier candidate",
+        VerificationClassification.GameplayVerified => "Gameplay verified in an earlier candidate (selected settings)",
         _ => "Verification not reviewed"
     };
 
@@ -24,10 +24,11 @@ public static class MechanicVerification
     // Evidence for an original formula or a successful build does not promote its edited settings.
     public static MechanicVerificationStatus ForRule(int id) => id switch
     {
-        10 => new(VerificationClassification.GameplayVerified, true, false),
+        10 or 257 => new(VerificationClassification.GameplayVerified, true, false),
         268 => new(VerificationClassification.StaticallyVerified, true, false),
         >= 269 and <= 272 => new(VerificationClassification.StaticallyVerified, true, false),
-        267 or 273 => new(VerificationClassification.Experimental, true, false),
+        267 => new(VerificationClassification.GameplayVerified, true, false),
+        273 => new(VerificationClassification.Experimental, true, false),
         _ => new(VerificationClassification.Unreviewed, false, false)
     };
 }

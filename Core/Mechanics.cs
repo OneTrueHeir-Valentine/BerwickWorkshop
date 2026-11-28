@@ -74,6 +74,10 @@ public static class Mechanics
             "Parry uses the unit's weapon, not its shield. A parry can wear out the weapon.",
             MechanicStatus.Confirmed, "Program reading, checked in a running game", [new("Parry rule", Rules, 1)]),
 
+        new("Shields", "Furniture shield block bonus", "Shield block chance + furniture bonus when eligible",
+            "The assigned furniture can give Reese a shield block bonus when the game's original story and recipient conditions are met. The bonus and the furniture that enables it can be changed separately.",
+            MechanicStatus.Located, "Original game logic identified", [new("Bonus amount", Rules, 246), new("Furniture assignment", Rules, 257)]),
+
         // Critical hits and injuries
         new("Critical hits and injuries", "Critical rate", "Weapon critical + (weapon level minus 50, never below 0) + bonuses",
             "Weapon level only adds critical chance above 50, so critical hits come mostly from the weapon itself until a unit masters it.",
