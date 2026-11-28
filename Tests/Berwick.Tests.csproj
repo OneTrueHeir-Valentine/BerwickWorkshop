@@ -15,6 +15,7 @@
     <Compile Include="../App/StartingPlacementWindow.cs" Link="StartingPlacementWindow.cs" />
     <Compile Include="../App/ResponsiveSplit.cs" Link="ResponsiveSplit.cs" />
     <Compile Include="../App/BulkEditWindow.cs" Link="BulkEditWindow.cs" />
+    <Compile Include="../App/IsoPatchesWindow.cs" Link="IsoPatchesWindow.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows'">
     <Compile Remove="Windows/**/*.cs" />

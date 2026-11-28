@@ -20,6 +20,7 @@ internal sealed class IsoPatchesWindow : Window
     private XdeltaTool? tool;
     private BundledTool? bundled;
     private CancellationTokenSource? running;
+    private bool planningFailureDisplayed;
 
     private readonly TextBlock toolText = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 6) };
     private readonly TabControl tabs = new() { Margin = new(0, 12, 0, 0) };
@@ -164,16 +165,29 @@ internal sealed class IsoPatchesWindow : Window
 
     private void UpdateMake()
     {
-        var open = project();
-        fromProject.IsEnabled = open is not null;
-        if (open is null && fromProject.IsChecked == true) { fromImages.IsChecked = true; return; } // Checked runs this again.
+        var open = Project(out var planningError);
+        fromProject.IsEnabled = open is not null || planningError is not null;
+        if (open is null && planningError is null && fromProject.IsChecked == true) { fromImages.IsChecked = true; return; } // Checked runs this again.
         bool images = fromImages.IsChecked == true;
         makeOriginal.Panel.Visibility = makeChanged.Panel.Visibility = images ? Visibility.Visible : Visibility.Collapsed;
         makeEstimate.Text = images
             ? "Making a patch reads both images in full. The patch itself is usually small."
+            : planningError is not null
+                ? $"The project cannot be exported: {planningError}"
             : open is { } p
                 ? $"Project: {p.Title}, {p.ChangeCount} {(p.ChangeCount == 1 ? "change" : "changes")} to {p.Edition}. The patch will need the original {p.Edition} disc. The changes are first written to a temporary disc image next to the patch, about {new FileInfo(p.Path).Length / 1073741824.0:0.0} GB, which is deleted afterwards, so the drive needs that much free space."
                 : "Open a disc and make some changes first, or choose two disc images.";
+        if (planningFailureDisplayed)
+        {
+            result.Text = planningError is null ? "" : $"The project cannot be exported: {planningError}";
+            if (planningError is null) planningFailureDisplayed = false;
+        }
+    }
+
+    private PatchProject? Project(out string? error)
+    {
+        try { error = null; return project(); }
+        catch (EditException ex) { error = ex.Message; return null; }
     }
 
     private void ChooseTool()
@@ -221,7 +235,9 @@ internal sealed class IsoPatchesWindow : Window
                 m => $"Patch made: {Path.GetFileName(output)} and its manifest {Path.GetFileName(XdeltaPatches.ManifestPathFor(output))}.\nOriginal SHA-256 {m.SourceSha256}\nResult SHA-256 {m.TargetSha256}\nFormat: {m.Profile}.");
             return;
         }
-        if (project() is not { } p) { result.Text = "Open a disc and make some changes first."; return; }
+        var p = Project(out var planningError);
+        if (planningError is not null) { result.Text = $"The project cannot be exported: {planningError}"; planningFailureDisplayed = true; UpdateMake(); return; }
+        if (p is null) { result.Text = "Open a disc and make some changes first."; return; }
         Run("Making patch from the project", (t, ph) => XdeltaPatches.CreateFromProject(tool!, p.Path, p.Sha256, p.Changes, output, profile, t, ph),
             m => $"Patch made from {p.Title}: {Path.GetFileName(output)} and its manifest.\nIt needs the original {p.Edition} disc ({m.SourceSha256[..12]}…) and gives the same disc image as exporting the project ({m.TargetSha256[..12]}…). Format: {m.Profile}. The project was not changed.");
     }

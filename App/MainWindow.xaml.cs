@@ -76,9 +76,11 @@ public partial class MainWindow : Window
         if(loading is not null)return;
         new IsoPatchesWindow(()=>
         {
-            if(primary?.IsVerifiedOriginal!=true || session is null || session.ChangeCount==0 || editing is not null)return null;
-            try{return new PatchProject(primary.Path,primary.Sha256,Exporter.PatchesFor(session,primary),ProjectTitle,primary.Edition,session.ChangeCount);}
-            catch(EditException){return null;}
+            if(primary is null || session is null)return null;
+            if(!primary.IsVerifiedOriginal)throw new EditException("Open the verified original disc before making a patch from this project.");
+            if(editing is not null)throw new EditException("Finish editing the open record before making a patch from this project.");
+            if(session.ChangeCount==0)throw new EditException("Make a project change before creating a patch from the project.");
+            return new PatchProject(primary.Path,primary.Sha256,Exporter.PatchesFor(session,primary),ProjectTitle,primary.Edition,session.ChangeCount);
         }){Owner=this}.ShowDialog();
     }
     private async void OpenComparison(object sender,RoutedEventArgs e)
