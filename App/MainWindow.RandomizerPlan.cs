@@ -102,7 +102,7 @@ public partial class MainWindow
         var itemAmmo = new CheckBox { Content = "Arrows and bolts", Margin = new Thickness(0, 0, 0, 4) };
         var itemOther = new CheckBox { Content = "Accessories and consumables", Margin = new Thickness(0, 0, 0, 4) };
         var itemBags = new CheckBox { Content = "Include items in bags", Margin = new Thickness(0, 0, 0, 4) };
-        var itemExtended = new CheckBox { Content = "Include occupied starting slots 6–8 (empty slots stay empty)", Margin = new Thickness(0, 0, 0, 4) };
+        var itemExtended = new CheckBox { Content = "Include occupied starting slots 6 to 8 (empty slots stay empty)", Margin = new Thickness(0, 0, 0, 4) };
         var itemLevel = new CheckBox { Content = "Only pick items no higher in level than the one replaced", Margin = new Thickness(0, 0, 0, 6) };
         foreach (var c in new[] { itemWeapons, itemAmmo, itemOther, itemBags, itemExtended, itemLevel }) items.Body.Children.Add(c);
 
@@ -340,7 +340,7 @@ public partial class MainWindow
         top.Children.Add(Line("Characters each part may change: " + string.Join("; ", RandomizerPlans.Scopes(session!, preview.Plan)
             .Select(s => $"{s.Part} {s.Count} of {s.Total}{(s.Locked > 0 ? $" ({s.Locked} locked)" : "")}")) + ".", Brushes.DimGray));
         if (preview.Plan.StartingItems is { } itemOptions)
-            top.Children.Add(Line(itemOptions.ExtendedInventory ? "Starting inventory: slots 1–8" : "Starting inventory: slots 1–5", Brushes.DimGray));
+            top.Children.Add(Line(itemOptions.ExtendedInventory ? "Starting inventory: slots 1 to 8" : "Starting inventory: slots 1 to 5", Brushes.DimGray));
         foreach (var p in preview.Problems)
             top.Children.Add(Line($"Blocked: {p.Character}. {p.Reason}", Brushes.Firebrick));
         CheckBox? allowZero = null;

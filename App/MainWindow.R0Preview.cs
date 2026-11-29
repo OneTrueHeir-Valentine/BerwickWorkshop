@@ -160,7 +160,7 @@ public partial class MainWindow
             ? item.DisplayName : $"Unknown item (ID {id})";
         var headline = new TextBlock {
             Text = $"{preview.Replacements.Count} starting-item changes for {preview.Replacements.Select(c => c.UnitId).Distinct().Count()} characters. Seed: {preview.Options.Seed}. "
-                + $"Inventory scope: {(preview.Options.ExtendedInventory ? "slots 1–8" : "slots 1–5")}. "
+                + $"Inventory scope: {(preview.Options.ExtendedInventory ? "slots 1 to 8" : "slots 1 to 5")}. "
                 + "Compare the original and replacement items below. The number in parentheses is the item-use value recorded by the game.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         };

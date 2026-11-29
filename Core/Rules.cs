@@ -277,7 +277,7 @@ public static partial class GameRules
         ["Axe Guard"] = "In the game, Axe Guard can only be chosen before the unit moves. Allowed also offers it after a move. Until its next turn, attacks on the unit can be blocked: the chance is the axe level plus the block bonus, and a block takes the axe's Might off the hit. The game's block bonus is 25. Weapon chooses which weapons it works with: the game's own choice, one weapon type, or any weapon. The unit must still be able to use the weapon, and a class with no artwork for that weapon type shows an empty hand in the attack animation. With another weapon the block takes that weapon's Might off the hit.",
         ["Windsweep"] = "Vanilla: available only before moving. Allow after moving to offer the command after movement as well.",
         ["Battle Cry"] = "Each use adds hit and attack to the next fight, up to the configured use limit. Vanilla: +10 hit and +3 attack per use, maximum 6 uses, before movement only.",
-        ["Blessing"] = "Each eligible ally within range recovers a random amount from 0 to the maximum healing at turn start. Vanilla: range 3 hexes, maximum 3 HP. Increasing the maximum does not guarantee a fixed amount.",
+        ["Blessing"] = "Healing ranges from 0 HP to the selected maximum. Fixed healing and the minimum amount are not editable yet.",
         ["Horse-Lover"] = "Restores the unit’s horse HP after each chapter, capped at maximum HP. Vanilla: 20 HP.",
         ["Scotopic"] = "Increases vision range on fog maps. Vanilla: +1 hex.",
         ["Our Bond"] = "The game raises Reese's critical chance to this value while Lynette stands next to him; it checks Lynette herself, not the skill. The game's value is 100.",
@@ -329,7 +329,7 @@ public static partial class GameRules
         ["Mug"] = "From an adjacent hex, a hit can take an item the enemy is not using. The chance is the unit's level divided by 10 plus this base, plus any steal bonus on the unit's items, in percent. The game's base is 3. The level contribution can also be changed independently.",
         ["Mug+"] = "Like Mug, but it can also take equipped items while the unit has steals left. The chance is the unit's level divided by 10 plus this base, plus item bonuses; the game's base is 3. A unit with Mug+ starts each map with 2 steals in the game, shared with Steal and Robbery.",
         ["Robbery"] = "On defeating an enemy at close range, the unit may take its items. In the game the chance is 25% and the enemy must be at range 0 or 1; both can be changed. A unit with Robbery starts each map with 3 steals in the game, shared with Steal and Mug+.",
-        ["Maim"] = "Activation uses a weapon proficiency contribution plus a base bonus. Vanilla: half proficiency +5, up to 5 activations per map. Activation does not guarantee a cripple; the outcome calculation remains under investigation.",
+        ["Maim"] = "Base chance and proficiency contribution determine activation. Activation does not guarantee crippling.",
         ["Celerity"] ="A unit with Celerity adds this many hexes to its move while on foot; mounted units, wyvern riders included, do not get it. The game adds 1. Mounted units set to Bonus too gives it to mounted units as well.",
         ["Slow Start"] = "A unit with Slow Start takes this many hexes off its move, mounted or on foot. The game takes 1.",
         ["Critical"] = "A unit with the Critical skill adds its level to its critical chance. The bonus can be changed to twice or four times the level, half of it, or nothing.",
@@ -602,7 +602,7 @@ public static partial class GameRules
     private static GameRule AuraRange(int id, string key, string skill, int range, params RuleSite[] sites) => AuraRange(id, key, skill, range, true, sites);
 
     private static GameRule AuraRange(int id, string key, string skill, int range, bool confirmed, params RuleSite[] sites) =>
-        new(id, key, $"{skill} range", "", RuleKind.Limit, 0, 10, range, null, sites, confirmed: confirmed) { Group = skill, Short = "Range (hexes, 0 turns it off)", Section = SkillsSection };
+        new(id, key, $"{skill} range", "", RuleKind.Limit, 0, 10, range, null, sites, confirmed: confirmed) { Group = skill, Short = "Range (hexes; 0 disables)", Section = SkillsSection };
 
     private static GameRule Strikes(int id, string key, string skill, int count, uint address, bool confirmed = false) =>
         new(id, key, $"{skill} strikes", "", RuleKind.Limit, 1, 7, count, null,
@@ -997,7 +997,7 @@ public static partial class GameRules
         { Group = "Maim", Short = "Uses per map", Section = SkillsSection },
         new GameRule(146, "maimChance", "Maim base chance", "", RuleKind.Limit, 0, 50, 5, null,
             [new RuleSite(0x00226194, n => 0x24430000u | (uint)(n * 2), w => (w & 0xFFFF0000u) == 0x24430000u && (w & 1) == 0 && (w & 0xFFFF) <= 100 ? (int)(w & 0xFFFF) / 2 : null)], confirmed: false)
-        { Group = "Maim", Short = "Chance added to half the weapon level", Section = SkillsSection },
+        { Group = "Maim", Short = "Base activation chance (%)", Section = SkillsSection },
         // Iaido: after the unit evades, battle flag 0x4000 gives its counter more hit (s0) and critical (s5).
         new GameRule(147, "iaidoCounterHit", "Iaido counter hit bonus", "", RuleKind.Limit, 0, 100, 33, null,
             [new RuleSite(0x0022726C, n => 0x26100000u | (uint)n, w => Imm(w, 0x26100000u, 100))], confirmed: false)
@@ -1038,7 +1038,7 @@ public static partial class GameRules
         AuraRange(158, "blessingRange", "Blessing", 3, true, Below(0x001BF8F0)),
         new GameRule(159, "blessingHeal", "Blessing most healing", "", RuleKind.Limit, 0, 30, 3, null,
             [new RuleSite(0x001CEF34, n => 0x24060000u | (uint)n, w => Imm(w, 0x24060000u, 30))], confirmed: true)
-        { Group = "Blessing", Short = "Most HP healed", Section = SkillsSection },
+        { Group = "Blessing", Short = "Maximum HP healed", Section = SkillsSection },
         // Horse-Lover (0x001729E0): the horse's HP rises by 20 after each chapter, up to its maximum.
         new GameRule(160, "horseLoverHeal", "Horse-Lover recovery", "", RuleKind.Limit, 0, 100, 20, null,
             [new RuleSite(0x00172A98, n => 0x24A40000u | (uint)n, w => Imm(w, 0x24A40000u, 100))], confirmed: false)

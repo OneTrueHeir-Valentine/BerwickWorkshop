@@ -201,7 +201,7 @@ public partial class MainWindow : Window
         ShopsNav.IsEnabled=primary.Supported;
         LiveNav.IsEnabled=primary.Supported;
         RulesNav.IsEnabled=primary.Supported;SkillsNav.IsEnabled=primary.Supported;EventsNav.IsEnabled=primary.Supported;MapsNav.IsEnabled=primary.Supported;AnimationsNav.IsEnabled=primary.Supported;
-        PopulateDiscDetails();ApplyFilter();ApplyCharacterFilter();ApplyArmyFilter();ApplyClassFilter();ApplyMovementList();ApplyTerrainList();ApplyFurnitureList();ApplyDishList();ApplyTextList();BuildRules();UpdatePage();
+        PopulateDiscDetails();ApplyFilter();ApplyCharacterFilter();ApplyArmyFilter();ApplyClassFilter();ApplyMovementList();ApplyTerrainList();ApplyFurnitureList();ApplyDishList();ApplyTextList();BuildRules(characters,classes);UpdatePage();
         if(primary.DifferentTableRecords>0) Notify($"The disc contains {primary.DifferentTableRecords} items with differing table copies. Values shown are from the first copy.");
         if(view==View.Events && events is { } library && EventList.SelectedValue is int shown)_=ShowEvent(library,shown,scrollHome:false);
         if(shops is not null)ApplyShopList();
@@ -1485,7 +1485,7 @@ public partial class MainWindow : Window
         var ammunition = Option("Arrows and bolts", true);
         var other = Option("Accessories and consumables", false);
         var bags = Option("Bag contents too", true);
-        var extended = Option("Include occupied starting slots 6–8 (empty slots stay empty)", false);
+        var extended = Option("Include occupied starting slots 6 to 8 (empty slots stay empty)", false);
         var level = Option("Do not select an item with a higher level than its original", true);
         foreach (var box in new[] { weapons, ammunition, other, bags, extended, level }) panel.Children.Add(box);
         panel.Children.Add(new TextBlock { Text = "Seed", Foreground = (Brush)FindResource("Muted"), FontSize = 13,
@@ -1885,37 +1885,31 @@ public partial class MainWindow : Window
         stack.Children.Add(new TextBlock {Text="Source: gamekouryaku.com, Berwick Saga terrain list",FontSize=11,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,6,0,0)});
         return new Border {Background=Brushes.White,BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,14,18,14),Margin=new Thickness(0,0,0,10),Child=stack};
     }
-    private void BuildRules()
+    private void BuildRules(IReadOnlyList<CharacterRecord> characters,IReadOnlyList<ClassRecord> classes)
     {
         RulesList.Children.Clear();SkillsList.Children.Clear();ruleTargets.Clear();
+        SkillsSearchBar.Children.Clear();RulesSearchBar.Children.Clear();
         if(primary is null || !primary.Supported)return;
         SkillsList.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Skill descriptions explain the original game, not your edited settings. Each card lists available controls and skill holders. Vanilla values are the game defaults; Project values include applied edits. If the opened disc differs from vanilla, its source value is shown too. Chance and bonus changes apply to all eligible units, including enemies; After moving controls the player command menu. Experimental settings still need gameplay testing. Edit skill assignments on the Characters and Classes pages."}});
-        var search=new TextBox {Padding=new Thickness(8,6,8,6),Text=skillSearch,ToolTip="Show only skills whose name or description contains this text"};
-        System.Windows.Automation.AutomationProperties.SetName(search,"Search skills");
-        var hint=new TextBlock {Text="Search by name or description",IsHitTestVisible=false,Foreground=new SolidColorBrush(Color.FromRgb(0x89,0x92,0x86)),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(11,0,0,0)};
-        var searchBox=new Grid {Margin=new Thickness(0,0,0,14)};searchBox.Children.Add(search);searchBox.Children.Add(hint);
-        SkillsList.Children.Add(searchBox);
-        int firstCard=SkillsList.Children.Count;
+                Text="Descriptions refer to vanilla. Project values show applied edits. Source disc values appear when they differ from vanilla. Chance and bonus settings affect enemies too. After moving affects the player command menu. Experimental settings need gameplay tests. Assign skills under Characters or Classes."}});
         var ruleGroups=GameRules.All.Where(r=>r.EditorVisible && r.Section==GameRules.SkillsSection).Select(r=>r.Group).ToHashSet();
-        var skillTexts=new List<string>();
+        var skillCards=new List<(UIElement Card,string Text)>();
         foreach(var name in SkillCatalog.All.Select(s=>s.Name).Concat(ruleGroups).Distinct().Order(StringComparer.OrdinalIgnoreCase))
         {
             var info=SkillCatalog.Find(name);
-            BuildRuleGroup(name,SkillsList,info);
-            skillTexts.Add($"{name} {info?.Summary} {info?.Details} {(GameRules.GroupDescriptions.TryGetValue(name,out var d)?d:"")}");
+            var people=characters.Where(c=>c.Skills.Contains(name)).Select(c=>c.Name).ToList();
+            var kinds=classes.Where(k=>k.Skills.Contains(name)).Select(k=>k.Name).ToList();
+            string holders=(people.Count>0?$"Characters: {string.Join(", ",people)}. ":"")+(kinds.Count>0?$"Classes: {string.Join(", ",kinds.Take(12))}{(kinds.Count>12?$" and {kinds.Count-12} more":"")}.":"");
+            BuildRuleGroup(name,SkillsList,info,holders:holders);
+            var fields=GameRules.All.Where(r=>r.EditorVisible && r.Group==name && r.Section==GameRules.SkillsSection);
+            var text=$"{name} {holders} {info?.Summary} {info?.Details} {(GameRules.GroupDescriptions.TryGetValue(name,out var d)?d:"")} {string.Join(" ",fields.Select(r=>$"{r.Name} {r.Short}"))}";
+            skillCards.Add((SkillsList.Children[SkillsList.Children.Count-1],text));
         }
-        void FilterSkills()
-        {
-            skillSearch=search.Text.Trim();hint.Visibility=search.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
-            for(int i=0;i<skillTexts.Count;i++)
-                SkillsList.Children[firstCard+i].Visibility=skillSearch.Length==0 || skillTexts[i].Contains(skillSearch,StringComparison.OrdinalIgnoreCase)?Visibility.Visible:Visibility.Collapsed;
-        }
-        search.TextChanged+=(_,_)=>FilterSkills();FilterSkills();
+        skillSearchBox=BuildCardSearch(SkillsSearchBar,SkillsScroll,skillCards,"Search skills",skillSearch,value=>skillSearch=value);
         var intro=new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="These settings change game-wide mechanics, including enemy behavior where applicable. Restore original returns to the opened disc, not necessarily vanilla. They are written to the game executable on export. Experimental settings still need gameplay validation; use a separate exported image for testing."}};
+                Text="Rules affect the whole game, including enemies where applicable. Restore original uses the opened disc. Changes take effect on export. Test experimental rules on a separate ISO."}};
         RulesList.Children.Add(intro);
         var formulas=new Button {Content="Formula calculator",HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(12,4,12,4),Margin=new Thickness(0,0,0,16),
             ToolTip="Compare original and project calculations. Editable terms are linked to their rule controls."};
@@ -2040,19 +2034,57 @@ public partial class MainWindow : Window
                 card.Children.Add(changed);
             }
         }
+        var ruleCards=GameRules.All.Where(r=>r.EditorVisible && r.Section.Length==0 && ruleTargets.ContainsKey(r.Id))
+            .GroupBy(r=>ruleTargets[r.Id])
+            .Select(g=>(Card:(UIElement)g.Key,Text:string.Join(" ",g.Select(r=>$"{r.Name} {r.Short} {r.Group} {r.Description} {(GameRules.GroupDescriptions.TryGetValue(r.Group,out var d)?d:"")}"))))
+            .ToList();
+        ruleSearchBox=BuildCardSearch(RulesSearchBar,RulesScroll,ruleCards,"Search rules",ruleSearch,value=>ruleSearch=value);
+    }
+    private TextBox BuildCardSearch(Panel toolbar,ScrollViewer scroll,IReadOnlyList<(UIElement Card,string Text)> cards,string name,string initial,Action<string> store)
+    {
+        var row=new DockPanel {LastChildFill=true};
+        var count=new TextBlock {VerticalAlignment=VerticalAlignment.Center,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(12,0,0,0)};
+        DockPanel.SetDock(count,Dock.Right);row.Children.Add(count);
+        var clear=new Button {Content="Clear",Style=(Style)FindResource("SmallButton"),Margin=new Thickness(8,0,0,0)};
+        DockPanel.SetDock(clear,Dock.Right);row.Children.Add(clear);
+        var search=new TextBox {Text=initial,Padding=new Thickness(8,6,8,6),ToolTip=$"{name} (Ctrl+F)"};
+        System.Windows.Automation.AutomationProperties.SetName(search,name);
+        var hint=new TextBlock {Text=name,IsHitTestVisible=false,Foreground=(Brush)FindResource("Muted"),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(11,0,0,0)};
+        var field=new Grid();field.Children.Add(search);field.Children.Add(hint);row.Children.Add(field);toolbar.Children.Add(row);
+        void Filter(bool goToTop)
+        {
+            var query=search.Text.Trim();store(query);
+            hint.Visibility=search.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+            clear.IsEnabled=search.Text.Length>0;
+            int shown=0;
+            foreach(var (card,text) in cards)
+            {
+                bool match=query.Length==0 || text.Contains(query,StringComparison.OrdinalIgnoreCase);
+                card.Visibility=match?Visibility.Visible:Visibility.Collapsed;
+                if(match)shown++;
+            }
+            count.Text=$"{shown} of {cards.Count}";
+            if(goToTop)scroll.ScrollToTop();
+        }
+        search.TextChanged+=(_,_)=>Filter(true);
+        clear.Click+=(_,_)=>{search.Clear();search.Focus();};
+        Filter(false);
+        return search;
     }
     private void OpenLinkedRule(int id)
     {
         if (editing is not null) { Status.Text = "Apply or cancel the current edit first."; return; }
         if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule is not exposed on this disc."; return; }
         view = GameRules.ById(id).Section == GameRules.SkillsSection ? View.Skills : View.Rules;
-        if (view == View.Skills && skillSearch.Length > 0) { skillSearch = ""; BuildRules(); }
+        if (view == View.Skills && skillSearch.Length > 0) skillSearchBox?.Clear();
+        if (view == View.Rules && ruleSearch.Length > 0) ruleSearchBox?.Clear();
         UpdatePage();
         if (ruleTargets.TryGetValue(id, out var destination)) { UpdateLayout(); destination.BringIntoView(); }
     }
-    private string skillSearch="";
+    private string skillSearch="",ruleSearch="";
+    private TextBox? skillSearchBox,ruleSearchBox;
     private readonly Dictionary<int,FrameworkElement> ruleTargets=new();
-    private void BuildRuleGroup(string group,Panel target,SkillInfo? info=null,int? onlyRule=null)
+    private void BuildRuleGroup(string group,Panel target,SkillInfo? info=null,int? onlyRule=null,string holders="")
     {
         var rules=GameRules.All.Where(r=>r.EditorVisible && r.Group==group && (onlyRule is null || r.Id==onlyRule)).ToList();
         var card=new StackPanel();
@@ -2062,39 +2094,40 @@ public partial class MainWindow : Window
         card.Children.Add(new TextBlock {Text=onlyRule is null?group:"Effect value",FontSize=17,FontWeight=FontWeights.SemiBold});
         if(info is not null)
         {
-            card.Children.Add(new TextBlock {Text=$"{info.Kind} · {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=11,Margin=new Thickness(0,3,0,8)});
+            card.Children.Add(new TextBlock {Text=info.Kind,Foreground=(Brush)FindResource("Muted"),FontSize=12,Margin=new Thickness(0,3,0,6)});
             card.Children.Add(new TextBlock {Text=info.Summary,TextWrapping=TextWrapping.Wrap,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4)});
-            if(info.Details.Length>0) card.Children.Add(new TextBlock {Text=info.Details,TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,Margin=new Thickness(0,0,0,6)});
+            var details=new StackPanel {Margin=new Thickness(0,6,0,0)};
+            if(info.Details.Length>0) details.Children.Add(new TextBlock {Text=info.Details,TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,Margin=new Thickness(0,0,0,6)});
+            details.Children.Add(new TextBlock {Text=$"Evidence: {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
             if (GameTexts.VerifiedSkillExplanation(Array.IndexOf(CharacterDecoder.SkillBits,group),primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } textKey)
             {
                 bool observed=SkillTextCatalog.FromPersonalBit(Array.IndexOf(CharacterDecoder.SkillBits,group))?.EnglishRuntimeObserved==true;
                 var relatedText=new Button {Content="Related in-game description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip=observed?"Open the description seen in the game. Check your changes in the game.":"Open the description mapped from game data. Check the display in the game."};
                 relatedText.Click+=(_,_)=>ShowRelatedText(textKey);
-                card.Children.Add(relatedText);
+                details.Children.Add(relatedText);
             }
             if (GameTexts.VerifiedSkillVariant(Array.IndexOf(CharacterDecoder.SkillBits,group),2,primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } variantKey)
             {
                 var variantText=new Button {Content="Sinon Stallion description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip="This description is shared by units using this horse. Check changes in the game."};
                 variantText.Click+=(_,_)=>ShowRelatedText(variantKey);
-                card.Children.Add(variantText);
+                details.Children.Add(variantText);
             }
-            var people=(session?.EditedCharacters()??primary?.Characters??[]).Where(c=>c.Skills.Contains(group)).Select(c=>c.Name).ToList();
-            var kinds=(session?.EditedClasses()??primary?.Classes??[]).Where(k=>k.Skills.Contains(group)).Select(k=>k.Name).ToList();
-            string who=(people.Count>0?$"Starting characters: {string.Join(", ",people)}. ":"")+(kinds.Count>0?$"Classes: {string.Join(", ",kinds.Take(12))}{(kinds.Count>12?$" and {kinds.Count-12} more":"")}.":"");
-            if(who.Length>0) card.Children.Add(new TextBlock {Text=who,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,0,0,6)});
+            if(holders.Length>0) card.Children.Add(new TextBlock {Text=holders,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,0,0,6)});
             var grants = SkillGrantBindings.ForSkill(group);
             if (grants.Count > 0)
             {
-                AddText(card, "Known additional skill sources (native bindings, not a general grant editor):");
+                AddText(details, "Other known skill sources (read-only):");
                 foreach (var grant in grants)
-                    AddText(card, $"{grant.Source}: {grant.Scope} (code {grant.Code})");
+                    AddText(details, $"{grant.Source}: {grant.Scope} (code {grant.Code})");
             }
+            card.Children.Add(new Expander {Header="Original mechanics and evidence",Content=details,Margin=new Thickness(0,2,0,8)});
             if(rules.Count==0)return;
         }
-        if(onlyRule is null) card.Children.Add(new TextBlock {Text=GameRules.GroupDescriptions.TryGetValue(group,out var d)?d:"",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
+        if(onlyRule is null && GameRules.GroupDescriptions.TryGetValue(group,out var d) && d.Length>0)
+            card.Children.Add(new TextBlock {Text=d,TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
         if(session is null || rules.All(r=>!session.IsRuleAvailable(r.Id)))
         {
-            card.Children.Add(new TextBlock {Text="Not available for this disc: its game program has different code at this point, so these values are left alone.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Brushes.DarkGoldenrod});
+            card.Children.Add(new TextBlock {Text="Unavailable: the executable does not match the expected instructions.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Brushes.DarkGoldenrod});
             return;
         }
         var wrap=new WrapPanel();card.Children.Add(wrap);
@@ -2108,7 +2141,7 @@ public partial class MainWindow : Window
             }
             int current=session.Value(EditSession.Rules,r.Id,r.Key);
             bool wide=r.Choices?.Any(c=>c.Length>10)==true;
-            var cell=new StackPanel {Width=wide?168:118,Margin=new Thickness(0,0,10,12)};
+            var cell=new StackPanel {Width=wide?220:174,Margin=new Thickness(0,0,12,12)};
             var label=new TextBlock {Text=r.Short+(r.ExperimentalEditor?" (experimental)":""),FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)};
             if(r.Swatch.Length>0)
             {
@@ -2117,7 +2150,7 @@ public partial class MainWindow : Window
             }
             else cell.Children.Add(label);
             Control box=r.Choices is { } choices
-                ?new ComboBox {Width=wide?160:110,HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(8,4,8,4),ItemsSource=choices,SelectedIndex=current-r.Min}
+                ?new ComboBox {Width=wide?208:162,HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(8,4,8,4),ItemsSource=choices,SelectedIndex=current-r.Min}
                 :new TextBox {Width=70,HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(6,4,6,4),HorizontalContentAlignment=HorizontalAlignment.Right,Text=current.ToString()};
             System.Windows.Automation.AutomationProperties.SetName(box,r.Name);
             cell.Children.Add(box);
@@ -2205,8 +2238,8 @@ public partial class MainWindow : Window
         if(e.Key==Key.O){e.Handled=true;if((Keyboard.Modifiers&ModifierKeys.Shift)!=0)OpenComparison(this,new());else OpenPrimary(this,new());}
         if(e.Key==Key.F && primary?.Supported==true)
         {
-            if(view is not (View.Characters or View.Classes or View.Armies))view=View.Items;
-            UpdatePage();var box=view switch { View.Characters=>CharacterSearch, View.Classes=>ClassSearch, View.Armies=>ArmySearch, _=>Search };box.Focus();box.SelectAll();e.Handled=true;
+            if(view is not (View.Characters or View.Classes or View.Armies or View.Skills or View.Rules))view=View.Items;
+            UpdatePage();var box=view switch { View.Characters=>CharacterSearch, View.Classes=>ClassSearch, View.Armies=>ArmySearch, View.Skills=>skillSearchBox, View.Rules=>ruleSearchBox, _=>Search };box?.Focus();box?.SelectAll();e.Handled=true;
         }
     }
     private void ShowHelp(object sender,RoutedEventArgs e)
@@ -2222,7 +2255,7 @@ public partial class MainWindow : Window
             ("Shops","The Shops page lists what each shop sells: the 13 shops at the base, named by their goods, and the 11 shops on battle maps, named by their battle. Each item is always for sale, sold from a stock that refills over time, or a special purchase that sets off an event when bought. Choose a shop and an item, then Change item to sell another item in its place (a stocked item keeps the stock of the one it replaces), Add item to add an item that is always for sale, or Remove item. Restore this shop puts the disc's version back. The changes are made in the shop's script, so they are kept in the project and written into every copy when you export a disc. The Stable lists every horse it can sell with its price, and below it the horses offered each chapter: how many of each, when the Spry and Tough Horses come, the chances of the Strong Horse and of one rare horse, and how many horses in all. The Kingfisher Pavilion entry has Any unit can order, which lets the server take orders for any unit in your army."),
             ("Furniture","Lists the pieces the furniture shop sells with their prices, which can be changed from 1 to 99,999, and what each piece does while it is shown in Reese's room. The bonuses go to Reese only and supported effect values can be edited directly on this page or under Furniture in Reese's room on Game rules. Experimental effect values need gameplay tests. The shop's own script sets these prices; they are separate from item prices. The shop charges the price set here, and the export also writes it into the shop's list of pieces, which keeps the order of the original prices. Related events can be opened directly or investigated by searching literal furniture flag references."),
             ("Classes","Lists base stats, movement, movement type, shield sizes, experience value, class skills and weapon level caps for every class on the disc. Starting classes only limits the list to classes the recruitable characters begin in. Mounted and dismounted forms are separate classes. A character's base stats on the Characters page are the class base plus that character's own bonus."),
-            ("Skills","The Skills page explains every skill in the game: what it does, how it works, whether it is a command, and which starting characters and classes have it. The line under each name says how the explanation is known: checked in a running game, read from the game program, or taken from the game's own description. Search filters the cards by name or description. Where the game's numbers can be changed, the card shows them: activation chances (Iaido, Knock Away, the bane skills, Parry), Pursuit's speed lead, the bonuses of Aim, Deadeye, Sunder, Desperation, Shieldfaire and Paragon, the highest level at which Paragon counts, how long each command waits before it can be used again, whether a command can be chosen after moving, Swimmer while mounted, the steal limit, Robbery's chance and range, Hurry's extra move, how much Miracle lowers a killing hit, which weapon type Pitchfork, Lance and Blade allow, what Debility divides stats by, the rounds of Deathmatch, whether Guard halves the guarding unit's own defense and avoid, whether Canto is offered after taking damage, Battle Cry's hit and attack for each use and its most uses, the base chance of Mug and Mug+, Evasion's avoid, the move change of Celerity and Slow Start, Camouflage's terrain avoid, Armsthrift's chance, Despoil's gold, Watchful's range, the range of each aura skill (Commander, Leader, Safe Zone, Charisma, Supporter, Resistor, Protector), whether an aura helps its holder and whether several holders add up, whether Supporter needs a partner, Blessing's range and healing, whether Celerity works while mounted, whether Vantage needs the faster speed, whether units without Counter keep countering after taking damage, whether Iaido's counter bonus also follows a hit for 0 damage or a parry, Provoke's range and how long it lasts, whether Flourish halves attack and its cripple bonus, the strikes of Astra, Triple-Shot and Double-Shot, whether Pulverize doubles attack and drops the unit's defenses, Adept's speed needed, chance bonus and strikes, Vengeful's chance and weapon, Axe Guard's block bonus, which weapons each attack command, Iaido and Huntsman can use (one weapon type or any weapon), how much Expert lowers item ranks, Limited's highest rank and level, whether Desperation drops the unit's defenses, and the hit bonuses of Focus Chant and Throw."),
+            ("Skills","The Skills page explains every skill in the game: what it does, how it works, whether it is a command, and which starting characters and classes have it. Open Original mechanics and evidence to see the vanilla details and their sources. Search filters the cards by name or description. Where the game's numbers can be changed, the card shows them: activation chances (Iaido, Knock Away, the bane skills, Parry), Pursuit's speed lead, the bonuses of Aim, Deadeye, Sunder, Desperation, Shieldfaire and Paragon, the highest level at which Paragon counts, how long each command waits before it can be used again, whether a command can be chosen after moving, Swimmer while mounted, the steal limit, Robbery's chance and range, Hurry's extra move, how much Miracle lowers a killing hit, which weapon type Pitchfork, Lance and Blade allow, what Debility divides stats by, the rounds of Deathmatch, whether Guard halves the guarding unit's own defense and avoid, whether Canto is offered after taking damage, Battle Cry's hit and attack for each use and its most uses, the base chance of Mug and Mug+, Evasion's avoid, the move change of Celerity and Slow Start, Camouflage's terrain avoid, Armsthrift's chance, Despoil's gold, Watchful's range, the range of each aura skill (Commander, Leader, Safe Zone, Charisma, Supporter, Resistor, Protector), whether an aura helps its holder and whether several holders add up, whether Supporter needs a partner, Blessing's range and healing, whether Celerity works while mounted, whether Vantage needs the faster speed, whether units without Counter keep countering after taking damage, whether Iaido's counter bonus also follows a hit for 0 damage or a parry, Provoke's range and how long it lasts, whether Flourish halves attack and its cripple bonus, the strikes of Astra, Triple-Shot and Double-Shot, whether Pulverize doubles attack and drops the unit's defenses, Adept's speed needed, chance bonus and strikes, Vengeful's chance and weapon, Axe Guard's block bonus, which weapons each attack command, Iaido and Huntsman can use (one weapon type or any weapon), how much Expert lowers item ranks, Limited's highest rank and level, whether Desperation drops the unit's defenses, and the hit bonuses of Focus Chant and Throw."),
             ("Maps","The Maps page shows each battle's map as the game paints it, with the river and other water drawn the way the battle starts, and the hex grid over it. Hover over a hex to see its position and terrain. Numbered markers show the spots that add a command to a unit's menu, such as gates, chests, villages to search and places to seize, and the side panel lists them with the battle's armies. Terrain colors shade each hex by its terrain; turn off Map art to see the colors alone. Size changes how large the map is drawn. Units shows where every unit stands when the battle opens: red squares for enemies, green for other armies, a gold edge for leaders and bosses, and blue hexes where you can place your own units. Arrivals shows where units come in later, read from the battle's scripts: a white square with the turn it arrives on, the first turn and a plus when it comes every turn for a while, or no number when an event in the battle brings it. Hover over it for the unit, where it comes from and when: on a turn, each turn over a range of turns, when a unit uses a spot such as Withdraw, when one unit talks to another, or under conditions the battle checks, such as an event flag. Maps that no battle in the game uses are listed at the end. Edit deployment lets you click hexes to add or remove places where your units can start; the details show the most units you can deploy, which can be changed for each battle. The game marks only as many start hexes as that limit, the first ones in the order they were added, so extra hexes are drawn dashed. Move units lets you click a unit and then the hex where it should start the battle. Restore original position removes a unit's starting position or puts back one removed in this project, on the hex the original disc gives it; units with no starting position on the original disc cannot be added this way. Clicking a unit on the map shows it under Selected unit, where Edit changes it as on the Armies page. Right-clicking a hex or using the Every unit list selects a unit in any mode. A selected reinforcement can be given a new arrival hex and first turn."),
             ("Battle animations","The Battle animations page shows which animation set each class plays in battle and the colors each character wears in it. The game first looks for rows made for the unit itself, then for rows for any unit in the class; within each it prefers a row for the exact item held, then one for the weapon type, then the row for any weapon. Colors follow the same order, with rows for the player, enemy and allied sides in between. Choose a set, a motion and colors to see it play at the game's speed. Motion names are the ones in the game files; m0_0 is the standing pose. Sets that no class uses are listed at the end, with every palette they carry. Choose Change beside a row to give it another set or other colors, for example a set no class uses or another character's palette; the change goes into the project and the exported disc. A battle stops when a class plays a motion its set does not have, so only sets with every motion of the row's own set are offered (checked in a running game: the Spear Knight given the mounted winged set froze after riding in; on foot, given the winged set that has all his motions, the fight played through). Units keep their map sprites. Each class also has a map sprite, the figure units of the class show on the battle map, with a second one while they hold a shield; Change gives the class another class's map sprite, copied whole with its frame count and size (checked in a running game: Spear Knights on foot given the Wyvern Knight's on-foot sprite showed it after dismounting). Export opens a separate window for transparent PNG frames, sprite sheets or both, for the current motion or every motion in the selected set. Choose Expanded canvas, a shared crop for each motion, or Legacy 288 by 288 for older dimensions. The preview and expanded exports keep visible art beyond the old canvas. JSON version 2 records the canvas origin; original coordinates are the canvas origin plus crop offset plus the pixel position within the frame. Each motion has JSON with the picture order, durations in 1/60-second ticks, crop offsets and sheet rectangles. Export uses native pixels and the selected colors, independent of preview zoom. Motions without display frames are skipped and counted. Effect layers with metadata exports separate untransformed effect PNGs using the effect palette, with hidden records, source duration counters, next-record links, offsets, scales, flips and blend settings in JSON. All motions includes separately linked effect motions. Keyframe and header bytes are preserved. Timing phase, branches and transforms are not simulated, and the effect PNGs do not reproduce the game composite. Legacy 288 by 288 exports can clip larger artwork. The sets of art 008, 021 (the winged rider), 023, 092, 103 and 120 have no map sprite of their own, so a class given one of them needs another class's map sprite. Changing a color row was checked in a running game: Adel given palette 6 fought in Leon's colors."),
             ("Events","The Events page shows the game's event scripts as readable commands: story scenes, map events and base events. Type an event number and press Enter to jump to it, or text to list every event that contains it. Commands carry the names the game itself gives them, such as SetEventFlag or GUnitCalcMercenaryCost, read from the opened disc. Searching for a name lists the events that use it. The numbers in a script can be changed: the list on the right shows each number with the command it belongs to; select one and choose Edit. A turn, a hex, a unit, an item or an amount of gold in a script are all numbers. The change is saved in the project and written into every copy of the event when you export a disc. A script that becomes larger than its space on the disc makes room by moving the files stored after it, and when its archive runs out of room the archive moves to unused space on the disc. Events that are also stored with the game's base data can only grow a little. The Lines tab lists the event's commands: Add after adds a command chosen by name, with numbers, text in double quotes or local values such as v0 as its arguments (only argument counts the game's own scripts use are accepted); Duplicate copies a line; Remove deletes it, with the lines under it for if and while; Up and Down move it within its part of the script. Restore the event's lines puts the disc's version back. The shop price events are changed on their own pages. Edit text, above the script, lets you change the whole script as text: keep four spaces of indent for each level and the forms the page shows, then choose Apply text. A mistake is reported with its line, and the cursor moves there. Changing lines changes what the game does, so test the exported disc."),

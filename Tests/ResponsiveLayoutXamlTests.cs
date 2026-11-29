@@ -16,6 +16,19 @@ internal static class ResponsiveLayoutXamlTests
 
     public static void Run(Action<string, Action> test)
     {
+        test("Skills and rules keep search outside the scrolling cards", () =>
+        {
+            var root = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
+            foreach (string name in new[] { "Skills", "Rules" })
+            {
+                var page = root.Descendants(Wpf + "DockPanel").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "Page");
+                var toolbar = page.Elements(Wpf + "StackPanel").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "SearchBar");
+                Check((string?)toolbar.Attribute("DockPanel.Dock") == "Top", name + " search must remain above the cards.");
+                var scroll = page.Elements(Wpf + "ScrollViewer").Single();
+                var cards = scroll.Elements(Wpf + "StackPanel").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "List");
+                Check(cards.Attribute("MaxWidth") is null && (string?)cards.Attribute("HorizontalAlignment") != "Left", name + " cards must use the available width.");
+            }
+        });
         test("Responsive layout is enabled on exactly the eleven list and details pages", () =>
         {
             var root = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
