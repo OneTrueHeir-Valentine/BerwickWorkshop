@@ -34,7 +34,7 @@ public sealed class AnimationTable
     public int SetOffset(int classId, int row) => setOffsets[classId - 1][row];
     public int PaletteOffset(int classId, int row) => paletteOffsets[classId - 1][row];
 
-    /// <summary>Every set number any row names.</summary>
+    /// <summary>Animation set IDs referenced by the class table.</summary>
     public IReadOnlySet<int> NamedSets => sets.SelectMany(s => s).Select(e => e.Value).ToHashSet();
 
     public static AnimationTable Parse(byte[] data)
@@ -93,7 +93,7 @@ public sealed class AnimationTable
     public static TableField SetField { get; } = new("set", "Animation set", 8, 0, 32, 0, 999999) { Group = "Battle animation" };
     public static TableField PaletteField { get; } = new("palette", "Colors", 8, 0, 32, 0, 99) { Group = "Battle animation" };
 
-    /// <summary>What a key means: anything, a weapon type, or one item.</summary>
+    /// <summary>Display label for a wildcard, weapon-type or item-ID key.</summary>
     public static string KeyText(int key)
     {
         if (key == 0) return "Any weapon";
@@ -105,7 +105,7 @@ public sealed class AnimationTable
         return type == 4 ? "Spear or Fork" : name;
     }
 
-    /// <summary>Who a palette row is for when it does not name a unit.</summary>
+    /// <summary>Display label for a palette row with a nonpositive unit selector.</summary>
     public static string SideText(int unit) => unit switch
     {
         0 => "Everyone else",
@@ -282,7 +282,7 @@ public sealed partial class AnimationSet
         return new AnimationImage(canvas.Width, canvas.Height, pixels) { OriginX = canvas.X, OriginY = canvas.Y };
     }
 
-    /// <summary>The area every frame of a motion draws in, with a small margin, so a viewer can show the motion without empty canvas.</summary>
+    /// <summary>Bounds of nontransparent frames, padded by six pixels and clipped to the canvas; full canvas if empty.</summary>
     public (int X, int Y, int Width, int Height) Bounds(string motion)
     {
         var canvas = CanvasFor(motion);

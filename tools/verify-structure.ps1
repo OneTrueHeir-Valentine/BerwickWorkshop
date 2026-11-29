@@ -1,5 +1,4 @@
-# Checks public files and the three legacy files that are being divided into smaller modules.
-# This script does not modify source or build outputs.
+# Checks required modules, source size limits, tracked-file boundaries and shell-script line endings.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $limits = @{

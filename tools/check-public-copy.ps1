@@ -1,5 +1,4 @@
-# Checks that links in the public Markdown files point to files that are part of the repository.
-# This script does not modify any files.
+# Validates relative Markdown links against tracked repository paths.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 

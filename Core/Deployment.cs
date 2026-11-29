@@ -52,7 +52,7 @@ public static class Deployment
         return list;
     }
 
-    /// <summary>A record holding these hexes in slots 1 onward, with slot 0 and the rest as in the original.</summary>
+    /// <summary>Preserves slot 0, writes the supplied hexes from slot 1, and clears all remaining slots to 0xFF.</summary>
     public static byte[] WithHexes(ReadOnlySpan<byte> original, IReadOnlyList<(int X, int Y)> hexes)
     {
         if (hexes.Count > Slots - 1) throw new EditException($"A map can have at most {Slots - 1} deployment hexes.");

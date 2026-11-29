@@ -147,7 +147,7 @@ public static class DishData
         return rows;
     }
 
-    /// <summary>Puts the disc's dishes back, so a program with edited dishes can be matched to its edition.</summary>
+    /// <summary>Restores original dish data for executable edition matching, if the layout matches.</summary>
     public static void Restore(Span<byte> executable)
     {
         if (!LayoutMatches(executable)) return;

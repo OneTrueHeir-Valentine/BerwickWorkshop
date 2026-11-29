@@ -52,7 +52,7 @@ public enum LoadoutUse
     NoAmmunition,
 }
 
-/// <summary>One carried item and what it lets the character do.</summary>
+/// <summary>Inventory slot and estimated equipment usability.</summary>
 public sealed record LoadoutSlot(int Slot, int ItemId, string Item, LoadoutUse Use)
 {
     public bool Viable => Use is LoadoutUse.Attack or LoadoutUse.Heal;
@@ -68,8 +68,8 @@ public sealed record LoadoutSlot(int Slot, int ItemId, string Item, LoadoutUse U
 public static class Loadouts
 {
     /// <summary>
-    /// What each carried item lets a character do, from the class's weapon caps, the item types and the ammunition carried. Equipment
-    /// failure chance, attack animations and promotion are not judged here.
+    /// Estimates equipment usability from class caps, item types and carried ammunition.
+    /// Does not evaluate equipment failure, animation compatibility or promotion.
     /// </summary>
     public static IReadOnlyList<LoadoutSlot> Read(EditSession session, int unitId, Func<string, string, int>? value = null)
     {

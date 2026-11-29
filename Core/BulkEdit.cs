@@ -35,8 +35,8 @@ public sealed record BulkRecipe(int Version, string Name, string Table, BulkSele
     public string Schema { get; init; } = "";
 
     /// <summary>
-    /// Version 2: steps are worked out one after another without limits, and only the final value must fit the field.
-    /// Version 1 (private prototype only) refused a step that left the field's range even when a later step clamped it.
+    /// Version 2 validates field bounds after the final step. Version 1 checked bounds after each step,
+    /// rejecting intermediate values even if a later clamp made them valid.
     /// </summary>
     public const int CurrentVersion = 2;
 }
@@ -112,7 +112,7 @@ public static class BulkGroups
 /// </summary>
 public static class BulkEdit
 {
-    /// <summary>Fields a recipe may change, per table. Experimental fields, references, flags and skills are not offered yet.</summary>
+    /// <summary>Allowlist of bulk-editable fields by table. Experimental fields, references, flags and skills are excluded.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> SupportedFields = new Dictionary<string, IReadOnlyList<string>>
     {
         [EditSession.Items] =

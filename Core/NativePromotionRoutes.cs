@@ -1,10 +1,10 @@
 namespace Berwick.Core;
 
 /// <summary>
-/// Static SOURCE OBSERVATIONS of the original executable quest table and archived event calls.
-/// The quest hashes and their index resolution were checked in English v2.3 and Japanese retail;
-/// scene bodies and all gameplay conditions are NOT independently accepted on both editions.
-/// Separate from PromotionCatalogue's historical town-entry research and ALL writers.
+/// Original executable quest-table entries and archived event calls.
+/// Quest hashes and index resolution were checked on English v2.3 and Japanese retail. Scene bodies and
+/// gameplay conditions have not been independently verified on both editions.
+/// This read-only catalogue is separate from town-entry research and promotion writers.
 /// </summary>
 public sealed record NativePromotionRoute(
     int UnitId, int QuestId, int CheckEvent, int? ApplicationEvent, int? IntroEvent,

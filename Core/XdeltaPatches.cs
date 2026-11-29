@@ -21,7 +21,7 @@ public sealed record XdeltaTool(string Path, string Sha256, string Version)
     public const string BundledRelativePath = "tools\\xdelta3.exe";
 }
 
-/// <summary>What was found at the package's own copy of xdelta3.</summary>
+/// <summary>Discovery and verification status of the bundled xdelta3 executable.</summary>
 public enum BundledToolState { Verified, Missing, NotVerified }
 
 public sealed record BundledTool(BundledToolState State, string Path, XdeltaTool? Tool);
@@ -311,7 +311,7 @@ public static class XdeltaPatches
         }
     }
 
-    /// <summary>Keeps only the last part of what a child process writes, so a noisy program cannot fill memory.</summary>
+    /// <summary>Drains a child process stream while retaining only its last 16 Ki characters.</summary>
     private static async Task<string> Tail(StreamReader reader)
     {
         const int Limit = 16 * 1024;
@@ -326,7 +326,7 @@ public static class XdeltaPatches
         return kept.ToString();
     }
 
-    /// <summary>Moves a finished file to its name, never replacing a file that appeared there in the meantime.</summary>
+    /// <summary>Moves a completed file to its destination without overwriting an existing entry.</summary>
     private static void Promote(string finished, string destination)
     {
         try { File.Move(finished, destination, overwrite: false); }

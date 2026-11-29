@@ -37,7 +37,7 @@ public static class ArchiveEditing
         return result;
     }
 
-    /// <summary>The archive laid out again with one child's stored bytes replaced (the same bytes give back the same archive).</summary>
+    /// <summary>Rebuilds the archive with replacement stored bytes for one child. Existing inter-file gaps may shrink.</summary>
     public static byte[] Relayout(ReadOnlySpan<byte> archive, IReadOnlyList<ArchiveEntry> entries, int index, ReadOnlySpan<byte> stored)
     {
         int count = entries.Count, table = 16 + count * 12;

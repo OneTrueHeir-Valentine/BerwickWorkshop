@@ -22,8 +22,7 @@ public sealed record MechanicVerificationStatus(
 
 public static class MechanicVerification
 {
-    // Each entry is deliberately assigned from the specific evidence available for that edit.
-    // Evidence for an original formula or a successful build does not promote its edited settings.
+    // Classify edited settings independently of original-formula research and build results.
     public static MechanicVerificationStatus ForRule(int id) => id switch
     {
         10 or 246 or 257 => new(VerificationClassification.GameplayVerified, true, false, true),

@@ -124,7 +124,7 @@ public sealed partial class TextFont
         return parts;
     }
 
-    /// <summary>The characters of the text this font has no glyph for.</summary>
+    /// <summary>Characters in the input that cannot be represented by the font.</summary>
     public IReadOnlyList<string> Missing(string text)
     {
         try { return Split(text).Where(p => p.Character is { } c && !lookup.ContainsKey(c)).Select(p => p.Character!).Distinct().ToList(); }
