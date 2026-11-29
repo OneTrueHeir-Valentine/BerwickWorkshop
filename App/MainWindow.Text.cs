@@ -75,12 +75,20 @@ public partial class MainWindow
             AddPair(GameTextFields,"Status",HelpEntryWords.Status(entry.Bytes));
             AddPair(GameTextFields,"Stored words",entry.Bytes.Length == 0 ? "None" : HelpEntryWords.Display(entry.Bytes));
             AddText(GameTextFields,"Read-only: glyph meanings, control sequences and in-game display are not fully verified. Stored words preserve the original bytes.");
-            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=RestoreGameTextButton.Visibility=Visibility.Collapsed;
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;
+            RestoreGameTextButton.Visibility=session is not null && row.Edited?Visibility.Visible:Visibility.Collapsed;
             GameTextNote.Text="Editing is not available for item help.";
             return;
         }
         string original=loaded.FontOf(entry)?.Decode(entry.Bytes)??"";
         AddPair(GameTextFields,"On the disc",original);
+        if (loaded.FontOf(entry) is not { } originalFont || !originalFont.CanEditLosslessly(entry.Bytes,entry.Archive.Codes))
+        {
+            AddText(GameTextFields,"This text has characters or formatting that cannot yet be preserved safely.");
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;
+            RestoreGameTextButton.Visibility=session is not null && row.Edited?Visibility.Visible:Visibility.Collapsed;
+            GameTextNote.Text="This text is read-only."; return;
+        }
         string current=session?.Text(row.Id)??original;
         if(row.Edited)AddPair(GameTextFields,"In this project",current);
         GameTextEditor.AcceptsReturn=entry.Archive.Codes;
@@ -99,7 +107,7 @@ public partial class MainWindow
         if(discTexts is not { } loaded || TextGrid.SelectedItem is not TextRow row)return;
         if (loaded.Texts[row.Id].Archive.Path==EnglishItemHelp.ArchivePath)
         {
-            try { _=EnglishItemHelp.Encode(GameTextEditor.Text); GameTextNote.Text="English item help. Empty text clears the description; rendering of newly written text awaits testing."; ApplyGameTextButton.IsEnabled=true; }
+            try { _=EnglishItemHelp.Encode(GameTextEditor.Text); GameTextNote.Text="Empty text clears the description. Check that longer text fits in the game; wording does not change item effects."; ApplyGameTextButton.IsEnabled=true; }
             catch(EditException ex) { GameTextNote.Text=ex.Message; ApplyGameTextButton.IsEnabled=false; }
             return;
         }

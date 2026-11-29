@@ -131,6 +131,39 @@ public sealed partial class TextFont
         catch (EditException) { return ["{"]; }
     }
 
+    /// <summary>Whether decoding and re-encoding the stored entry preserves every byte and glyph identity.</summary>
+    public bool CanEditLosslessly(ReadOnlySpan<byte> data, bool codes)
+    {
+        if ((data.Length & 1) != 0) return false;
+        try { return Encode(Decode(data), codes).AsSpan().SequenceEqual(data); }
+        catch (EditException) { return false; }
+    }
+
+    /// <summary>Preserve non-line-break controls, their arguments, and their word positions.</summary>
+    public static bool ControlsPreserved(ReadOnlySpan<byte> original, ReadOnlySpan<byte> edited)
+    {
+        static List<(int Position, ushort[] Words)>? Controls(ReadOnlySpan<byte> data)
+        {
+            if ((data.Length & 1) != 0) return null;
+            var result = new List<(int, ushort[])>();
+            int count = data.Length / 2;
+            for (int i = 0; i < count; i++)
+            {
+                ushort word = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
+                if (word < 0x8000 || word == LineBreak) continue;
+                int length = 1 + (word & 0xff);
+                if (i + length > count) return null;
+                var words = new ushort[length];
+                for (int k = 0; k < length; k++) words[k] = BinaryPrimitives.ReadUInt16LittleEndian(data[((i+k)*2)..]);
+                result.Add((i, words)); i += length - 1;
+            }
+            return result;
+        }
+        var before = Controls(original); var after = Controls(edited);
+        return before is not null && after is not null && before.Count == after.Count &&
+            before.Zip(after).All(pair => pair.First.Position == pair.Second.Position && pair.First.Words.AsSpan().SequenceEqual(pair.Second.Words));
+    }
+
     /// <summary>Glyph bytes for the text. Codes are allowed only where the archive uses them.</summary>
     public byte[] Encode(string text, bool codes)
     {
