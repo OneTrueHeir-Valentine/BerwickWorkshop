@@ -23,6 +23,10 @@ internal static class ScriptDependencyTests
             Check(RelatedEvents.Discover(RelatedRecord.Item, 87, index).Select(x => x.Event).SequenceEqual(new[] {1, 4}), "Item reference matched unrelated numeric argument.");
             Check(RelatedEvents.Discover(RelatedRecord.Character, 87, index).Select(x => x.Event).SequenceEqual(new[] {2}), "Character reference confused record types.");
             Check(RelatedEvents.Discover(RelatedRecord.Class, 87, index).Select(x => x.Event).SequenceEqual(new[] {3}), "Class reference confused record types.");
+            Check(RelatedEvents.RecordsInEvent(1, index).Single() is { Record: RelatedRecord.Item, Id: 87 }, "Reverse item lookup incorrect.");
+            Check(RelatedEvents.RecordsInEvent(2, index).Single() is { Record: RelatedRecord.Character, Id: 87 }, "Reverse character lookup incorrect.");
+            Check(RelatedEvents.RecordsInEvent(3, index).Single() is { Record: RelatedRecord.Class, Id: 87 }, "Reverse class lookup incorrect.");
+            Check(RelatedEvents.RecordsInEvent(5, index).Single().Id == 1 && RelatedEvents.RecordsInEvent(6, index).Count == 0, "Reverse lookup confused unrelated arguments.");
         });
         test("Native skill enumeration skips reserved word bits", () =>
         {

@@ -4,11 +4,15 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'local-check-report.ps1')
 
 $revision = (& git -C $root rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $revision -notmatch '^[a-fA-F0-9]{40}$') {
     throw 'Could not determine the source revision.'
 }
+
+$tree = (& git -C $root rev-parse 'HEAD^{tree}').Trim()
+if ($LASTEXITCODE -ne 0 -or $tree -notmatch '^[a-fA-F0-9]{40}$') { throw 'Could not determine the source tree.' }
 
 $dotnet = (Get-Command dotnet -ErrorAction Stop).Source
 $shell = (Get-Process -Id $PID).Path
@@ -21,6 +25,8 @@ $steps = [System.Collections.Generic.List[object]]::new()
 $started = [DateTimeOffset]::UtcNow.ToString('o')
 $clean = @(& git -C $root status --porcelain).Count -eq 0
 $failure = $null
+$planned = @('source-structure', 'release-checker', 'evidence-collector', 'failure-report-test', 'test-build', 'offline-tests', 'windows-animation-tests', 'windows-map-tests', 'windows-placement-integration')
+if ($PublishApp) { $planned += 'app-publish' }
 
 function Invoke-Check {
     param(
@@ -90,6 +96,9 @@ try {
     Invoke-Check 'evidence-collector' $shell @(
         '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/test-evidence-collector.ps1'
     )
+    Invoke-Check 'failure-report-test' $shell @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/test-local-check-report.ps1'
+    )
     Invoke-Check 'test-build' $dotnet @(
         'build', 'Tests', '-c', 'Release', '--nologo'
     )
@@ -129,8 +138,23 @@ catch {
     $failure = $_.Exception.Message
 }
 finally {
+    $completed = @($steps | ForEach-Object { $_.name })
+    $skipped = @($planned | Where-Object { $_ -notin $completed })
+    if ($failure) {
+        $failedStep = @($steps | Where-Object { $_.exitCode -ne 0 } | Select-Object -Last 1)
+        if ($failedStep.Count) {
+            $step = $failedStep[0]
+            $report = Get-LocalCheckFailureReport -Stage $step.name -ExitCode $step.exitCode -Stdout (Join-Path $directory $step.stdout) -Stderr (Join-Path $directory $step.stderr) -Revision $revision -Tree $tree -Skipped $skipped
+        } else {
+            $report = "Failure outside a check: $failure`nSource commit: $revision`nSource tree: $tree`nSkipped stages: $($skipped -join ', ')"
+        }
+        $report | Set-Content -LiteralPath (Join-Path $directory 'failure-report.txt') -Encoding utf8
+        Write-Host $report
+    }
     $result = [ordered]@{
         sourceCommit = $revision.ToLowerInvariant()
+        sourceTree = $tree.ToLowerInvariant()
+        skipped = $skipped
         workingTreeClean = $clean
         startedAtUtc = $started
         finishedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')

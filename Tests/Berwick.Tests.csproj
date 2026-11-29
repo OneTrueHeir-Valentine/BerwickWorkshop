@@ -15,6 +15,7 @@
     <Compile Include="../App/StartingPlacementWindow.cs" Link="StartingPlacementWindow.cs" />
     <Compile Include="../App/ResponsiveSplit.cs" Link="ResponsiveSplit.cs" />
     <Compile Include="../App/BulkEditWindow.cs" Link="BulkEditWindow.cs" />
+    <Compile Include="../App/IsoPatchesWindow.cs" Link="IsoPatchesWindow.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows'">
     <Compile Remove="Windows/**/*.cs" />
@@ -25,5 +26,7 @@
     <Compile Include="../App/MapSelectionState.cs" Link="MapSelectionState.cs" />
     <Compile Include="../App/MapEditorDocument.cs" Link="MapEditorDocument.cs" />
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Fixtures/native-site-inventory.tsv" LogicalName="Berwick.Tests.NativeSiteInventory" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Fixtures/rule-inventory.tsv" LogicalName="Berwick.Tests.RuleInventory" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Fixtures/shield-guard-quarter.hex" LogicalName="Berwick.Tests.ShieldGuardQuarter" /></ItemGroup>
 </Project>

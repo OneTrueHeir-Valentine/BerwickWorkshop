@@ -5,6 +5,8 @@ using System.Text;
 int passed = 0, failed = 0;
 if (args is ["--unit-placement-integration", var fixtureFolder])
     return UnitPlacementIntegration.Run(fixtureFolder);
+if (args is ["--english-help-real", var englishHelpDisc])
+    return EnglishHelpReal.Run(englishHelpDisc);
 void Test(string name, Action test)
 {
     try { test(); passed++; Console.WriteLine($"PASS {name}"); }
@@ -16,6 +18,67 @@ void Throws<T>(Action action) where T:Exception
     try { action(); } catch (T) { return; }
     throw new Exception($"Expected {typeof(T).Name}");
 }
+void TextKindTests()
+{
+    string Kind(string name) => GameTexts.Kind(new TextEntry(GameTexts.SystemArchive, name, []));
+    Test("Skill names remain names", () => Equal("Skill names", Kind("skill042")));
+    Test("Numbered skill explanation", () => Equal("Skill explanations", Kind("skill042_exp")));
+    Test("Numbered skill explanation variant", () => Equal("Skill explanations", Kind("skill042_exp01")));
+    Test("Existing option explanations", () => Equal("Skill explanations", Kind("skill_exp_opt1")));
+    Test("Other item name classification", () => Equal("Item names", Kind("it042")));
+}
+if (args is ["--help-archive-roundtrip", var jpHelp, var enHelp, var jpHelpDisc, var enHelpDisc])
+    return HelpArchiveRoundtrip.Run(jpHelp, enHelp, jpHelpDisc, enHelpDisc);
+if (args is ["--help-inspection-tests"])
+{
+    HelpEntryTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+if (args is ["--game-text-real", var jpTextDisc, var enTextDisc])
+{
+    GameTextRealTests.Run(Test, Inspector.Inspect(jpTextDisc), Inspector.Inspect(enTextDisc));
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+if (args is ["--english-help-tests"])
+{
+    EnglishHelpTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+if (args is ["--text-kind-tests"])
+{
+    TextKindTests();
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+#if WINDOWS
+if (args is ["--xdelta-ui"])
+{
+    IsoPatchWindowTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+#endif
+if (args is ["--native-safety-tests"])
+{
+    NativePatchConflictTests.Run(Test);
+    NativeExtensionActivationTests.Run(Test);
+    NativeExtensionLayoutTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+if (args is ["--extension-callable", var callJp, var callEn, var callEdition, var callFolder])
+    return NativeExtensionProbe.Run(callJp, callEn, callEdition, callFolder, callable: true);
+if (args is ["--extension-probe", var probeJp, var probeEn, var probeEdition, var probeFolder])
+    return NativeExtensionProbe.Run(probeJp, probeEn, probeEdition, probeFolder);
+if (args is ["--extension-metadata", var metadataImage, var metadataFolder])
+    return NativeElfMetadataSurvey.Run(metadataImage, metadataFolder);
+if (args is ["--extension-survey", var layoutImage, var layoutFolder])
+    return NativeExtensionSurvey.Run(layoutImage, layoutFolder);
+if (args is ["--formula-furniture-real", var formulaImage, var formulaFolder])
+    return FormulaFurnitureRealCheck.Run(formulaImage, formulaFolder);
 if (args is ["--inspect-placement", string imagePath, string archiveIndex, string placementGroup, string placementSlot])
     return PlacementExportInspection.Run(imagePath, archiveIndex, placementGroup, placementSlot);
 if (args is ["--inspect-army-starts", string armyImagePath, string mapArchiveIndex, string groupIndex, string armyNumber])
@@ -26,10 +89,14 @@ if (args is ["--bulk-real", var bulkImage, var bulkFolder])
     return BulkEditRealCheck.Run(bulkImage, bulkFolder);
 if (args is ["--related-events-real", var relatedImage, var relatedFolder])
     return RelatedEventsRealCheck.Run(relatedImage, relatedFolder);
+if (args is ["--combined-acceptance-real", var combinedImage, var combinedFolder])
+    return CombinedAcceptancePlans.CreateAndCheck(combinedImage, combinedFolder);
 if (args is ["--workshop-catalogue-audit", var auditFolder])
     return WorkshopCatalogueAudit.Run(auditFolder);
 if (args is ["--starting-slots-real", var slotsImage, var slotsFolder])
     return StartingSlotsRealCheck.Run(slotsImage, slotsFolder);
+if (args is ["--outcome-terms-real", var outcomeImage, var outcomeFolder])
+    return OutcomeFormulaTests.RealCheck(outcomeImage, outcomeFolder);
 if (args is ["--workshop-effects-real", var effectsImage, var effectsFolder])
     return WorkshopEffectsRealCheck.Run(effectsImage, effectsFolder);
 if (args is ["--item-survey", var surveyImage])
@@ -100,6 +167,9 @@ if (args.Length > 0 && args[0] == "--promotions")
     Console.WriteLine($"{passed} passed, {failed} failed");
     return failed == 0 ? 0 : 1;
 }
+TextKindTests();
+HelpEntryTests.Run(Test);
+EnglishHelpTests.Run(Test);
 AnimationExportTests.Run(Test);
 EffectTrackTests.Run(Test);
 AnimationCanvasTests.Run(Test);
@@ -162,28 +232,7 @@ Test("Every skill has an explanation in plain text",()=>{
     // Every skill with changeable numbers on the Skills page has an explanation too.
     Equal(true,GameRules.All.Where(r=>r.Section==GameRules.SkillsSection).Select(r=>r.Group).Distinct().All(g=>SkillCatalog.Find(g) is not null));
 });
-Test("ISO reads named files and ignores version suffix", () => {
-    using var iso = new IsoImage(new MemoryStream(Fixture()));
-    Equal("abc", Encoding.ASCII.GetString(iso.ReadFile("SYSTEM.CNF", 1024)));
-});
-Test("ISO rejects non ISO input", () => Throws<InvalidDataException>(() => new IsoImage(new MemoryStream(new byte[40000]))));
-Test("ISO rejects truncated image", () => Throws<InvalidDataException>(() => new IsoImage(new MemoryStream(Fixture()[..40000]))));
-Test("ISO bounds file extents before reading", () => {
-    var data=Fixture(); U32(data,20*2048+2,1000);
-    Throws<InvalidDataException>(() => new IsoImage(new MemoryStream(data)));
-});
-Test("ISO rejects malformed directory records", () => {
-    var data=Fixture(); data[20*2048]=5;
-    Throws<InvalidDataException>(() => new IsoImage(new MemoryStream(data)));
-});
-Test("ISO caps requested allocation", () => {
-    using var iso = new IsoImage(new MemoryStream(Fixture()));
-    Throws<InvalidDataException>(() => iso.ReadFile("SYSTEM.CNF", 2));
-});
-Test("ISO handles missing files", () => {
-    using var iso = new IsoImage(new MemoryStream(Fixture()));
-    Throws<InvalidDataException>(() => iso.ReadFile("NOFILE",1024));
-});
+BasicIsoTests.Run(Test);
 Test("Bit fields cross bytes correctly", () => {
     Equal(53,ItemDecoder.Bits(new byte[]{0xA0,0x06},0,5,6));
     Equal(0x1234,ItemDecoder.Bits(new byte[]{0x34,0x12},0,0,16));
@@ -217,6 +266,9 @@ Test("Skill delivery bindings use source codes, not the personal skill numbering
     Equal("Skill: Counter (effect 10)",DishData.EffectName(10));
     Equal("Skill: Counter (effect 29)",DishData.EffectName(29));
 });
+RecordResearchTests.Run(Test);
+CombatRecordEstimateTests.Run(Test);
+OutcomeFormulaTests.Run(Test);
 Test("Extended starting items survive project reopen without changing bag bytes",()=>{
     var disc=BulkEditTests.Fixture();var session=new EditSession(disc);
     Equal(8,CharacterFields.ItemSlots);Equal(5,CharacterFields.VerifiedItemSlots);
@@ -579,6 +631,15 @@ Test("Skill, starting item and bracket fields agree with the decoders",()=>{
     Equal("Yes",FieldCodec.Format(CharacterFields.Record.First(f=>f.IsFlag),1));
     Equal("S",FieldCodec.Format(ItemEncoder.Field("durability"),0));
 });
+TemporarySkillAssignmentTests.Run(Test);
+NativeExtensionLayoutTests.Run(Test);
+NativeExtensionActivationTests.Run(Test);
+NativeElfMetadataTests.Run(Test);
+MechanicVerificationTests.Run(Test);
+CombinedAcceptanceTests.Run(Test);
+NativePatchConflictTests.Run(Test);
+NativeSiteInventoryTests.Run(Test);
+RuleInventoryTests.Run(Test);
 RuleAndFieldTests.Run(Test);
 Test("Live game: units, record and item edits, rules and undo over a stand-in for PCSX2",()=>{
     var memory=new byte[0x02000000];
@@ -1318,52 +1379,7 @@ foreach(var exportDisc in new[]{jp!,en!})
             Equal(false,StableStock.Matches(after));
         }
     });
-    Test("Game texts read, encode back, edit, save and export on both discs",()=>{
-        foreach(var disc in new[]{jp!,en!})
-        {
-            using var stream=new FileStream(disc.Path,FileMode.Open,FileAccess.Read,FileShare.Read);
-            var archives=new GameArchives(new IsoImage(stream));
-            var loaded=GameTexts.Load(archives,disc==en);
-            Equal(4164,loaded.Texts.Count(t=>t.Archive.Nested));
-            Equal(true,loaded.Texts.Count(t=>t.Archive.Kind=="Dialogue")>5000);
-            Equal(true,loaded.Texts.Any(t=>t.Archive.Path=="msg/mission.ar") && loaded.Texts.Any(t=>t.Archive.Path=="msg/evitem.ar") && loaded.Texts.Any(t=>t.Archive.Path=="msg/guidemsg.ar"));
-            int different=0;
-            foreach(var t in loaded.Texts)
-            {
-                var font=loaded.Fonts[t.Archive.Path];
-                string text=font.Decode(t.Bytes);
-                if(text.Contains('\uFFFD'))continue;
-                if(font.Decode(font.Encode(text,t.Archive.Codes))!=text)different++;
-            }
-            Equal(0,different);
-            var s=new EditSession(disc);
-            int dagger=s.TextId("it001");
-            Equal(disc==en?"Dagger":"ダガー",s.Text(dagger));
-            Throws<EditException>(()=>s.SetText(dagger,"Dagger \u03A9"));
-            Throws<EditException>(()=>s.SetText(dagger,"Dag\nger"));
-            string renamed=disc==en?"Long Dagger of Testing":"ダガーダガー";
-            Equal(true,s.SetText(dagger,renamed));Equal(renamed,s.Text(dagger));
-            int line=s.TextId("msg/evm0050.ar:101");
-            string original=s.Text(line);
-            Equal(true,original.StartsWith("{84:2}",StringComparison.Ordinal));
-            string spoken=disc==en?"{84:2}Do you accept\nthis trade?\n{B8}{82}":original.Replace("\n","")+"\n";
-            Equal(true,s.SetText(line,spoken));Equal(spoken,s.Text(line));
-            Equal(true,s.ToJson().Contains("\"formatVersion\": 4"));
-            var back=EditSession.FromJson(disc,s.ToJson());Equal(renamed,back.Text(back.TextId("it001")));Equal(spoken,back.Text(back.TextId("msg/evm0050.ar:101")));
-            s.Undo();Equal(original,s.Text(line));s.Redo();
-            foreach(var (top,edit) in GameTexts.Edits(archives,s.ChangedTexts))
-            {
-                var data=edit(archives.Top(top));
-                if(Tarc.Parse(data).Any(e=>e.Name=="sysfont.ar"))
-                {
-                    var archive=Tarc.Extract(data,Tarc.Parse(data).Single(e=>e.Name=="sysfont.ar"));
-                    Equal(renamed,loaded.Fonts["sysfont.ar"].Decode(Tarc.Extract(archive,Tarc.Parse(archive).Single(e=>e.Name=="it001"))));
-                }
-                else Equal(spoken,loaded.Fonts["msg/evm0050.ar"].Decode(Tarc.Extract(data,Tarc.Parse(data).Single(e=>e.Name=="101"))));
-            }
-            Equal(true,Exporter.PatchesFor(s,disc).Count>0);
-        }
-    });
+    GameTextRealTests.Run(Test,jp!,en!);
     Test("Reinforcement hexes and turns point at their own script numbers on both discs",()=>{
         foreach(var disc in new[]{jp!,en!})
         {
@@ -1838,15 +1854,6 @@ foreach(var exportDisc in new[]{jp!,en!})
 }
 return failed==0?0:1;
 
-static void U32(byte[] b,int p,uint v) { BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(p),v); BinaryPrimitives.WriteUInt32BigEndian(b.AsSpan(p+4),v); }
-static byte[] Fixture()
-{
-    var b=new byte[24*2048];int p=16*2048;b[p]=1;Encoding.ASCII.GetBytes("CD001").CopyTo(b,p+1);b[p+6]=1;
-    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(p+128),2048);BinaryPrimitives.WriteUInt16BigEndian(b.AsSpan(p+130),2048);
-    U32(b,p+80,24);b[p+156]=34;U32(b,p+158,20);U32(b,p+166,2048);b[p+181]=2;b[p+188]=1;
-    p=20*2048;var name=Encoding.ASCII.GetBytes("SYSTEM.CNF;1");b[p]=(byte)(33+name.Length+1);U32(b,p+2,21);U32(b,p+10,3);b[p+32]=(byte)name.Length;name.CopyTo(b,p+33);
-    Encoding.ASCII.GetBytes("abc").CopyTo(b,21*2048);return b;
-}
 
 sealed class ImmediateProgress(Action<InspectionProgress> report) : IProgress<InspectionProgress>
 {

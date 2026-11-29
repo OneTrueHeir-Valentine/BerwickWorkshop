@@ -131,6 +131,39 @@ public sealed partial class TextFont
         catch (EditException) { return ["{"]; }
     }
 
+    /// <summary>Whether decoding and re-encoding the stored entry preserves every byte and glyph identity.</summary>
+    public bool CanEditLosslessly(ReadOnlySpan<byte> data, bool codes)
+    {
+        if ((data.Length & 1) != 0) return false;
+        try { return Encode(Decode(data), codes).AsSpan().SequenceEqual(data); }
+        catch (EditException) { return false; }
+    }
+
+    /// <summary>Preserve non-line-break controls, their arguments, and their word positions.</summary>
+    public static bool ControlsPreserved(ReadOnlySpan<byte> original, ReadOnlySpan<byte> edited)
+    {
+        static List<(int Position, ushort[] Words)>? Controls(ReadOnlySpan<byte> data)
+        {
+            if ((data.Length & 1) != 0) return null;
+            var result = new List<(int, ushort[])>();
+            int count = data.Length / 2;
+            for (int i = 0; i < count; i++)
+            {
+                ushort word = BinaryPrimitives.ReadUInt16LittleEndian(data[(i * 2)..]);
+                if (word < 0x8000 || word == LineBreak) continue;
+                int length = 1 + (word & 0xff);
+                if (i + length > count) return null;
+                var words = new ushort[length];
+                for (int k = 0; k < length; k++) words[k] = BinaryPrimitives.ReadUInt16LittleEndian(data[((i+k)*2)..]);
+                result.Add((i, words)); i += length - 1;
+            }
+            return result;
+        }
+        var before = Controls(original); var after = Controls(edited);
+        return before is not null && after is not null && before.Count == after.Count &&
+            before.Zip(after).All(pair => pair.First.Position == pair.Second.Position && pair.First.Words.AsSpan().SequenceEqual(pair.Second.Words));
+    }
+
     /// <summary>Glyph bytes for the text. Codes are allowed only where the archive uses them.</summary>
     public byte[] Encode(string text, bool codes)
     {
@@ -163,6 +196,16 @@ public sealed record TextEntry(TextArchive Archive, string Name, byte[] Bytes)
 public static class GameTexts
 {
     public static readonly TextArchive SystemArchive = new("sysfont.ar", true, false, false, "");
+    /// <summary>Skill-list relationships established for the English edition; special cases remain separate.</summary>
+    public static string? VerifiedSkillExplanation(int personalBit, bool english) =>
+        english && SkillTextCatalog.FromPersonalBit(personalBit) is { SkillListStaticallyVerified: true } association ? association.ProjectKey : null;
+    public static string? VerifiedSkillVariant(int personalBit, int variant, bool english)
+    {
+        var association = SkillTextCatalog.FromPersonalBit(personalBit);
+        string qualified = $"sysfont.ar:skill{association?.ResourceId:D3}_exp{variant:D2}";
+        return english && association is not null && association.EnglishObservedVariants.Contains(qualified, StringComparer.Ordinal)
+            ? qualified["sysfont.ar:".Length..] : null;
+    }
     private static readonly HashSet<string> NotText = new(StringComparer.OrdinalIgnoreCase) { "font.ttx", "font0.ttx", "font1.ttx", "fontsize.dat", "fontinfo.dat", "sjistab.dat", "kerning.dat", "sjis.tbl" };
     public const int MostCharacters = 2000;
 
@@ -187,7 +230,7 @@ public static class GameTexts
     }
 
     /// <summary>Every text and each archive's font.</summary>
-    public static (IReadOnlyList<TextEntry> Texts, IReadOnlyDictionary<string, TextFont> Fonts) Load(GameArchives archives, bool english)
+    public static (IReadOnlyList<TextEntry> Texts, IReadOnlyDictionary<string, TextFont> Fonts, HelpArchiveStatus HelpStatus) Load(GameArchives archives, bool english)
     {
         var texts = new List<TextEntry>();
         var fonts = new Dictionary<string, TextFont>(StringComparer.Ordinal);
@@ -222,13 +265,38 @@ public static class GameTexts
             fonts[archive.Path] = font;
             texts.AddRange(entries.Where(e => !NotText.Contains(e.Name)).Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
         }
-        return (texts, fonts);
+        // Preserve existing record ordering; add a complete read-only archive or none.
+        int helpTop = archives.Find("msg/helpmsg.ar");
+        var help = HelpArchiveInspection.Read(helpTop, archives.Top);
+        texts.AddRange(help.Entries);
+        // This is a different physical archive from msg/helpmsg.ar. Its identity includes
+        // the indexed DATA3 container, not just the repeated child filename.
+        if (english && archives.Count > 14)
+        {
+            try
+            {
+                var top = archives.Top(14);
+                var outer = Tarc.Parse(top);
+                if (!outer.Any(e => e.Name == "sysfont.ar")) throw new InvalidDataException("Unexpected translated text container.");
+                var nested = Tarc.Extract(top, outer.Single(e => e.Name == "helpmsg.ar"));
+                var archive = new TextArchive(EnglishItemHelp.ArchivePath, false, false, true, "English item help");
+                var entries = Tarc.Parse(nested).Where(e => Regex.IsMatch(e.Name, @"^item[0-9]{3}$", RegexOptions.CultureInvariant)).ToArray();
+                if (entries.Select(e => e.Name).Distinct(StringComparer.Ordinal).Count() != entries.Length) throw new InvalidDataException("Duplicate help entries.");
+                texts.AddRange(entries.Select(e => new TextEntry(archive, e.Name, Tarc.Extract(nested, e))));
+            }
+            catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException or ArgumentException) { }
+        }
+        return (texts, fonts, help.Status);
     }
 
     /// <summary>What a text is, from its archive and entry name.</summary>
     public static string Kind(TextEntry text)
     {
         if (!text.Archive.Nested) return text.Archive.Kind;
+        // Skill explanation entries put the numeric skill ID before the suffix.
+        // Classify these before splitting names at their first digit.
+        if (Regex.IsMatch(text.Name, @"^skill[0-9]+_exp[0-9]*$", RegexOptions.CultureInvariant))
+            return "Skill explanations";
         string stem = new(text.Name.TakeWhile(c => !char.IsDigit(c)).ToArray());
         return stem switch
         {
@@ -271,6 +339,23 @@ public static class GameTexts
                 }));
         foreach (var group in changed.Where(c => c.Key.Contains(':')).GroupBy(c => c.Key[..c.Key.IndexOf(':')]))
         {
+            if (group.Key == EnglishItemHelp.ArchivePath)
+            {
+                var helpItems = group.Select(c => (Name: c.Key[(c.Key.IndexOf(':') + 1)..], c.Value)).ToList();
+                edits.Add((14, data =>
+                {
+                    var entries = Tarc.Parse(data);
+                    if (!entries.Any(e => e.Name == "sysfont.ar")) throw new EditException("The translated text container is unavailable.");
+                    var nested = Tarc.Extract(data, Entry(data, "helpmsg.ar"));
+                    foreach (var (name, bytes) in helpItems.OrderBy(t => t.Name, StringComparer.Ordinal))
+                    {
+                        if (!Tarc.Parse(nested).Any(e => e.Name == name)) throw new EditException($"The translated item help entry {name} is missing.");
+                        nested = ArchiveEditing.ReplaceOrRepack(nested, name, bytes);
+                    }
+                    return ArchiveEditing.ReplaceOrRepack(data, "helpmsg.ar", nested);
+                }));
+                continue;
+            }
             int top = archives.Find(group.Key);
             if (top < 0) throw new EditException($"This disc has no {group.Key}.");
             var items = group.Select(c => (Name: c.Key[(c.Key.IndexOf(':') + 1)..], c.Value)).ToList();
@@ -295,6 +380,7 @@ public sealed class TextRecords(string discPath, bool english)
     private List<TextEntry>? texts;
     private Dictionary<string, int>? index;
     private IReadOnlyDictionary<string, TextFont>? fonts;
+    private HelpArchiveStatus helpStatus;
 
     private void Load()
     {
@@ -303,10 +389,12 @@ public sealed class TextRecords(string discPath, bool english)
         var loaded = GameTexts.Load(new GameArchives(new IsoImage(stream)), english);
         texts = loaded.Texts.ToList();
         fonts = loaded.Fonts;
+        helpStatus = loaded.HelpStatus;
         index = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < texts.Count; i++) index.TryAdd(texts[i].Key, i);
     }
 
+    public HelpArchiveStatus HelpStatus { get { lock (gate) { Load(); return helpStatus; } } }
     public IReadOnlyList<TextEntry> Texts { get { lock (gate) { Load(); return texts!; } } }
     public int? IdOf(string key) { lock (gate) { Load(); return index!.TryGetValue(key, out int at) ? at : null; } }
     public TextFont? FontOf(TextEntry text) { lock (gate) { Load(); return fonts!.TryGetValue(text.Archive.Path, out var f) ? f : null; } }

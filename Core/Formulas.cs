@@ -46,7 +46,7 @@ public sealed record BlockInputs(int ShieldAccuracy, int ShieldLevelTenths, bool
 /// The Formula Editor's catalogue: a readable layer over the same exposed rules the Rules page edits. It never writes anything itself;
 /// editable parts are changed through their rules, so both pages always show the same project.
 /// </summary>
-public static class Formulas
+public static partial class Formulas
 {
     public const int HitAddsRule = 103, AvoidSpeedRule = 52, FailureRule = 231, ShieldBlockRule = 9, ShieldfaireRule = 48, ShieldProficiencyTerm = 252, ShieldAccuracyTerm = 253;
 
@@ -79,6 +79,25 @@ public static class Formulas
          "The game's routine at 0x0017C880 multiplies the difference; rounding does not arise for whole numbers."],
         "Program reading (0x0017C880; rule 231 sites 0x0017C8D8 and 0x0017C8E0 hold the game's ×5 in both editions). Published as 5% per rank above the unit's level.",
         "Equipment failure"),
+        new("parry", "Parry chance", "(Scaled weapon level + global bonus) ÷ 2 + equipped weapon bonus",
+        [
+            new("Weapon level", FormulaTermKind.Input, "whole levels", "Supply the effective whole proficiency used by the calculation."),
+            new("Proficiency scaling", FormulaTermKind.Editable, "", "Full, half, double or ignore before adding the numerator bonus.", 267),
+            new("Global bonus", FormulaTermKind.Editable, "before halving", "The native rule uses 10 by default.", 50),
+            new("Weapon bonus", FormulaTermKind.Input, "percentage points", "Special effect 112 adds a signed amount after halving. Edited gameplay remains experimental."),
+            new("Parry mode", FormulaTermKind.Editable, "", "Normal, Always or Never, subject to the attack's eligibility.", 1),
+        ],
+        ["For an eligible ordinary Parry attempt only. The effect's ability to grant Parry without the skill is not verified.", "The calculator shows the raw threshold, not a clamped displayed probability."],
+        "Native calculation 0x00177F50 and item addition 0x00177FE8; ordinary Parry checked in play.", "Parry chance"),
+        new("maim", "Maim activation", "Selected weapon proficiency contribution + base chance",
+        [
+            new("Weapon proficiency", FormulaTermKind.Input, "whole levels", "Supply the effective nonnegative proficiency."),
+            new("Proficiency contribution", FormulaTermKind.Editable, "", "Half, full, quarter, eighth, double or ignore.", 264),
+            new("Base chance", FormulaTermKind.Editable, "percentage points", "Added independently; vanilla 5.", 146),
+            new("Uses per map", FormulaTermKind.Editable, "uses", "Separate limitation; not added to the probability.", 145),
+        ],
+        ["Activation only, not the chance of actually crippling a target. The cripple multiplier and ordering are not modeled.", "Use availability and eligibility must be supplied explicitly."],
+        "Native calculation 0x00226198; experimental proficiency alternatives.", "Maim"),
         new("block", "Shield block chance", "Scaled shield accuracy + included shield level + skill bonuses; a roll of 0 to 99 below it blocks",
         [
             new("Shield accuracy", FormulaTermKind.Input, "percentage points", "As the Items page shows it."),
@@ -92,6 +111,7 @@ public static class Formulas
         ["Small and medium shields share their animations in tested classes; large shields use different ones. Size permission, level and cap are separate."],
         "Program reading (0x00177C70); block roll checked in a running game.",
         "Shield block chance"),
+        .. CombatRecordEstimates.Catalogue,
     ];
 
     public static Formula ByKey(string key) => All.FirstOrDefault(f => f.Key == key) ?? throw new EditException($"There is no formula called \"{key}\".");

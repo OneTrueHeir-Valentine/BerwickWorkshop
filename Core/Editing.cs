@@ -754,8 +754,8 @@ public sealed class EditSession
     public TextFont? FontOfText(int id) => id >= 0 && id < TextList.Count ? textRecords.FontOf(TextList[id]) : null;
     public byte[] OriginalTextBytes(int id) => id >= 0 && id < TextList.Count ? TextList[id].Bytes : throw new EditException("There is no such text on this disc.");
     public byte[] TextBytes(int id) => texts.TryGetValue(id, out var bytes) ? bytes : OriginalTextBytes(id);
-    public string Text(int id) => FontOfText(id)?.Decode(TextBytes(id)) ?? "";
-    public string OriginalText(int id) => FontOfText(id)?.Decode(OriginalTextBytes(id)) ?? "";
+    public string Text(int id) => TextList[id].Archive.Path == EnglishItemHelp.ArchivePath ? (EnglishItemHelp.TryDecode(TextBytes(id), out var text) ? text : HelpEntryWords.Display(TextBytes(id))) : FontOfText(id)?.Decode(TextBytes(id)) ?? "";
+    public string OriginalText(int id) => TextList[id].Archive.Path == EnglishItemHelp.ArchivePath ? (EnglishItemHelp.TryDecode(OriginalTextBytes(id), out var text) ? text : HelpEntryWords.Display(OriginalTextBytes(id))) : FontOfText(id)?.Decode(OriginalTextBytes(id)) ?? "";
     /// <summary>The changed texts by key, as glyph bytes.</summary>
     public IReadOnlyDictionary<string, byte[]> ChangedTexts => texts.ToDictionary(t => TextName(t.Key), t => t.Value, StringComparer.Ordinal);
     /// <summary>The changed texts by key, as text.</summary>
@@ -764,11 +764,23 @@ public sealed class EditSession
     /// <summary>Changes a text as one undoable step. Text equal to the disc's removes the change.</summary>
     public bool SetText(int id, string text)
     {
+        if (id >= 0 && id < TextList.Count && TextList[id].Archive.Path == EnglishItemHelp.ArchivePath)
+        {
+            if (text.Length > GameTexts.MostCharacters) throw new EditException($"A text can have at most {GameTexts.MostCharacters} characters.");
+            if (!EnglishItemHelp.TryDecode(OriginalTextBytes(id), out _)) throw new EditException("This description contains unverified characters or controls and cannot yet be edited safely.");
+            var edited = EnglishItemHelp.Encode(text);
+            var originalHelp = OriginalTextBytes(id);
+            return Record([(Texts, id)], () => { if (edited.AsSpan().SequenceEqual(originalHelp)) texts.Remove(id); else texts[id] = edited; });
+        }
         var font = FontOfText(id) ?? throw new EditException("This disc's texts could not be read.");
+        if (!font.CanEditLosslessly(OriginalTextBytes(id), TextList[id].Archive.Codes) ||
+            !font.CanEditLosslessly(TextBytes(id), TextList[id].Archive.Codes))
+            throw new EditException("This text contains characters or formatting that cannot be preserved safely, so it is read-only.");
         if (text.Length == 0) throw new EditException("A text cannot be empty.");
         if (text.Length > GameTexts.MostCharacters) throw new EditException($"A text can have at most {GameTexts.MostCharacters} characters.");
         var bytes = font.Encode(text, TextList[id].Archive.Codes);
         var original = OriginalTextBytes(id);
+        if (!TextFont.ControlsPreserved(original, bytes)) throw new EditException("Keep the original formatting codes and their positions unchanged.");
         return Record([(Texts, id)], () => { if (bytes.AsSpan().SequenceEqual(original)) texts.Remove(id); else texts[id] = bytes; });
     }
 
@@ -972,7 +984,13 @@ public sealed class EditSession
             try { glyphs = Convert.FromBase64String(text.Glyphs); }
             catch (FormatException) { throw new EditException($"This project's text {text.Name} is damaged."); }
             bool codes = session.TextList[id].Archive.Codes;
-            if (glyphs.Length == 0 || glyphs.Length % 2 != 0 || glyphs.Length > GameTexts.MostCharacters * 4 || session.FontOfText(id) is not { } font
+            bool englishHelp = session.TextList[id].Archive.Path == EnglishItemHelp.ArchivePath;
+            if (englishHelp)
+            {
+                if (glyphs.Length > GameTexts.MostCharacters * 2 || !EnglishItemHelp.TryDecode(glyphs, out _) || !EnglishItemHelp.TryDecode(session.OriginalTextBytes(id), out _))
+                    throw new EditException($"This project's item help {text.Name} contains unsupported characters or controls.");
+            }
+            else if (glyphs.Length == 0 || glyphs.Length % 2 != 0 || glyphs.Length > GameTexts.MostCharacters * 4 || session.FontOfText(id) is not { } font
                 || Enumerable.Range(0, glyphs.Length / 2).Any(i => BitConverter.ToUInt16(glyphs, i * 2) is var g && (g >= 0x8000 ? !codes : g >= font.Count)))
                 throw new EditException($"This project's text {text.Name} is damaged.");
             if (!session.texts.TryAdd(id, glyphs)) throw new EditException($"This project changes text {text.Name} twice.");

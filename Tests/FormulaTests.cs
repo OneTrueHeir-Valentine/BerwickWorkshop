@@ -77,6 +77,22 @@ public static class FormulaTests
             var result = Formulas.Block(session, new(41, 200, false));
             Check(result.Original == 61 && result.Current == 20, "Proficiency omission or original comparison was incorrect.");
         });
+        test("Parry and Maim calculators respect project rules and explicit eligibility", () =>
+        {
+            var session=new EditSession(Fixture());
+            Check(Formulas.Parry(session,new(31,10,true)).Current==30,"Incorrect ordinary Parry threshold.");
+            Check(Formulas.Parry(session,new(31,10,false)).Current is null,"Unknown eligibility reported as a chance.");
+            session.Apply(EditSession.Rules,267,new Dictionary<string,int>{{GameRules.ById(267).Key,2}});
+            var parry=Formulas.Parry(session,new(31,10,true));
+            Check(parry.Original==30 && parry.Current==46,"Parry scaling altered the wrong contribution.");
+            session.Apply(EditSession.Rules,264,new Dictionary<string,int>{{GameRules.ById(264).Key,1}});
+            Check(Formulas.Maim(session,new(31,true)).Original==20 && Formulas.Maim(session,new(31,true)).Current==36,"Maim project term not applied.");
+            Check(Formulas.Maim(session,new(31,false)).Current==0,"Ineligible Maim attempt calculated.");
+            var rule=GameRules.ById(267);
+            Check(rule.Original.SequenceEqual(new uint[]{0x04610003u,0x00031043u,0x24620001u,0x00021043u}),"Parry original words differ.");
+            for(int mode=0;mode<=3;mode++)Check(rule.Decode(rule.Encode(mode))==mode,"Parry scaling does not round trip.");
+            Check(!GameRules.All.Where(r=>r.Id!=267).SelectMany(r=>r.Sites).Any(site=>rule.Sites.Any(s=>s.FileOffset==site.FileOffset)),"Parry scaling overlaps another native rule.");
+        });
         test("Shield block chance: whole shield levels, Shieldfaire, and the Always and Never modes", () =>
         {
             var session = new EditSession(Fixture());
@@ -92,7 +108,7 @@ public static class FormulaTests
     {
         var disc = ChangeReviewTests.Fixture();
         var words = new Dictionary<int, ReadOnlyMemory<byte>>(disc.RuleWords);
-        foreach (int id in new[] { Formulas.HitAddsRule, Formulas.AvoidSpeedRule, Formulas.FailureRule, Formulas.ShieldBlockRule, Formulas.ShieldfaireRule, Formulas.ShieldProficiencyTerm, Formulas.ShieldAccuracyTerm })
+        foreach (int id in new[] { Formulas.HitAddsRule, Formulas.AvoidSpeedRule, Formulas.FailureRule, Formulas.ShieldBlockRule, Formulas.ShieldfaireRule, Formulas.ShieldProficiencyTerm, Formulas.ShieldAccuracyTerm, 1, 50, 145, 146, 264, 267 })
             words[id] = GameRules.ById(id).EncodeBytes(GameRules.ById(id).Default);
         return disc with { RuleWords = words };
     }

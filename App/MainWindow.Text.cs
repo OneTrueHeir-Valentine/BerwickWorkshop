@@ -18,6 +18,7 @@ public partial class MainWindow
     private List<TextRow> textRows=[];
     private TextRecords? discTexts;
     private string? discTextsPath;
+    private bool showDescriptionReminders;
     private TextRecords? TextSource=>discTexts;
     private void ApplyTextList()
     {
@@ -33,7 +34,7 @@ public partial class MainWindow
         }
         if(discTexts is not { } loaded || loaded.Texts.Count==0){TextGrid.ItemsSource=null;TextCount.Text="This disc's texts could not be read.";return;}
         int? selected=(TextGrid.SelectedItem as TextRow)?.Id;
-        textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
+        textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),HelpEntryWords.IsItemHelp(t) ? HelpEntryWords.Status(t.Bytes) : t.Archive.Path==EnglishItemHelp.ArchivePath ? Flat(session?.Text(i) ?? (EnglishItemHelp.TryDecode(t.Bytes,out var help) ? help : HelpEntryWords.Display(t.Bytes))) : Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
         string query=TextSearch.Text.Trim();
         string kind=TextKindBox.SelectedItem as string ?? "Every kind";
         var shown=textRows.Where(r=>(kind=="Every kind" || r.Kind==kind) && (query.Length==0 || r.Text.Contains(query,StringComparison.OrdinalIgnoreCase) || r.Name.Contains(query,StringComparison.OrdinalIgnoreCase))).ToList();
@@ -43,6 +44,17 @@ public partial class MainWindow
     }
     private static string Flat(string text)=>text.Replace('\n',' ');
     private void TextFilterChanged(object sender,EventArgs e){if(ready)ApplyTextList();}
+    private void ShowRelatedText(string key)
+    {
+        ShowTexts(this,null!);
+        if(TextKindBox.Items.Count>0)TextKindBox.SelectedIndex=0;
+        TextSearch.Text=key;
+        ApplyTextList();
+        var row=textRows.FirstOrDefault(r=>r.Name==key);
+        if(row is null){GameTextNote.Text="This text is unavailable on the open disc.";return;}
+        TextGrid.SelectedItem=row;
+        TextGrid.ScrollIntoView(row);
+    }
     private void TextSelected(object sender,SelectionChangedEventArgs e)
     {
         GameTextFields.Children.Clear();
@@ -50,8 +62,55 @@ public partial class MainWindow
         var entry=loaded.Texts[row.Id];
         GameTextName.Text=row.Kind;
         AddPair(GameTextFields,"Entry",row.Name);
+        if (entry.Archive.Path==EnglishItemHelp.ArchivePath)
+        {
+            if (session is not null && int.TryParse(entry.Name.AsSpan(4),out int itemId))
+            {
+                var option=new CheckBox {Content="Remind me to review descriptions when item properties change",IsChecked=showDescriptionReminders,Margin=new Thickness(0,4,0,4)};
+                var reminder=new TextBlock {Text="This item's properties changed. Check whether the description still says what you intend.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.DarkGoldenrod,Margin=new Thickness(0,2,0,6)};
+                void UpdateReminder() => reminder.Visibility=showDescriptionReminders && DescriptionConsistency.ItemPropertiesChanged(itemId,session.Changes)?Visibility.Visible:Visibility.Collapsed;
+                option.Checked+=(_,_)=>{showDescriptionReminders=true;UpdateReminder();};
+                option.Unchecked+=(_,_)=>{showDescriptionReminders=false;UpdateReminder();};
+                UpdateReminder();GameTextFields.Children.Add(option);GameTextFields.Children.Add(reminder);
+            }
+            bool safe=EnglishItemHelp.TryDecode(entry.Bytes,out var originalHelp);
+            AddPair(GameTextFields,"On the disc",safe ? (originalHelp.Length==0 ? "Empty description" : originalHelp) : HelpEntryWords.Display(entry.Bytes));
+            if (!safe)
+            {
+                AddText(GameTextFields,"This description contains unverified characters or controls and is read-only.");
+                GameTextEditor.Visibility=ApplyGameTextButton.Visibility=RestoreGameTextButton.Visibility=Visibility.Collapsed;
+                GameTextNote.Text="Original encoded values are preserved."; return;
+            }
+            string currentHelp=session?.Text(row.Id)??originalHelp;
+            if(row.Edited) AddPair(GameTextFields,"In this project",currentHelp.Length==0 ? "Empty description" : currentHelp);
+            bool canHelp=session is not null;
+            GameTextEditor.AcceptsReturn=true;
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=canHelp?Visibility.Visible:Visibility.Collapsed;
+            RestoreGameTextButton.Visibility=canHelp && row.Edited?Visibility.Visible:Visibility.Collapsed;
+            GameTextEditor.Text=currentHelp;
+            if(canHelp)GameTextChanged(this,null!);else GameTextNote.Text="Open or start a project to change this description.";
+            return;
+        }
+        if (HelpEntryWords.IsItemHelp(entry))
+        {
+            AddPair(GameTextFields,"Status",HelpEntryWords.Status(entry.Bytes));
+            AddPair(GameTextFields,"Stored words",entry.Bytes.Length == 0 ? "None" : HelpEntryWords.Display(entry.Bytes));
+            AddText(GameTextFields,"Read-only: glyph meanings, control sequences and in-game display are not fully verified. Stored words preserve the original bytes.");
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;
+            RestoreGameTextButton.Visibility=session is not null && row.Edited?Visibility.Visible:Visibility.Collapsed;
+            GameTextNote.Text="Editing is not available for item help.";
+            return;
+        }
         string original=loaded.FontOf(entry)?.Decode(entry.Bytes)??"";
         AddPair(GameTextFields,"On the disc",original);
+        if (loaded.FontOf(entry) is not { } originalFont || !originalFont.CanEditLosslessly(entry.Bytes,entry.Archive.Codes) ||
+            (session is not null && !originalFont.CanEditLosslessly(session.TextBytes(row.Id),entry.Archive.Codes)))
+        {
+            AddText(GameTextFields,"This text has characters or formatting that cannot yet be preserved safely.");
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;
+            RestoreGameTextButton.Visibility=session is not null && row.Edited?Visibility.Visible:Visibility.Collapsed;
+            GameTextNote.Text="This text is read-only."; return;
+        }
         string current=session?.Text(row.Id)??original;
         if(row.Edited)AddPair(GameTextFields,"In this project",current);
         GameTextEditor.AcceptsReturn=entry.Archive.Codes;
@@ -60,12 +119,21 @@ public partial class MainWindow
         GameTextEditor.Visibility=can?Visibility.Visible:Visibility.Collapsed;
         ApplyGameTextButton.Visibility=can?Visibility.Visible:Visibility.Collapsed;
         RestoreGameTextButton.Visibility=can && row.Edited?Visibility.Visible:Visibility.Collapsed;
+        GameTextNote.Text="";
         GameTextEditor.Text=current;
-        if(!can)GameTextNote.Text="Open or start a project to change texts.";
+        if(can)GameTextChanged(this,null!);
+        else GameTextNote.Text="Open or start a project to change texts.";
     }
     private void GameTextChanged(object sender,TextChangedEventArgs e)
     {
-        if(discTexts is not { } loaded || TextGrid.SelectedItem is not TextRow row || loaded.FontOf(loaded.Texts[row.Id]) is not { } font)return;
+        if(discTexts is not { } loaded || TextGrid.SelectedItem is not TextRow row)return;
+        if (loaded.Texts[row.Id].Archive.Path==EnglishItemHelp.ArchivePath)
+        {
+            try { _=EnglishItemHelp.Encode(GameTextEditor.Text); GameTextNote.Text="Empty text clears the description. Check that longer text fits in the game; wording does not change item effects."; ApplyGameTextButton.IsEnabled=true; }
+            catch(EditException ex) { GameTextNote.Text=ex.Message; ApplyGameTextButton.IsEnabled=false; }
+            return;
+        }
+        if (loaded.FontOf(loaded.Texts[row.Id]) is not { } font)return;
         string text=GameTextEditor.Text;
         var missing=font.Missing(text);
         int originalLength=font.Decode(loaded.Texts[row.Id].Bytes).Length;
@@ -166,7 +234,11 @@ public partial class MainWindow
                 int value=RuleSetting(ruleId);
                 effect=string.Format(effect,ruleId==250?(value==1?"Reese has Miracle: a hit that would defeat him is rolled again at 10 less hit.":"No effect (turned off on the Game rules page)."):value.ToString());
             }
-            bool assignable = GameRules.FurnitureTriggerRules.ContainsKey(row.Id);
+            bool assignable = GameRules.FurnitureTriggerPieces.Contains(row.Id);
+            if (FurnitureEvents.OriginalDisplayFlag(row.Id) is int displayFlag)
+                AddPair(FurnitureFields,"Original display flag",$"{displayFlag} (event 1013; see Related events for current script)");
+            if (FurnitureEvents.EffectFlag(row.Id) is int effectFlag)
+                AddPair(FurnitureFields,"Original effect flag",effectFlag.ToString());
             AddPair(FurnitureFields,assignable ? "Original effect (before reassignment)" : "While shown in Reese's room",effect);
             if(FurniturePrices.EffectRules.TryGetValue(row.Id,out int effectRule) && !assignable)
                 BuildRuleGroup(GameRules.FurnitureGroup,FurnitureFields,onlyRule:effectRule);

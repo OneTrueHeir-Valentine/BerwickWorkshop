@@ -86,8 +86,18 @@ public sealed class FormulaWindow : Window
         details.Children.Add(Text("Limits of what is known", 15, true));
         foreach (string limit in formula.Limits) details.Children.Add(Text(limit, 13, false, Brushes.DimGray));
         details.Children.Add(Text("Evidence: " + formula.Evidence, 12, false, Brushes.DimGray));
-        details.Children.Add(Text("Try it", 15, true));
-        details.Children.Add(Calculator(formula));
+        var records = new Button { Content = "Compare selected records", HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 8) };
+        records.Click += (_, _) =>
+        {
+            Window window = CombatRecordEstimates.Supports(formula.Key) ? new CombatRecordWindow(session, formula.Key) : new RecordFormulaWindow(session, formula.Key);
+            window.Owner = this; window.ShowDialog();
+        };
+        details.Children.Add(records);
+        if (!CombatRecordEstimates.Supports(formula.Key))
+        {
+            details.Children.Add(Text("Try it", 15, true));
+            details.Children.Add(Calculator(formula));
+        }
     }
 
     private UIElement Calculator(Formula formula)
@@ -113,6 +123,12 @@ public sealed class FormulaWindow : Window
             case "failure":
                 Box("rank", "Item rank", "12"); Box("level", "Level it is compared with", "9");
                 break;
+            case "parry":
+                Box("whole", "Effective whole weapon proficiency", "30"); Box("itemBonus", "Signed equipped weapon bonus (0 if none)", "0");
+                Tick("eligible", "Assume an ordinary eligible Parry attempt"); break;
+            case "maim":
+                Box("whole", "Effective whole weapon proficiency", "30");
+                Tick("eligible", "Assume an eligible Maim attempt with uses remaining"); break;
             default:
                 Box("acc", "Shield accuracy", "30"); Box("lvl", "Shield level (for example 12.5)", 12.5m.ToString(System.Globalization.CultureInfo.CurrentCulture)); Tick("faire", "The unit has Shieldfaire"); Tick("eligible", "A shield block roll is eligible for this attack"); checks["eligible"].IsChecked = true;
                 break;
@@ -136,6 +152,8 @@ public sealed class FormulaWindow : Window
                 {
                     "hit" => Formulas.Hit(session, new(N("acc"), Tenths("lvl"), N("bonus"), N("speed"), N("terrain"), N("avoid"), checks["ranged"].IsChecked == true)),
                     "failure" => Formulas.Failure(session, new(N("rank"), N("level"))),
+                    "parry" => Formulas.Parry(session, new(N("whole"), N("itemBonus"), checks["eligible"].IsChecked == true)),
+                    "maim" => Formulas.Maim(session, new(N("whole"), checks["eligible"].IsChecked == true)),
                     _ => Formulas.Block(session, new(N("acc"), Tenths("lvl"), checks["faire"].IsChecked == true, checks["eligible"].IsChecked == true)),
                 };
                 string Value(int? value) => value?.ToString() ?? "Not calculated";

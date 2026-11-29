@@ -74,6 +74,10 @@ public static class Mechanics
             "Parry uses the unit's weapon, not its shield. A parry can wear out the weapon.",
             MechanicStatus.Confirmed, "Program reading, checked in a running game", [new("Parry rule", Rules, 1)]),
 
+        new("Shields", "Furniture shield block bonus", "Shield block chance + furniture bonus when eligible",
+            "The assigned furniture can give Reese a shield block bonus when the game's original story and recipient conditions are met. The bonus and the furniture that enables it can be changed separately.",
+            MechanicStatus.Located, "Original game logic identified", [new("Bonus amount", Rules, 246), new("Furniture assignment", Rules, 257)]),
+
         // Critical hits and injuries
         new("Critical hits and injuries", "Critical rate", "Weapon critical + (weapon level minus 50, never below 0) + bonuses",
             "Weapon level only adds critical chance above 50, so critical hits come mostly from the weapon itself until a unit masters it.",
@@ -82,7 +86,10 @@ public static class Mechanics
             MechanicStatus.Confirmed, "Program reading (0x0022AEE8), checked in a running game", [new("Critical bonus rule", Rules, 13)]),
         new("Critical hits and injuries", "Injury rate", "9 for knives, 3 for other weapons, plus weapon, skill and food bonuses",
             "Injured units fight at a penalty and can be crippled by further damage.",
-            MechanicStatus.Confirmed, "Program reading (0x002289C0; base 0x00228A1C, knife bonus 0x00228A28)", [new("Base chance", Rules, 156), new("Knife bonus", Rules, 157), new("Flourish injury bonus", SkillsPage, 152)]),
+            MechanicStatus.Confirmed, "Program reading (0x002289C0; base 0x00228A1C, knife bonus 0x00228A28)", [new("Base chance", Rules, 156), new("Knife bonus", Rules, 157), new("Flourish injury bonus", SkillsPage, 152), new("Conditional item bonus (experimental)", Rules, 268)]),
+        new("Critical hits and injuries", "Post-combat outcome threshold", "HP-loss calculation, branch deductions, conditional scaling, protection checks and 0–100 clamp",
+            "These experimental controls modify identified numerical terms, not the branch conditions. The complete outcome and Luck interactions still need gameplay verification. This is separate from the initial injury roll.",
+            MechanicStatus.Located, "Program reading (0x0022CCC0–0x0022D008)", [new("Special-state deduction", Rules, 269), new("Unhalved branch deduction", Rules, 270), new("Ordinary deduction A", Rules, 271), new("Ordinary deduction B", Rules, 272), new("Conditional scaling", Rules, 273)]),
         new("Critical hits and injuries", "Equipment failure", "5% for each weapon rank above the unit's level (7 levels of slack with Advanced)",
             "Using a weapon above a unit's level risks it failing in use. This is a separate roll from Hit; the forecast does not include it.",
             MechanicStatus.Confirmed, "Program reading (0x0017C880); failure multiplier checked in game", [new("Weapon level requirement", Items), new("Character level", Characters), new("Failure chance per level", Rules, 231), new("Expert rank reduction", SkillsPage, 175)]),
@@ -125,7 +132,7 @@ public static class Mechanics
             MechanicStatus.Confirmed, "Program reading (0x0022753C to 0x002277C0), checked in a running game", [new("Bane skill chances", SkillsPage, 42)]),
         new("Skills", "Parry chance", "(Weapon level + 10) ÷ 2 when eligible, plus equipped weapon Parry bonus",
             "A parry cancels the hit completely. The game also adds special item effect 112 after the base chance; its eligibility behavior remains experimental.",
-            MechanicStatus.Located, "Base formula checked in game; item modifier at 0x00177FE8", [new("Global Parry numerator bonus", SkillsPage, 50), new("Item Parry bonus", Items), new("Parry rule", Rules, 1)]),
+            MechanicStatus.Located, "Base formula checked in game; item modifier at 0x00177FE8", [new("Global Parry numerator bonus", SkillsPage, 50), new("Proficiency before halving", SkillsPage, 267), new("Item Parry bonus", Items), new("Parry rule", Rules, 1)]),
         new("Skills", "Active skill bonuses", "Aim +33 hit, Focus Chant +30 hit, Desperation +22 hit and no defense, Throw +10 hit, Deadeye -15 hit, Sunder +25 critical, Pulverize doubles attack",
             "These apply only to the attack the skill is used for.",
             MechanicStatus.Located, "Program reading (battle setup 0x0022C060 to 0x0022C1B4, equipment window 0x00389C68); Aim, Deadeye, Sunder and Desperation checked in a running game",

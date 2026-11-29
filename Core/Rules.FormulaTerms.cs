@@ -15,8 +15,8 @@ public static partial class GameRules
     // Separate type initialization avoids a dependency on partial-class field order.
     private static class FurnitureTriggerData
     {
-        internal static readonly int[] Pieces = [1, 5, 11, 2, 4, 8, 10, 13, 9];
-        internal static readonly uint[] Words = [0x24040E74u, 0x24040E75u, 0x24040E79u, 0x24040E76u, 0x24040E77u, 0x24040E7Cu, 0x24040E7Du, 0x24040E7Au, 0x24040E78u];
+        internal static readonly int[] Pieces = [1, 5, 11, 2, 4, 8, 10, 13, 9, 14];
+        internal static readonly uint[] Words = [0x24040E74u, 0x24040E75u, 0x24040E79u, 0x24040E76u, 0x24040E77u, 0x24040E7Cu, 0x24040E7Du, 0x24040E7Au, 0x24040E78u, 0x24040E7Bu];
     }
     public static readonly IReadOnlyDictionary<int, int> FurnitureTriggerRules = new Dictionary<int, int>
     {
@@ -42,6 +42,7 @@ public static partial class GameRules
         yield return MaimProficiency();
         yield return InitialHorse();
         yield return FurnitureTrigger(266, "furnitureForestHitTrigger", "Forest Hit bonus", [0x002272BC], 8);
+        yield return ParryProficiency();
     }
     private static GameRule ShieldTerm(int id, string key, string name, uint address) =>
         new(id, key, name, "", RuleKind.Choice, 0, 1, 0, ["Include (normal)", "Ignore"],
@@ -113,6 +114,25 @@ public static partial class GameRules
             Enumerable.Range(0, 4).Select(i => new RuleSite(0x00226198u + (uint)i * 4, n => words[n][i], _ => null)).ToArray(), false,
             decode: w => Array.FindIndex(words, row => row.SequenceEqual(w)) is var n && n >= 0 ? n : null)
         { Group = "Maim", Short = "Weapon proficiency contribution", Section = SkillsSection };
+    }
+
+    // At 0x177F54, v0 is proficiency and v1 is proficiency plus the existing numerator bonus.
+    // Recover the bonus before scaling proficiency; preserve the vanilla signed halving sequence for default.
+    // All alternate modes are for nonnegative effective proficiency and numerator bonus.
+    private static GameRule ParryProficiency()
+    {
+        uint[][] words = [
+            [0x04610003u, 0x00031043u, 0x24620001u, 0x00021043u],
+            [0x00621823u, 0x00021042u, 0x00431021u, 0x00021043u],
+            [0x00621823u, 0x00021040u, 0x00431021u, 0x00021043u],
+            [0x00621823u, 0x0000102Du, 0x00431021u, 0x00021043u],
+        ];
+        return new(267, "parryProficiencyScale", "Parry proficiency scaling",
+            "Scales weapon proficiency before the existing numerator bonus is added and halved. The weapon's special-effect bonus is still added afterwards. Experimental for nonnegative proficiency.",
+            RuleKind.Choice, 0, words.Length-1, 0, ["Full (normal)", "Half", "Double", "Ignore"],
+            Enumerable.Range(0,4).Select(i => new RuleSite(0x00177F54u+(uint)i*4,n=>words[n][i],_=>null)).ToArray(), false,
+            decode: w=>Array.FindIndex(words,row=>row.SequenceEqual(w)) is var n && n>=0 ? n : null)
+        { Group="Parry", Short="Proficiency before halving", Section=SkillsSection };
     }
 
     // The initializer creates the horse instance, sets HP using that instance, then checks the

@@ -76,9 +76,11 @@ public partial class MainWindow : Window
         if(loading is not null)return;
         new IsoPatchesWindow(()=>
         {
-            if(primary?.IsVerifiedOriginal!=true || session is null || session.ChangeCount==0 || editing is not null)return null;
-            try{return new PatchProject(primary.Path,primary.Sha256,Exporter.PatchesFor(session,primary),ProjectTitle,primary.Edition,session.ChangeCount);}
-            catch(EditException){return null;}
+            if(primary is null || session is null)return null;
+            if(!primary.IsVerifiedOriginal)throw new EditException("Open the verified original disc before making a patch from this project.");
+            if(editing is not null)throw new EditException("Finish editing the open record before making a patch from this project.");
+            if(session.ChangeCount==0)throw new EditException("Make a project change before creating a patch from the project.");
+            return new PatchProject(primary.Path,primary.Sha256,Exporter.PatchesFor(session,primary),ProjectTitle,primary.Edition,session.ChangeCount);
         }){Owner=this}.ShowDialog();
     }
     private async void OpenComparison(object sender,RoutedEventArgs e)
@@ -307,6 +309,9 @@ public partial class MainWindow : Window
             actions.Children.Add(revert);
             DetailFields.Children.Add(actions);
         }
+        var helpButton = new Button { Content="Related in-game help", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="View this item's indexed in-game help." };
+        helpButton.Click += (_,_) => ShowItemHelp(item.Id);
+        DetailFields.Children.Add(helpButton);
         ItemEffect.Text=item.EffectDescription;
         ItemComparisonText.Text=!row.HasComparison?"":row.Differences.Count==0?"This item's compared fields match.":string.Join("\n",row.Differences.Select(d=>$"{d.Field}: {d.First} → {d.Second}"));
     }
@@ -331,6 +336,32 @@ public partial class MainWindow : Window
     private void ClearItem()
     {
         if(ItemName is null)return;if(editing?.Page==View.Items)EndEdit();UpdateEditButtons();ItemName.Text="Select an item";ItemIdentity.Text="";DetailFields.Children.Clear();ItemEffect.Text="";ItemComparisonText.Text="";
+    }
+    private void ShowItemHelp(int itemId)
+    {
+        string key = primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true ? $"{EnglishItemHelp.ArchivePath}:item{itemId:D3}" : HelpEntryWords.ItemKey(itemId);
+        ShowTexts(this, null!);
+        if (TextKindBox.Items.Count > 0) TextKindBox.SelectedIndex = 0;
+        TextSearch.Text = key;
+        ApplyTextList();
+        var row = textRows.FirstOrDefault(x => x.Name == key);
+        if (row is null)
+        {
+            if (key.StartsWith(EnglishItemHelp.ArchivePath, StringComparison.Ordinal))
+            {
+                GameTextNote.Text = "The translated item-help entry is unavailable or could not be read.";
+                return;
+            }
+            GameTextNote.Text = discTexts?.HelpStatus switch
+            {
+                HelpArchiveStatus.Missing => "This disc has no item-help archive.",
+                HelpArchiveStatus.Unreadable => "The item-help archive could not be read.",
+                _ => "No indexed help entry was found on this disc."
+            };
+            return;
+        }
+        TextGrid.SelectedItem = row;
+        TextGrid.ScrollIntoView(row);
     }
     private void ShowItems(object sender,RoutedEventArgs e) { view=View.Items;UpdatePage(); }
     private void ShowCharacters(object sender,RoutedEventArgs e) { view=View.Characters;UpdatePage(); }
@@ -783,6 +814,7 @@ public partial class MainWindow : Window
             UpdateTextButtons(number);
             if (ScriptTabs.SelectedIndex is 1 or 2) await ShowEventReferences(library, number);
             else if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
+            else if (ScriptTabs.SelectedIndex == 5) await ShowEventRelatedRecords(library, number);
         }
         catch(InvalidDataException){EventText.Text="This event could not be read.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
         UpdateEditButtons();
@@ -1173,6 +1205,12 @@ public partial class MainWindow : Window
         Section("Personal skills");Text(c.Skills.Count==0?"None":string.Join(", ",c.Skills));
         Section("Learned on level up");
         if(c.Learned.Count==0)Text("None");else foreach(var l in c.Learned)Pair(l.Skill,$"Level {l.Level}");
+        if(session is { } activeSession)
+        {
+            var inspectSkills=new Button { Content="Inspect skill sources", HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(0,4,0,8) };
+            inspectSkills.Click+=(_,_)=>new SkillSourcesWindow(activeSession,c.Id){Owner=this}.ShowDialog();
+            CharacterFields.Children.Add(inspectSkills);
+        }
         Section("Starting items");
         if(c.Items.Count==0)Text("None");else foreach(var i in c.Items)Pair(i.Name,i.Durability.ToString());
         if(primary?.BagBytes.TryGetValue(c.Id,out var bag)==true)
@@ -1783,6 +1821,12 @@ public partial class MainWindow : Window
                     foreach(var link in m.Changes)
                     {
                         var b=new Button {Content=link.Label,Style=(Style)FindResource("SmallButton"),Margin=new Thickness(0,0,6,4)};
+                        if (link.RuleId is int ruleId)
+                        {
+                            var evidence = MechanicVerification.ForRule(ruleId);
+                            b.ToolTip = evidence.Description;
+                            System.Windows.Automation.AutomationProperties.SetHelpText(b, evidence.Description);
+                        }
                         b.Click+=(_,_)=>
                         {
                             if(primary?.Supported!=true){Notify("Open a supported disc first to edit these values.");return;}
@@ -1791,7 +1835,14 @@ public partial class MainWindow : Window
                             view=link.Page switch { "items"=>View.Items, "characters"=>View.Characters, "classes"=>View.Classes, "movement"=>View.Movement, "terrain"=>View.Terrain, "skills"=>View.Skills, "furniture"=>View.Furniture, "live"=>View.Live, _=>View.Rules };
                             UpdatePage();
                         };
-                        links.Children.Add(b);
+                        if (link.RuleId is int linkedRule && MechanicVerification.ForRule(linkedRule) is var verification)
+                        {
+                            var group = new StackPanel { Margin = new Thickness(0,0,6,4) };
+                            group.Children.Add(b);
+                            group.Children.Add(new TextBlock { Text = verification.Description, TextWrapping = TextWrapping.Wrap, MaxWidth = 240, FontSize = 11, Foreground = (Brush)FindResource("Muted") });
+                            links.Children.Add(group);
+                        }
+                        else links.Children.Add(b);
                     }
                     card.Children.Add(links);
                 }
@@ -2014,6 +2065,19 @@ public partial class MainWindow : Window
             card.Children.Add(new TextBlock {Text=$"{info.Kind} · {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=11,Margin=new Thickness(0,3,0,8)});
             card.Children.Add(new TextBlock {Text=info.Summary,TextWrapping=TextWrapping.Wrap,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4)});
             if(info.Details.Length>0) card.Children.Add(new TextBlock {Text=info.Details,TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,Margin=new Thickness(0,0,0,6)});
+            if (GameTexts.VerifiedSkillExplanation(Array.IndexOf(CharacterDecoder.SkillBits,group),primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } textKey)
+            {
+                bool observed=SkillTextCatalog.FromPersonalBit(Array.IndexOf(CharacterDecoder.SkillBits,group))?.EnglishRuntimeObserved==true;
+                var relatedText=new Button {Content="Related in-game description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip=observed?"Open the description seen in the game. Check your changes in the game.":"Open the description mapped from game data. Check the display in the game."};
+                relatedText.Click+=(_,_)=>ShowRelatedText(textKey);
+                card.Children.Add(relatedText);
+            }
+            if (GameTexts.VerifiedSkillVariant(Array.IndexOf(CharacterDecoder.SkillBits,group),2,primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } variantKey)
+            {
+                var variantText=new Button {Content="Sinon Stallion description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip="This description is shared by units using this horse. Check changes in the game."};
+                variantText.Click+=(_,_)=>ShowRelatedText(variantKey);
+                card.Children.Add(variantText);
+            }
             var people=(session?.EditedCharacters()??primary?.Characters??[]).Where(c=>c.Skills.Contains(group)).Select(c=>c.Name).ToList();
             var kinds=(session?.EditedClasses()??primary?.Classes??[]).Where(k=>k.Skills.Contains(group)).Select(k=>k.Name).ToList();
             string who=(people.Count>0?$"Starting characters: {string.Join(", ",people)}. ":"")+(kinds.Count>0?$"Classes: {string.Join(", ",kinds.Take(12))}{(kinds.Count>12?$" and {kinds.Count-12} more":"")}.":"");
