@@ -4,9 +4,8 @@ using System.Text.Json.Serialization;
 namespace Berwick.Core;
 
 /// <summary>
-/// One Randomizer configuration that runs several existing modules together: starting items, personal stat bonuses, personal
-/// growth rates, starting weapon levels and weapon growth. Each module keeps its own profile, seed and random streams, so a
-/// module gives exactly the same result inside a plan as on its own. Locked characters are left as they are by every module.
+/// Combined starting-item, stat, growth and proficiency modules. Each retains its profile, seed and random
+/// streams; locked characters remain unchanged.
 /// </summary>
 public sealed record RandomizerPlan(
     int Version, string Name,
@@ -27,7 +26,7 @@ public sealed record RandomizerPlan(
     public int WarnBelowLevel { get; init; }
 }
 
-/// <summary>One changed value in a plan preview, named for the reader.</summary>
+/// <summary>Named field change in the plan preview.</summary>
 public sealed record RandomizerPlanRow(int CharacterId, string Character, string Module, string Table, string Field, string Before, string After);
 
 /// <summary>A character the plan would leave unable to use any weapon it carries, and why.</summary>
@@ -268,8 +267,8 @@ public static class RandomizerPlans
     }
 
     /// <summary>
-    /// Weak is not the same as unusable: a character with a low but trained level can still fight. These warnings name characters
-    /// whose best usable carried weapon would end below the chosen level; they never stop the plan.
+    /// Warns when the best usable carried weapon falls below the selected proficiency threshold. Low
+    /// proficiency does not block application.
     /// </summary>
     private static IEnumerable<string> Weak(EditSession session, IReadOnlyList<FieldEdit> edits, int levels)
     {

@@ -181,7 +181,7 @@ public static class ScriptWriter
     }
 }
 
-/// <summary>Readable text for event scripts.</summary>
+/// <summary>Event script text formatter.</summary>
 public static class ScriptText
 {
     /// <summary>Names for commands whose meaning is known from the game program.</summary>
@@ -204,7 +204,7 @@ public static class ScriptText
     // syntax, which the text shows in its own form.
     private const int NameArchive = 16, CommandCount = 0x4EF, SyntaxCommands = 0x18;
 
-    /// <summary>The game's names for its script commands, by command number, or null when the disc does not have the list.</summary>
+    /// <summary>Native command names by opcode, or null if the disc lacks the table.</summary>
     public static IReadOnlyList<string>? ReadCommandNames(GameArchives archives)
     {
         if (archives.Count <= NameArchive) return null;
@@ -511,7 +511,7 @@ public sealed class EventLibrary
         return EventCatalogue.Parse(Tarc.Extract(archive, data[0]), Tarc.Extract(archive, types[0]), topOf.Keys.ToHashSet());
     }
 
-    /// <summary>The army files a battle's opening events place, with the team and the map's placement group for each.</summary>
+    /// <summary>Initial army placements with team and map placement group.</summary>
     public IReadOnlyList<ArmyPlacement> StartingPlacements(int battle, Func<int, byte[]>? readEvent = null)
     {
         var result = new List<ArmyPlacement>();
@@ -586,7 +586,7 @@ public sealed class EventLibrary
         IReadOnlyList<ScriptNode> nodes;
         try { nodes = ScriptParser.Parse(Bytes(number)); } catch (InvalidDataException) { visiting.Remove(number); return; }
         var turnValues = new HashSet<int>();
-        // Each number's place in reading order, as ScriptValues.Numbers counts them.
+        // Operand ordinals follow ScriptValues.Numbers.
         var places = new Dictionary<ScriptNode, int>(ReferenceEqualityComparer.Instance);
         void Count(IReadOnlyList<ScriptNode> list)
         {

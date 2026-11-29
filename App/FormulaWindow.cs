@@ -7,8 +7,8 @@ using System.Windows.Media;
 namespace Berwick.Workshop;
 
 /// <summary>
-/// Read-only Formula Editor: each formula's parts, what kind of part each is, the rule that holds each editable part (with its original
-/// and current setting), and a calculator comparing the original disc with the project. Changes are made on the Game rules or Skills page.
+/// Read-only formula catalog and calculator comparing original and project values. Edit linked rules on the
+/// Rules or Skills page.
 /// </summary>
 public sealed class FormulaWindow : Window
 {

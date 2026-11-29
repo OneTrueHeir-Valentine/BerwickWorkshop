@@ -7,11 +7,7 @@ using System.Windows.Controls;
 
 namespace Berwick.Workshop;
 
-/// <summary>
-/// Makes and applies xdelta3 patches for whole disc images: from the open project or from two images, one patch, or
-/// several in order. xdelta3 is not included; the user points to the official 3.2.2 program, which is checked by hash.
-/// </summary>
-/// <summary>The open project as the patch window needs it: the original disc, the project's changes and how to describe them.</summary>
+/// <summary>Original disc, source hash and project changes supplied to the ISO patch window.</summary>
 internal sealed record PatchProject(string Path, string Sha256, IReadOnlyList<DiscPatch> Changes, string Title, string Edition, int ChangeCount);
 
 internal sealed class IsoPatchesWindow : Window
@@ -141,7 +137,7 @@ internal sealed class IsoPatchesWindow : Window
         return row;
     }
 
-    /// <summary>A choice whose label wraps at the window edge instead of being cut off; screen readers still hear the whole label.</summary>
+    /// <summary>Option with wrapping text and a complete accessible label.</summary>
     private static RadioButton Option(string text, string group, bool chosen)
     {
         var option = new RadioButton { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, GroupName = group, IsChecked = chosen,

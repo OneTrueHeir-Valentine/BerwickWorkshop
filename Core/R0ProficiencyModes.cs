@@ -4,9 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Berwick.Core;
 
-/// <summary>Starting proficiency points and proficiency growth increments are different
-/// underlying fields. R0 never treats a shared shield growth channel as three independent
-/// growths, and it never assumes that a class can use equipment solely from an item ID.</summary>
+/// <summary>
+/// Starting proficiency and growth use distinct fields. The shared shield growth field is not three separate
+/// growth fields; item IDs alone do not establish class permissions.
+/// </summary>
 public enum R0ProficiencyTarget { StartingProficiencies, ProficiencyGrowths }
 public enum R0ProficiencyCompatibility { PreserveTrainedChannels, AllowClassPermittedChannels }
 

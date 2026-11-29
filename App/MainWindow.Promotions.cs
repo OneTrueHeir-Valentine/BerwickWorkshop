@@ -210,8 +210,8 @@ public partial class MainWindow
             AddPair(PromotionDetails, "Iron Lance request", path.UnitId == 87 ? "Event 168" : "Event 170");
             AddPair(PromotionDetails, "Item delivery", "Events 129 and 131");
         }
-        // New source-only graph. Do NOT replace earlier Town entry metadata: it may
-        // identify an upstream dispatcher, whereas the stage below is post-application.
+        // Preserve town entry metadata: it may identify an upstream dispatcher. The new graph describes the
+        // post-application stage.
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
             AddSection(PromotionDetails, "Native quest hashes and staged ceremony (source observed)");

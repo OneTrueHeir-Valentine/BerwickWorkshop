@@ -23,7 +23,7 @@ public partial class MainWindow
         var settingsLayout = new DockPanel(); window.Content = settingsLayout;
         TextBlock Explanation(string message) => new() { Text = message, TextWrapping = TextWrapping.Wrap,
             FontSize = 12, Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 9) };
-        // Each field is announced by the heading above it, so screen readers do not read it as blank.
+        // Use the column heading as the accessible field name.
         TextBlock? lastHeading = null;
         T Labeled<T>(T control) where T : FrameworkElement
         {

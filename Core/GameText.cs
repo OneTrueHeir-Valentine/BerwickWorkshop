@@ -289,7 +289,7 @@ public static class GameTexts
         return (texts, fonts, help.Status);
     }
 
-    /// <summary>What a text is, from its archive and entry name.</summary>
+    /// <summary>Classifies a text entry by archive and entry name.</summary>
     public static string Kind(TextEntry text)
     {
         if (!text.Archive.Nested) return text.Archive.Kind;

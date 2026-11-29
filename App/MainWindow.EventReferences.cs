@@ -25,8 +25,7 @@ public partial class MainWindow
         if (eventReferenceSource != library || eventReferenceIndex is null)
         {
             EventReferencesStatus.Text = "Indexing exact event calls from this project...";
-            // Take a snapshot of the project's overrides on the UI thread.
-            // A project rewrite is never performed by this read-only index.
+            // Snapshot project overrides on the UI thread; indexing is read-only.
             var overrides = new Dictionary<int, byte[]>();
             if (session is not null)
             {

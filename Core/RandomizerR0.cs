@@ -5,7 +5,9 @@ using System.Runtime.CompilerServices;
 
 namespace Berwick.Core;
 
-/// <summary>Stable, documented independent keyed streams. NOT System.Random; version 1 never changes its output.</summary>
+/// <summary>
+/// Independent keyed random streams. Version 1 output is stable and does not use System.Random.
+/// </summary>
 public static class R0SeedStreams
 {
     public const string Algorithm = "fnv1a64-splitmix64-v1";
@@ -50,7 +52,7 @@ public sealed record R0StartingItemChange(string Table, int UnitId, int Slot, in
     int FromUses, int ToUses);
 public sealed record R0ExpectedValue(string Table, int RecordId, string Field, int Value);
 
-/// <summary>A no-write preview. Its serialized values remain review evidence, not a gameplay-acceptance claim.</summary>
+/// <summary>Read-only preview. Serialized results describe proposed edits, not verified gameplay.</summary>
 public sealed record R0StartingItemPreview(
     int SchemaVersion, string Algorithm, string SourceSha256, string ProjectStateSha256,
     string ScriptAuditSha256, int ChangeCountAtGeneration, RandomizeOptions Options, IReadOnlyList<FieldEdit> FieldEdits,
@@ -63,9 +65,8 @@ public sealed record R0StartingItemPreview(
 }
 
 /// <summary>
-/// R0 CORE prototype: source-bound seeded immutable preview and guarded single-step application
-/// for the EXISTING starting-item module. No ISO export, no new category or UI switch here.
-/// A script reference is a warning, NOT proof of a softlock or an automatic global exclusion.
+/// Seeded starting-item previews bound to the source and project state, with guarded single-step application.
+/// Script references are warnings, not automatic exclusions or proof of a softlock.
 /// </summary>
 public static class RandomizerR0
 {

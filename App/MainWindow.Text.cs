@@ -14,7 +14,7 @@ namespace Berwick.Workshop;
 
 public partial class MainWindow
 {
-    // Text page: the game's texts with a font table (names, explanations, mission texts, event items, guide messages, dialogue).
+    // Text resources decoded using the game font tables.
     private List<TextRow> textRows=[];
     private TextRecords? discTexts;
     private string? discTextsPath;

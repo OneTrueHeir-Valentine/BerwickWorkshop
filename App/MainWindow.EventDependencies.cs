@@ -50,8 +50,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Obtain a fresh script-item reference snapshot for the randomizer even when the
-    /// Events page has never been opened. Read-only, and includes project overrides.
+    /// Builds a read-only item-reference index from the disc and project overrides, independently of the
+    /// Events page.
     /// </summary>
     private async Task<ScriptDependencyIndex> DependencyIndexForRandomizerAsync(bool reopenDisc = false)
     {
@@ -168,7 +168,7 @@ public partial class MainWindow
             OverwritePrompt = true
         };
         if (dialog.ShowDialog(this) != true) return;
-        // This is an evidence/data export only. It does not patch game data or randomize anything.
+        // Export research data without changing the project.
         var snapshot = new
         {
             Schema = "berwick-workshop.source-dependencies",

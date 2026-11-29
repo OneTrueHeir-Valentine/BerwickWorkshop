@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private sealed record RandomizerReviewRow(string Character, string Change, string Before, string After)
     {
-        // Read aloud where a grid announces the whole row, instead of the raw record.
+        // Accessible label for whole-row screen reader announcements.
         public override string ToString() => $"{Character}, {Change}: {Before} to {After}";
     }
 

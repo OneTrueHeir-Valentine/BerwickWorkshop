@@ -2,9 +2,9 @@ namespace Berwick.Core;
 
 public enum MechanicStatus
 {
-    /// <summary>From published community tables; not yet found in the game program.</summary>
+    /// <summary>Community reference; native implementation not yet located.</summary>
     Published,
-    /// <summary>Found in the game program by reading its code; not yet checked in a running game.</summary>
+    /// <summary>Located in the executable; runtime behavior unverified.</summary>
     Located,
     /// <summary>Checked in a running game.</summary>
     Confirmed,
@@ -16,7 +16,7 @@ public sealed record MechanicLink(string Label, string Page, int? RuleId = null)
 public sealed record Mechanic(string Section, string Name, string Formula, string Explanation, MechanicStatus Status, string Source,
     IReadOnlyList<MechanicLink> Changes, string? NotYetEditable = null);
 
-/// <summary>How Berwick Saga's systems work, as far as they are known, and what can be changed today.</summary>
+/// <summary>Known game mechanics, supporting evidence and available editor controls.</summary>
 public static class Mechanics
 {
     private const string Wiki = "EmblemWiki, Berwick Saga Calculations";

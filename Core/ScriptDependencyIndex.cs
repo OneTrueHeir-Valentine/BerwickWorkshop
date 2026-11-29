@@ -33,9 +33,8 @@ public sealed record ScriptDependencySite(int Event, int Opcode, string Command,
 }
 
 /// <summary>
-/// Read-only index of significant script calls from the CURRENT OPENED DISC, including
-/// project script overrides supplied by the caller. Never uses archived research as a
-/// substitute for source verification. A missing record is not a proof of absence.
+/// Read-only index of calls in the opened disc and supplied project overrides. Missing entries do not
+/// establish absence.
 /// </summary>
 public sealed class ScriptDependencyIndex
 {
@@ -73,7 +72,7 @@ public sealed class ScriptDependencyIndex
             [0x1A8] = ScriptDependencyKind.InventoryOperations, [0x1AE] = ScriptDependencyKind.InventoryOperations,
             [0x1AF] = ScriptDependencyKind.InventoryOperations, [0x37C] = ScriptDependencyKind.InventoryOperations,
             [0x380] = ScriptDependencyKind.InventoryOperations, [0x381] = ScriptDependencyKind.InventoryOperations,
-            // item2int is an item reference, NOT proof of a grant.
+            // item2int identifies an item reference, not necessarily an item grant.
             [0x20] = ScriptDependencyKind.ItemReferences,
             [0x1E] = ScriptDependencyKind.Units,
             [0x49A] = ScriptDependencyKind.Shops, [0x49B] = ScriptDependencyKind.Shops,
@@ -203,8 +202,8 @@ public sealed class ScriptDependencyIndex
 }
 
 /// <summary>
-/// Read-only randomizer cross-reference audit. A scripted item reference is a warning,
-/// not an automatic ban or a claim that the item is progression-critical.
+/// Randomizer script-reference warnings. A reference alone does not establish progression importance or
+/// prohibit a replacement.
 /// </summary>
 public sealed record RandomizerItemReference(int ItemId, IReadOnlyList<int> Events);
 public static class RandomizerDependencyAudit

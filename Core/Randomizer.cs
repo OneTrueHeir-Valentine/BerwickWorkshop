@@ -86,7 +86,7 @@ public static class Randomizer
         var items = session.EditedItems().ToDictionary(i => i.Id);
         var edits = new List<FieldEdit>();
 
-        // Returns the new item and uses for one slot, or null to leave the slot as it is.
+        // Returns the replacement item and uses, or null for an unchanged slot.
         (int Item, int Uses)? Pick(int current, int uses)
         {
             if (current == 0 || !items.TryGetValue(current, out var old) || !poolIds.Contains(current) || !InScope(options, old)) return null;

@@ -128,7 +128,7 @@ public partial class MainWindow
         RefreshAnimationClass();
     }
 
-    /// <summary>A row's set or palette number as the project has it.</summary>
+    /// <summary>Current project value for the animation set or palette.</summary>
     private int AnimationValue(bool palette,int classId,int row,int disc)
     {
         int id=AnimationTable.RowId(palette,classId,row);

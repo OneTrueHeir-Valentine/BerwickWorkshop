@@ -1132,7 +1132,7 @@ foreach(var exportDisc in new[]{jp!,en!})
             var top=archives.Top(copies[0].Top);long at=archives.TopOffset(copies[0].Top);
             foreach(var p in patches){Equal(true,p.Offset>=at && p.Offset+p.Bytes.Length<=at+top.Length);p.Bytes.CopyTo(top,(int)(p.Offset-at));}
             Equal(true,EventCopies.Extract(top,3276,copies[0]).AsSpan().SequenceEqual(edited));
-            // A value that makes the script larger than its space now moves the files after it instead of being refused.
+            // A script that outgrows its allocation moves the subsequent files instead of failing.
             var big=ScriptValues.Apply(bytes,numbers.ToDictionary(n=>n.Index,n=>unchecked(n.Value*0x3D2E1A9 ^ 0x5A5A5A5)));
             EventCopies.CheckFits(archives,3276,big,ArchiveEditing.FixedTops(archives,disc.Profile));
             // Event 602 (stable prices) has three copies; a number there goes to all of them.
@@ -1189,7 +1189,7 @@ foreach(var exportDisc in new[]{jp!,en!})
         var quoted=new ScriptNode{Command=ScriptParser.Event,Locals=0,Args=[[new ScriptNode{Command=0x77,Args=[[new ScriptNode{Command=ScriptParser.TextValue,Text="a \"b\"\r\nc\\d"}],[new ScriptNode{Command=0x15,Args=[[new ScriptNode{Command=1,Value=5}]]}],[new ScriptNode{Command=1,Value=-5}]]}]]};
         var quotedBytes=ScriptWriter.Write([quoted]);
         Equal(true,ScriptWriter.Write(ScriptCompiler.Compile(ScriptText.Format(ScriptParser.Parse(quotedBytes),names),names)).AsSpan().SequenceEqual(quotedBytes));
-        // Mistakes name their line.
+        // Parser diagnostics include the line number.
         string Problem(string t){try{ScriptCompiler.Compile(t,names);return "";}catch(EditException e){return e.Message;}}
         Equal(true,Problem("event (0 local values)\r\n   SetEventFlag(1, 1)").StartsWith("Line 2:"));
         Equal(true,Problem("event (0 local values)\r\n    NoSuchCommand(1)").Contains("no command named NoSuchCommand"));

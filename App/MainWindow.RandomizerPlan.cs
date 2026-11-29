@@ -12,8 +12,8 @@ namespace Berwick.Workshop;
 public partial class MainWindow
 {
     /// <summary>
-    /// One window for a whole Randomizer plan: each part has its own switch, seed and settings, the plan has one roster, locked
-    /// characters and presets, and the preview is grouped by part and applies as one undo step.
+    /// Combined randomizer editor with per-module settings and seeds, a shared roster and locks, grouped
+    /// preview and single-step undo.
     /// </summary>
     private void OpenRandomizerPlan(object sender, RoutedEventArgs e)
     {
@@ -326,7 +326,7 @@ public partial class MainWindow
 
     private enum PlanReview { Cancel, Apply, LockProblems }
 
-    /// <summary>Shows a plan preview grouped by part. Apply is offered only when nothing blocks the plan.</summary>
+    /// <summary>Displays a grouped preview and enables Apply only when validation succeeds.</summary>
     private PlanReview ShowPlanPreview(Window owner, RandomizerPlanPreview preview, IReadOnlyList<string> zeroed)
     {
         var dialog = new Window { Title = "Review the Randomizer plan (nothing applied yet)", Owner = owner, Width = 940, Height = 700,
@@ -407,7 +407,7 @@ public partial class MainWindow
         return dialog.ShowDialog() == true ? result : PlanReview.Cancel;
     }
 
-    /// <summary>Characters every part leaves alone. Unlike the roster, an empty list means nobody is locked.</summary>
+    /// <summary>Characters excluded from every module. An empty lock list excludes nobody.</summary>
     private sealed class RandomizerLockSelection
     {
         private readonly (int Id, string Name)[] roster;

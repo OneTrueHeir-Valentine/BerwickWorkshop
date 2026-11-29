@@ -321,7 +321,7 @@ public sealed class EditSession
     public const string Items = "items", Characters = "characters", Growths = "growths", Classes = "classes", Terrain = "terrain", TerrainKinds = "terrainKinds", Rules = "rules", StablePrices = "stablePrices", Partners = "partners", Bags = "bags", Mercenaries = "mercenaries", ArmyUnits = "armyUnits", FurniturePrices = "furniturePrices", Recipes = "recipes", Dishes = "dishes", Tastes = "tastes", Deployments = "deployments", Placements = "placements", Texts = "texts", ScriptValues = "scriptValues", Scripts = "scripts", AnimationSets = "animationSets", AnimationPalettes = "animationPalettes", MapSprites = "mapSprites";
     private static readonly string[] TableOrder = [Items, Characters, Growths, Partners, Bags, Mercenaries, ArmyUnits, Classes, Terrain, TerrainKinds, Rules, StablePrices, FurniturePrices, Recipes, Dishes, Tastes, Deployments, Placements, AnimationSets, AnimationPalettes, MapSprites, ScriptValues, Scripts, Texts];
 
-    /// <summary>Everything the project says about one record: explicit field values, a record it was copied from, and a display name.</summary>
+    /// <summary>Project overrides for one record: field values, copy source and display name.</summary>
     private sealed record RecordState(IReadOnlyDictionary<string, int> Values, int? CopyFrom, string? Name, byte[]? Script = null)
     {
         public bool SameAs(RecordState other) => CopyFrom == other.CopyFrom && Name == other.Name
@@ -519,7 +519,7 @@ public sealed class EditSession
         Table(table).Records.TryGetValue(id, out var bytes) ? bytes : throw new EditException($"{Capitalize(Table(table).Noun)} 0x{id:X3} is not on this disc.");
     private static string Capitalize(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 
-    /// <summary>The bytes a record starts from: the disc record, or the record it was copied from.</summary>
+    /// <summary>Base bytes for a record, from the original disc or its copy source.</summary>
     private ReadOnlyMemory<byte> BaseRecord(string table, int id) => copies.TryGetValue((table, id), out int from) ? Record(table, from) : Record(table, id);
 
     public int OriginalValue(string table, int id, string field) => ReadValue(table, id, Record(table, id).Span, Table(table).Field(field));
@@ -680,7 +680,7 @@ public sealed class EditSession
         position++;
     }
 
-    /// <summary>Puts records back the way the disc has them (fields, copies and names), as one undoable step.</summary>
+    /// <summary>Restores original field values, copy sources and names in one undo step.</summary>
     public void Revert(params (string Table, int Id)[] records) =>
         Record(records, () =>
         {
@@ -691,7 +691,9 @@ public sealed class EditSession
 
     // Changed event scripts
 
-    /// <summary>The event as this project has it (its new script, or the disc's with the changed numbers), or null when it is not on the disc.</summary>
+    /// <summary>
+    /// Returns the effective event script, including project overrides, or null for an absent event.
+    /// </summary>
     public byte[]? EventScript(int eventNumber)
     {
         if (scripts.TryGetValue(eventNumber, out var script)) return script;
@@ -701,10 +703,10 @@ public sealed class EditSession
         return numbers.Count == 0 ? original : Core.ScriptValues.Apply(original, numbers);
     }
 
-    /// <summary>The event's script on the disc, or null when it is not there.</summary>
+    /// <summary>Returns the original event script, or null if absent.</summary>
     public byte[]? OriginalEventScript(int eventNumber) => scriptRecords.Bytes(eventNumber);
 
-    /// <summary>True when the event's lines were changed (its whole script is kept in the project).</summary>
+    /// <summary>True if the project stores a whole-script override.</summary>
     public bool HasScript(int eventNumber) => scripts.ContainsKey(eventNumber);
 
     /// <summary>
@@ -761,7 +763,7 @@ public sealed class EditSession
     /// <summary>The changed texts by key, as text.</summary>
     public IReadOnlyDictionary<string, string> ChangedTextStrings => texts.ToDictionary(t => TextName(t.Key), t => Text(t.Key), StringComparer.Ordinal);
 
-    /// <summary>Changes a text as one undoable step. Text equal to the disc's removes the change.</summary>
+    /// <summary>Edits text in one undo step. Restoring the original text removes its override.</summary>
     public bool SetText(int id, string text)
     {
         if (id >= 0 && id < TextList.Count && TextList[id].Archive.Path == EnglishItemHelp.ArchivePath)

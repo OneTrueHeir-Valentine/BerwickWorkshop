@@ -46,8 +46,8 @@ internal static class ChangeReviewTests
         {
             var session = new EditSession(Fixture());
             session.Apply(EditSession.Items, 1, new Dictionary<string, int> { ["might"] = 11 });
-            // The current serializer omits reconstructible evidence. Build an actual
-            // legacy-v5 fixture with canonical source-generated evidence before forging it.
+            // The current serializer omits reconstructible evidence. Use a canonical legacy-v5 fixture before
+            // testing evidence tampering.
             var legacy = System.Text.Json.Nodes.JsonNode.Parse(session.ToJson())!;
             legacy["formatVersion"] = 5;
             legacy["evidence"] = System.Text.Json.JsonSerializer.SerializeToNode(

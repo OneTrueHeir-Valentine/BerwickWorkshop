@@ -37,7 +37,7 @@ public static class WeaponFamilies
     public static string? CapFor(string itemType) => LevelFor(itemType) is { } level ? level[..^5] + "Cap" : null;
 }
 
-/// <summary>What a carried item lets a character do, judged from the game's data.</summary>
+/// <summary>Item capabilities inferred from game data.</summary>
 public enum LoadoutUse
 {
     /// <summary>Not a weapon or staff (ammunition, accessories, consumables, shields).</summary>

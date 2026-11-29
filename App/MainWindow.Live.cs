@@ -14,7 +14,7 @@ namespace Berwick.Workshop;
 
 public partial class MainWindow
 {
-    // Live game: the running game in PCSX2, reached through PINE on this computer.
+    // Live PCSX2 connection over local PINE.
     private LiveGame? live;
     private List<LiveUnitRow> liveRows=[];
     private static readonly TableField LiveHp=new("currentHp","Current HP",20,6,7,0,127);

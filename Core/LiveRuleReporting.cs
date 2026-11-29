@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>How much of an exported rule can be represented by live PINE writes.</summary>
+/// <summary>Live PINE coverage of an exportable rule.</summary>
 public enum LiveRuleSupport { Full, Partial, ExportOnly }
 
 public static class LiveRuleReporting

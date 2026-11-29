@@ -7,8 +7,7 @@ using System.Windows.Input;
 namespace Berwick.Workshop;
 
 /// <summary>
-/// Responsive layout for the list, splitter and details pages. Wide pages keep the list beside the details;
-/// narrow pages stack the list above the details. The splitter position is kept as a share of the space.
+/// Responsive list/detail layout. Stacks the panels at narrow widths and preserves the splitter proportion.
 /// </summary>
 public static class ResponsiveSplit
 {
@@ -34,8 +33,8 @@ public static class ResponsiveSplit
     internal static bool IsStacked(Grid grid) => Layouts.TryGetValue(grid, out var layout) && layout.Stacked;
 
     /// <summary>
-    /// Checks that a grid has the expected shape: three columns, no rows, and exactly a list in column 0,
-    /// a splitter in column 1 and details in column 2. Returns null when it does, or the reason it does not.
+    /// Validates the three-column layout (list, splitter, details) with no rows. Returns null on success or a
+    /// diagnostic on failure.
     /// </summary>
     internal static string? StructureProblem(Grid grid)
     {

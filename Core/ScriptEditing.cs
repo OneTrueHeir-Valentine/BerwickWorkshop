@@ -4,8 +4,10 @@ using System.Text;
 
 namespace Berwick.Core;
 
-/// <summary>One number in an event script: its place among the event's numbers (in reading order), its value, the command it
-/// is an argument of (and which argument, from 1), and that command as text.</summary>
+/// <summary>
+/// Numeric script operand with its ordinal, value, enclosing command, one-based argument number and formatted
+/// command.
+/// </summary>
 public sealed record ScriptNumber(int Event, int Index, int Value, string Command, int Argument, string Line);
 
 /// <summary>
@@ -16,7 +18,7 @@ public static class ScriptValues
 {
     public static TableField Field { get; } = new("value", "Value", 0, 0, 32, int.MinValue, int.MaxValue) { Signed = true };
 
-    /// <summary>The record key of a number: the event number times 65,536 plus its place.</summary>
+    /// <summary>Numeric operand key: event ID times 65536 plus operand ordinal.</summary>
     public static int Key(int eventNumber, int index) =>
         eventNumber is > 0 and < 0x8000 && index is >= 0 and < 0x10000 ? eventNumber << 16 | index : throw new EditException("There is no such number in the event scripts.");
 
@@ -54,7 +56,7 @@ public static class ScriptValues
         return result;
     }
 
-    /// <summary>The script with the given numbers (by place) changed. Throws when a place does not exist.</summary>
+    /// <summary>Replaces numeric operands by ordinal; throws if an ordinal is absent.</summary>
     public static byte[] Apply(ReadOnlySpan<byte> decoded, IReadOnlyDictionary<int, int> values)
     {
         var nodes = ScriptParser.Parse(decoded);
@@ -173,7 +175,7 @@ public sealed class ScriptValueRecords(string discPath) : IReadOnlyDictionary<in
 
     private readonly Dictionary<int, byte[]> bytes = [];
 
-    /// <summary>The event's decoded script as the disc has it, or null when the event is not on the disc.</summary>
+    /// <summary>Original decoded event script, or null if absent.</summary>
     public byte[]? Bytes(int eventNumber)
     {
         lock (gate)
@@ -221,7 +223,7 @@ public sealed class ScriptValueRecords(string discPath) : IReadOnlyDictionary<in
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-/// <summary>One line of a script as the Lines list shows it: its depth, its text, and where its command sits.</summary>
+/// <summary>Formatted script line with nesting depth and command path.</summary>
 public sealed record ScriptLine(int Depth, string Text, IReadOnlyList<(int Arg, int Item)> Path, bool Block);
 
 /// <summary>
@@ -265,7 +267,7 @@ public static class ScriptLines
         Args = n.Args.Select((a, i) => i == arg ? list : a).ToList(),
     };
 
-    // Rebuild the tree with the list that holds the line changed by the given function.
+    // Rebuild the command tree with the modified enclosing list.
     private static byte[] Change(ReadOnlySpan<byte> decoded, IReadOnlyList<(int Arg, int Item)> path, Func<List<ScriptNode>, int, List<ScriptNode>> change)
     {
         var nodes = ScriptParser.Parse(decoded);

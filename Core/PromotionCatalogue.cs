@@ -103,8 +103,7 @@ public static class PromotionCatalogue
                 "Story-only and historical class changes may bypass the ordinary eligibility helper; their complete pathways are not verified here.")
         });
 
-    // This is a behavior-level reference, not a verified original script/offset binding.
-    // Do not mix Owen's class toggle with true promotion paths or infer a game writer.
+    // Owen's class toggle is documented behavior, not a verified script binding or a normal promotion path.
     private static readonly IReadOnlyList<OtherClassChange> DocumentedOtherChanges =
         Array.AsReadOnly(new[]
         {

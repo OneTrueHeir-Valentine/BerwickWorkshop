@@ -413,7 +413,7 @@ public partial class MainWindow : Window
         }
         catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){ShopCount.Text="The shops could not be read from this disc.";}
     }
-    // What a shop sells, in words, for the shops at the base (named by their goods).
+    // Base shop descriptions, keyed by shop name.
     private static readonly Dictionary<string,string> GoodsNames=new()
     {
         ["Knife"]="knives",["Sword"]="swords",["Blade"]="blades",["Mace"]="maces",["Spear"]="spears",["Lance"]="lances",["Fork"]="forks",["Axe"]="axes",
@@ -772,7 +772,7 @@ public partial class MainWindow : Window
         AddLinePanel.Visibility=Visibility.Collapsed;
         await ShowEvent(library,number,scrollHome:true);
     }
-    // The selected event as text, with the numbers changed in this project, and the list of its numbers.
+    // Selected event text and numeric operands, including project overrides.
     private async Task ShowEvent(EventLibrary library,int number,bool scrollHome)
     {
         var changes=ScriptChanges(number);
@@ -889,7 +889,7 @@ public partial class MainWindow : Window
         catch(EditException ex)
         {
             EventTextNote.Foreground=new SolidColorBrush(Color.FromRgb(154,59,46));EventTextNote.Text=ex.Message;
-            // Put the cursor on the line the message names.
+            // Select the line identified by the error message.
             var m=System.Text.RegularExpressions.Regex.Match(ex.Message,@"^Line (\d+):");
             if(m.Success && int.TryParse(m.Groups[1].Value,out int line) && line-1<EventText.LineCount)
             {
@@ -900,7 +900,7 @@ public partial class MainWindow : Window
     private List<ScriptLine> scriptLines=[];
     private int? lineEvent;
     private IReadOnlyList<(int Arg,int Item)>? pendingLine;
-    // The place of a line moved by some places within its own part of the script.
+    // Calculates the new position within the line's enclosing script block.
     private static IReadOnlyList<(int Arg,int Item)> Sibling(IReadOnlyList<(int Arg,int Item)> path,int by)=>[..path.Take(path.Count-1),(path[^1].Arg,Math.Max(0,path[^1].Item+by))];
     private IReadOnlyDictionary<int,IReadOnlySet<int>>? argumentCounts;
     private void CheckEventFits(EventLibrary library,int number,byte[] edited)

@@ -33,24 +33,24 @@ public sealed class GameRule(int id, string key, string name, string description
     public int Default { get; } = @default;
     public IReadOnlyList<string>? Choices { get; } = choices;
     public IReadOnlyList<RuleSite> Sites { get; } = sites;
-    /// <summary>Checked in a running game. Source-bound experimental rules can also be offered separately.</summary>
+    /// <summary>Whether the rule has been verified in a running game.</summary>
     public bool Confirmed { get; } = confirmed;
-    /// <summary>Existing source-bound settings offered for deliberate testing. This is not gameplay confirmation.</summary>
+    /// <summary>Whether an unconfirmed source-bound rule is available for experimental editing.</summary>
     public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 267 or 268 or 269 or 270 or 271 or 272 or 273);
     public bool EditorVisible => Confirmed || ExperimentalEditor;
-    /// <summary>Rules that share a group are shown together as one formula; Short is the name inside the group.</summary>
+    /// <summary>Groups related rules in the editor; Short supplies the label within a group.</summary>
     public string Group { get; init; } = "";
     public string Short { get; init; } = "";
-    /// <summary>Skills is shown on its own page; everything else on the Rules page.</summary>
+    /// <summary>Editor section: Skills or the general Rules page.</summary>
     public string Section { get; init; } = "";
-    /// <summary>For a Pair rule: what each of the two numbers sets.</summary>
+    /// <summary>Labels for the two values of a Pair rule.</summary>
     public IReadOnlyList<string> PairLabels { get; init; } = [];
-    /// <summary>A color shown beside the rule, as #RRGGBB (the durability band marks).</summary>
+    /// <summary>Rule indicator color in #RRGGBB format, used for durability bands.</summary>
     public string Swatch { get; init; } = "";
     public int Length => Sites.Count * 4;
     public uint[] Original => Encode(Default);
 
-    /// <summary>The words a running game gets for a setting: sites it cannot take keep their original words.</summary>
+    /// <summary>Encodes the live-compatible sites; export-only sites retain their original words.</summary>
     public uint[] LiveEncode(int setting)
     {
         var words = Encode(setting);
@@ -59,7 +59,7 @@ public sealed class GameRule(int id, string key, string name, string description
         return words;
     }
 
-    /// <summary>The setting of words read from a running game, where sites it cannot take hold their original words.</summary>
+    /// <summary>Decodes live rule words, with original instructions at export-only sites.</summary>
     public int? LiveDecode(IReadOnlyList<uint> words)
     {
         if (Decode(words) is int found) return found;
@@ -152,9 +152,11 @@ public static partial class GameRules
         .Concat(Enumerable.Range(0, 8).Select(i => new RuleSite((uint)(SegmentHeader + i * 4), s => uses(s) ? SegmentReserved[i] : SegmentOriginal[i], w => null)
             { File = SegmentHeader + i * 4, Live = false }));
 
-    /// <summary>A site's answer when its word is shared by every setting except the default; another site names the setting.</summary>
+    /// <summary>
+    /// Decoder result for a word shared by all non-default settings; another site identifies the setting.
+    /// </summary>
     public const int AnyChanged = -1;
-    /// <summary>A site's answer when its word is the same for every setting.</summary>
+    /// <summary>Decoder result for an instruction shared by all settings.</summary>
     public const int AnySetting = -2;
 
     /// <summary>An <c>addiu reg, zero, value</c> instruction holding a limit; decodes any value in range.</summary>

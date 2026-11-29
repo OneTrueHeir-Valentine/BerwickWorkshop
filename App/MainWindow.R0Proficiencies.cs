@@ -19,7 +19,7 @@ public partial class MainWindow
         var panel = new StackPanel { Margin = new Thickness(20) };
         var scroll = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var settingsLayout = new DockPanel(); window.Content = settingsLayout;
-        // Each field is announced by the heading above it, so screen readers do not read it as blank.
+        // Use the column heading as the accessible field name.
         TextBlock? lastHeading = null;
         T Labeled<T>(T control) where T : FrameworkElement
         {

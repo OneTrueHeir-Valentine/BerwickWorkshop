@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using Berwick.Core;
 
-// Private data-only loader probe. It does not install a hook or change skill eligibility.
+// Data-only loader probe; does not install a hook or change skill eligibility.
 internal static class NativeExtensionProbe
 {
     private const int Offset = 112, Length = 16;

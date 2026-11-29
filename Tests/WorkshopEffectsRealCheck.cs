@@ -63,8 +63,8 @@ internal static class WorkshopEffectsRealCheck
             Fixture("Furniture-Block-Big-Rug", (246, 20), (257, 3));
             Fixture("Furniture-Forest-Hit-Sword-Mount", (248, 20), (266, 0));
             Fixture("Shield-Half-Accuracy", (253, 2));
-            // Event 1013 establishes the displayed-furniture flags. Collect the existing formatted
-            // event, not a replacement script or a full game archive.
+            // Event 1013 maps displayed furniture to effect flags. Export the existing formatted event, not a
+            // replacement script or archive.
             using (var stream = File.OpenRead(image))
             {
                 var library = new EventLibrary(new GameArchives(new IsoImage(stream)));

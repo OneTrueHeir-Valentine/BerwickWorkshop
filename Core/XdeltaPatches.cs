@@ -34,18 +34,18 @@ public enum XdeltaProfile
 {
     /// <summary>No secondary compression. Readable by older xdelta3 decoders and patching tools.</summary>
     Compatible,
-    /// <summary>LZMA secondary compression. Smaller, but older decoders without LZMA refuse it.</summary>
+    /// <summary>LZMA secondary compression. Requires decoder support and may not reduce patch size.</summary>
     Compact,
 }
 
-/// <summary>What a patched file is known to be.</summary>
+/// <summary>Classification of a decoded patch target.</summary>
 public enum PatchedIdentity
 {
-    /// <summary>The output matches the target hash the patch's manifest promised.</summary>
+    /// <summary>Output matches the manifest target hash.</summary>
     ExpectedTarget,
     /// <summary>No manifest, but the output is a known edition.</summary>
     KnownEdition,
-    /// <summary>The patch decoded, but no hash vouches for the output.</summary>
+    /// <summary>Decoded output has no verified target hash.</summary>
     Unrecognized,
 }
 
@@ -229,7 +229,7 @@ public static class XdeltaPatches
         }
     }
 
-    /// <summary>Passes reports straight through on the calling thread.</summary>
+    /// <summary>Forwards progress reports on the calling thread.</summary>
     private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);
@@ -358,7 +358,7 @@ public static class XdeltaPatches
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
-    /// <summary>Turns xdelta3's own messages into a reason the user can act on.</summary>
+    /// <summary>Converts xdelta3 diagnostics into actionable error messages.</summary>
     internal static string Explain(string message, int exitCode)
     {
         // Windows ends a program with 0xC0000135 when a DLL it needs is missing. The official xdelta3 build needs the
