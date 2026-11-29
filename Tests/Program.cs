@@ -35,6 +35,12 @@ if (args is ["--help-inspection-tests"])
     Console.WriteLine($"{passed} passed, {failed} failed");
     return failed == 0 ? 0 : 1;
 }
+if (args is ["--game-text-real", var jpTextDisc, var enTextDisc])
+{
+    GameTextRealTests.Run(Test, Inspector.Inspect(jpTextDisc), Inspector.Inspect(enTextDisc));
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
 if (args is ["--english-help-tests"])
 {
     EnglishHelpTests.Run(Test);
@@ -1373,52 +1379,7 @@ foreach(var exportDisc in new[]{jp!,en!})
             Equal(false,StableStock.Matches(after));
         }
     });
-    Test("Game texts read, encode back, edit, save and export on both discs",()=>{
-        foreach(var disc in new[]{jp!,en!})
-        {
-            using var stream=new FileStream(disc.Path,FileMode.Open,FileAccess.Read,FileShare.Read);
-            var archives=new GameArchives(new IsoImage(stream));
-            var loaded=GameTexts.Load(archives,disc==en);
-            Equal(4164,loaded.Texts.Count(t=>t.Archive.Nested));
-            Equal(true,loaded.Texts.Count(t=>t.Archive.Kind=="Dialogue")>5000);
-            Equal(true,loaded.Texts.Any(t=>t.Archive.Path=="msg/mission.ar") && loaded.Texts.Any(t=>t.Archive.Path=="msg/evitem.ar") && loaded.Texts.Any(t=>t.Archive.Path=="msg/guidemsg.ar"));
-            int different=0;
-            foreach(var t in loaded.Texts)
-            {
-                var font=loaded.Fonts[t.Archive.Path];
-                string text=font.Decode(t.Bytes);
-                if(text.Contains('\uFFFD'))continue;
-                if(font.Decode(font.Encode(text,t.Archive.Codes))!=text)different++;
-            }
-            Equal(0,different);
-            var s=new EditSession(disc);
-            int dagger=s.TextId("it001");
-            Equal(disc==en?"Dagger":"ダガー",s.Text(dagger));
-            Throws<EditException>(()=>s.SetText(dagger,"Dagger \u03A9"));
-            Throws<EditException>(()=>s.SetText(dagger,"Dag\nger"));
-            string renamed=disc==en?"Long Dagger of Testing":"ダガーダガー";
-            Equal(true,s.SetText(dagger,renamed));Equal(renamed,s.Text(dagger));
-            int line=s.TextId("msg/evm0050.ar:101");
-            string original=s.Text(line);
-            Equal(true,original.StartsWith("{84:2}",StringComparison.Ordinal));
-            string spoken=disc==en?"{84:2}Do you accept\nthis trade?\n{B8}{82}":original.Replace("\n","")+"\n";
-            Equal(true,s.SetText(line,spoken));Equal(spoken,s.Text(line));
-            Equal(true,s.ToJson().Contains("\"formatVersion\": 4"));
-            var back=EditSession.FromJson(disc,s.ToJson());Equal(renamed,back.Text(back.TextId("it001")));Equal(spoken,back.Text(back.TextId("msg/evm0050.ar:101")));
-            s.Undo();Equal(original,s.Text(line));s.Redo();
-            foreach(var (top,edit) in GameTexts.Edits(archives,s.ChangedTexts))
-            {
-                var data=edit(archives.Top(top));
-                if(Tarc.Parse(data).Any(e=>e.Name=="sysfont.ar"))
-                {
-                    var archive=Tarc.Extract(data,Tarc.Parse(data).Single(e=>e.Name=="sysfont.ar"));
-                    Equal(renamed,loaded.Fonts["sysfont.ar"].Decode(Tarc.Extract(archive,Tarc.Parse(archive).Single(e=>e.Name=="it001"))));
-                }
-                else Equal(spoken,loaded.Fonts["msg/evm0050.ar"].Decode(Tarc.Extract(data,Tarc.Parse(data).Single(e=>e.Name=="101"))));
-            }
-            Equal(true,Exporter.PatchesFor(s,disc).Count>0);
-        }
-    });
+    GameTextRealTests.Run(Test,jp!,en!);
     Test("Reinforcement hexes and turns point at their own script numbers on both discs",()=>{
         foreach(var disc in new[]{jp!,en!})
         {
