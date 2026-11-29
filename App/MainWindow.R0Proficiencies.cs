@@ -106,8 +106,8 @@ public partial class MainWindow
                 : "Keep trained improvement rates at least (1 to 15 steps of 10 percentage points)";
             minimumHeading.Visibility = trainedMinimum.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
             keepHelp.Text = keep
-                ? "This keeps existing training; it is not a minimum for every level. A level the character already has stays at this value or more, or at its own starting value if that is lower, and never goes above the class limit. Untrained types stay at zero."
-                : "Older profiles (version 1) work this way and give exactly the same preview as before, but a level can drop to zero. Such a preview can't be applied.";
+                ? "Existing training is protected up to the selected minimum, or the original value if lower, subject to class limits. Untrained types stay unchanged only when the option to include them is off."
+                : "Version 1 profiles retain their original results. A trained level can fall to zero; confirm that change in the preview before applying.";
         }
         keepTrained.Checked += (_, _) => ExplainSettings();
         keepTrained.Unchecked += (_, _) => ExplainSettings();
@@ -121,7 +121,7 @@ public partial class MainWindow
         {
             if (!int.TryParse(seed.Text.Trim(), out int s) || !int.TryParse(maximum.Text.Trim(), out int max)
                 || !int.TryParse(attempts.Text.Trim(), out int count))
-                throw new EditException("Seed, maximum difference and attempts must be integers.");
+                throw new EditException("Enter whole numbers for the seed, maximum change and redistribution attempts.");
             var profile = new R0ProficiencyProfile(name.Text,
                 algorithm.SelectedIndex == 0 ? R0StatAlgorithm.BoundedVariance : R0StatAlgorithm.BudgetRedistribution,
                 target.SelectedIndex == 0 ? R0ProficiencyTarget.StartingProficiencies : R0ProficiencyTarget.ProficiencyGrowths,
@@ -131,7 +131,7 @@ public partial class MainWindow
             if (keepTrained.IsChecked == true)
             {
                 if (!int.TryParse(trainedMinimum.Text.Trim(), out int lowest))
-                    throw new EditException("The lowest trained level must be a whole number from 1 to 15.");
+                    throw new EditException("Enter a whole number from 1 to 15 for the trained minimum.");
                 profile = profile with { SchemaVersion = R0ProficiencyProfile.KeepTrainedSchema, TrainedMinimum = lowest };
             }
             profile.Validate(); return profile;

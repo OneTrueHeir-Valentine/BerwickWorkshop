@@ -1891,7 +1891,7 @@ public partial class MainWindow : Window
         if(primary is null || !primary.Supported)return;
         SkillsList.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Skill descriptions explain the original game, not your edited settings. Each card lists available controls and skill holders. Chance and bonus changes apply to all eligible units, including enemies; After moving controls the player command menu. Experimental settings still need gameplay testing. Edit skill assignments on the Characters and Classes pages."}});
+                Text="Skill descriptions explain the original game, not your edited settings. Each card lists available controls and skill holders. Vanilla values are the game defaults; Project values include applied edits. If the opened disc differs from vanilla, its source value is shown too. Chance and bonus changes apply to all eligible units, including enemies; After moving controls the player command menu. Experimental settings still need gameplay testing. Edit skill assignments on the Characters and Classes pages."}});
         var search=new TextBox {Padding=new Thickness(8,6,8,6),Text=skillSearch,ToolTip="Show only skills whose name or description contains this text"};
         System.Windows.Automation.AutomationProperties.SetName(search,"Search skills");
         var hint=new TextBlock {Text="Search by name or description",IsHitTestVisible=false,Foreground=new SolidColorBrush(Color.FromRgb(0x89,0x92,0x86)),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(11,0,0,0)};
@@ -1915,7 +1915,7 @@ public partial class MainWindow : Window
         search.TextChanged+=(_,_)=>FilterSkills();FilterSkills();
         var intro=new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="These settings change game-wide mechanics, including enemy behavior where applicable. They are written to the game executable on export. Experimental settings still need gameplay validation; use a separate exported image for testing."}};
+                Text="These settings change game-wide mechanics, including enemy behavior where applicable. Restore original returns to the opened disc, not necessarily vanilla. They are written to the game executable on export. Experimental settings still need gameplay validation; use a separate exported image for testing."}};
         RulesList.Children.Add(intro);
         var formulas=new Button {Content="Formula calculator",HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(12,4,12,4),Margin=new Thickness(0,0,0,16),
             ToolTip="Compare original and project calculations. Editable terms are linked to their rule controls."};
@@ -1970,7 +1970,6 @@ public partial class MainWindow : Window
                 pairPanel.Children.Add(Label(rule.PairLabels[0]));pairPanel.Children.Add(first);
                 var secondLabel=Label(rule.PairLabels[1]);secondLabel.Margin=new Thickness(12,0,6,0);pairPanel.Children.Add(secondLabel);pairPanel.Children.Add(second);pairPanel.Children.Add(applyPair);
                 row.Children.Add(pairPanel);
-                row.Children.Add(new TextBlock {Text=$"Game default {GameRules.RangeLow(rule.Default)} and {GameRules.RangeHigh(rule.Default)}",Foreground=(Brush)FindResource("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)});
             }
             else if(rule.Kind==RuleKind.Range)
             {
@@ -1985,7 +1984,6 @@ public partial class MainWindow : Window
                 applyRange.Click+=(_,_)=>ApplyRange();
                 low.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){ApplyRange();e.Handled=true;}};high.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){ApplyRange();e.Handled=true;}};
                 row.Children.Add(low);row.Children.Add(new TextBlock {Text="to",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,8,0)});row.Children.Add(high);row.Children.Add(applyRange);
-                row.Children.Add(new TextBlock {Text=$"Game default {rule.Describe(rule.Default).Replace(" (normal)","")}",Foreground=(Brush)FindResource("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)});
             }
             else if(rule.Kind==RuleKind.Limit)
             {
@@ -2000,7 +1998,7 @@ public partial class MainWindow : Window
                 applyLimit.Click+=(_,_)=>ApplyLimit();
                 limit.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){ApplyLimit();e.Handled=true;}};
                 row.Children.Add(limit);row.Children.Add(applyLimit);
-                row.Children.Add(new TextBlock {Text=$"Game default {rule.Default}, highest {rule.Max}",Foreground=(Brush)FindResource("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)});
+                row.Children.Add(new TextBlock {Text=$"Allowed: {rule.Min} to {rule.Max}",Foreground=(Brush)FindResource("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)});
             }
             else if(rule.Choices is { } choices)
             {
@@ -2029,6 +2027,8 @@ public partial class MainWindow : Window
                 amount.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){ApplyAmount();e.Handled=true;}};
                 row.Children.Add(mode);row.Children.Add(amount);row.Children.Add(apply);
             }
+            card.Children.Add(new TextBlock {Text=rule.DescribeComparison(original,current),TextWrapping=TextWrapping.Wrap,
+                FontSize=12,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,8,0,0)});
             card.Children.Add(error);
             if(current!=original)
             {
@@ -2121,7 +2121,9 @@ public partial class MainWindow : Window
                 :new TextBox {Width=70,HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(6,4,6,4),HorizontalContentAlignment=HorizontalAlignment.Right,Text=current.ToString()};
             System.Windows.Automation.AutomationProperties.SetName(box,r.Name);
             cell.Children.Add(box);
-            cell.Children.Add(new TextBlock {Text=current==r.Default?"Game value":$"Game value {(r.Choices is null?r.Default.ToString():r.Describe(r.Default))}",FontSize=11,Foreground=current==r.Default?(Brush)FindResource("Muted"):(Brush)FindResource("Accent"),Margin=new Thickness(0,3,0,0)});
+            int original=session.OriginalValue(EditSession.Rules,r.Id,r.Key);
+            cell.Children.Add(new TextBlock {Text=r.DescribeComparison(original,current),TextWrapping=TextWrapping.Wrap,
+                FontSize=11,Foreground=current==original?(Brush)FindResource("Muted"):(Brush)FindResource("Accent"),Margin=new Thickness(0,3,0,0)});
             wrap.Children.Add(cell);boxes.Add((r,box,current));
         }
         var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),FontSize=12,Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};

@@ -142,9 +142,9 @@ public static class RandomizerPlans
             throw new EditException("The project changed after this preview was made. Preview the plan again.");
         var fresh = Preview(session, preview.Plan, scriptIndex);
         if (!fresh.Edits.SequenceEqual(preview.Edits) || !fresh.Rows.SequenceEqual(preview.Rows) || !fresh.Problems.SequenceEqual(preview.Problems))
-            throw new EditException("The preview does not match its plan any more. Preview the plan again.");
+            throw new EditException("The preview no longer matches its plan. Generate a new preview before applying.");
         if (fresh.Problems.Count > 0)
-            throw new EditException("Some characters would have nothing they can attack or heal with. Lock them or change the plan, then preview again.");
+            throw new EditException("Some characters would lose their last usable attack or healing item. Lock those characters or change the plan, then preview again.");
         var zeroed = ZeroedTrainedLevels(session, fresh.Plan);
         if (zeroed.Count > 0 && !allowZeroedTrainedLevels)
             throw new EditException("An older weapon level profile in this plan lowers trained levels to zero (" + string.Join(", ", zeroed) +
@@ -213,7 +213,7 @@ public static class RandomizerPlans
         try { plan = JsonSerializer.Deserialize<RandomizerPlan>(json, Json); }
         catch (JsonException) { throw new EditException("This file is not a Randomizer plan."); }
         if (plan is null || plan.Version != RandomizerPlan.CurrentVersion || plan.Locked is null)
-            throw new EditException("This Randomizer plan was made by a version that this one cannot read.");
+            throw new EditException("This plan uses an unsupported format. Open it with a compatible Workshop version.");
         ValidateShape(plan);
         return plan;
     }
@@ -223,14 +223,14 @@ public static class RandomizerPlans
     private static void ValidateShape(RandomizerPlan plan)
     {
         if (plan.Locked is null) throw new EditException("The plan has no locked character list.");
-        if (plan.Version != RandomizerPlan.CurrentVersion) throw new EditException("This Randomizer plan was made by a version that this one cannot read.");
+        if (plan.Version != RandomizerPlan.CurrentVersion) throw new EditException("This plan uses an unsupported format. Open it with a compatible Workshop version.");
         if (string.IsNullOrWhiteSpace(plan.Name) || plan.Name.Length > 100 || plan.Name.Any(char.IsControl))
             throw new EditException("Give the plan a short name without control characters.");
         if (plan.WarnBelowLevel is < 0 or > 30) throw new EditException("Warn below a weapon level from 0 (off) to 30.");
         if (plan.Locked.Distinct().Count() != plan.Locked.Count) throw new EditException("A character is locked twice.");
         plan.StatBonuses?.Validate(); plan.GrowthRates?.Validate(); plan.StartingProficiency?.Validate(); plan.ProficiencyGrowth?.Validate();
         if (plan.StartingItems is null && plan.StatBonuses is null && plan.GrowthRates is null && plan.StartingProficiency is null && plan.ProficiencyGrowth is null)
-            throw new EditException("Turn on at least one part of the plan.");
+            throw new EditException("Enable at least one randomizer module.");
         if (plan.StatBonuses is { Target: not R0StatTarget.PersonalBonuses }) throw new EditException("The stat bonus part must use a stat bonus profile.");
         if (plan.GrowthRates is { Target: not R0StatTarget.GrowthRates }) throw new EditException("The growth rate part must use a growth rate profile.");
         if (plan.StartingProficiency is { Target: not R0ProficiencyTarget.StartingProficiencies }) throw new EditException("The starting weapon level part must use a starting weapon level profile.");
