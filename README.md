@@ -8,7 +8,7 @@ Berwick Workshop is a Windows editor for *Berwick Saga: Lazberia Chronicle, Chap
 
 The Items page covers weapon and equipment stats, durability, resistances, bonuses while equipped and known special effects. Shop inventories, the Stable, Atelier recipes and furniture prices have their own editors. Furniture also has experimental effect values and reassignment controls for nine known effects and destinations. The original recipient and story conditions remain in effect. New items can be made using the game's spare item records.
 
-Characters have editable levels, classes, stat bonuses, growths, weapon skills, horse HP and eight starting item slots. The page also covers bags, partners, bonds and mercenary fees, with expected stats shown for each level. The Armies page gives similar access to enemies, bosses, guests and story units, including their items, drops and horse HP. Class base stats, movement types, weapon caps, shield permissions and class skills are edited separately, so changes to a class can affect more than one unit.
+Characters have editable levels, classes, stat bonuses, Luck, growths, weapon skills, horse HP and eight starting item slots. The page also covers bags, partners, bonds and mercenary fees, with expected stats shown for each level. The Armies page gives similar access to enemies, bosses, guests and story units, including their items, drops and horse HP. Class base stats, movement types, weapon caps, shield permissions and class skills are edited separately, so changes to a class can affect more than one unit.
 
 Movement costs can be changed for each terrain type, along with terrain avoid, recovery and the places where flying units may stop. The Skills page documents the game's 90 skills and the parts of their behavior that can be edited. The Rules and Mechanics pages cover combat calculations and settings such as Parry, shields, durability, experience and stat limits. Some located effects and rules are marked experimental. They can be edited, but their behavior in battle may not be fully verified. Keep a separate test project for these settings. The Formula calculator compares selected original and project calculations and links to their editable rule controls.
 
@@ -62,7 +62,7 @@ dotnet Tests\bin\Release\net10.0\Berwick.Tests.dll "<Japanese ISO>" "<English IS
 dotnet publish App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "..\Berwick Workshop"
 ```
 
-The ISO arguments are optional. Without them, the tests use their offline fixtures. A third path can check a modified English v2.3 disc. Game image tests make temporary exports and remove them afterward, so allow at least 9 GB of free space. Original images are opened read only.
+The ISO arguments are optional. Without them, the tests use their offline fixtures. To run the additional Windows checks and build the application, run `tools/run-local-checks.ps1 -PublishApp` in PowerShell. A third path can check a modified English v2.3 disc. Game image tests make temporary exports and remove them afterward, so allow at least 9 GB of free space. Original images are opened read only.
 
 No game files are needed to build the application. The `Core` project handles formats, editing and export; `App` contains the Windows interface; `Tests` holds the checks. The `reference` folder contains credited source data. Its licensing and attribution details are in [LICENSING.md](LICENSING.md).
 
