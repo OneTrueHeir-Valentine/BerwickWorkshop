@@ -43,6 +43,17 @@ public partial class MainWindow
     }
     private static string Flat(string text)=>text.Replace('\n',' ');
     private void TextFilterChanged(object sender,EventArgs e){if(ready)ApplyTextList();}
+    private void ShowRelatedText(string key)
+    {
+        ShowTexts(this,null!);
+        if(TextKindBox.Items.Count>0)TextKindBox.SelectedIndex=0;
+        TextSearch.Text=key;
+        ApplyTextList();
+        var row=textRows.FirstOrDefault(r=>r.Name==key);
+        if(row is null){GameTextNote.Text="This text is unavailable on the open disc.";return;}
+        TextGrid.SelectedItem=row;
+        TextGrid.ScrollIntoView(row);
+    }
     private void TextSelected(object sender,SelectionChangedEventArgs e)
     {
         GameTextFields.Children.Clear();
