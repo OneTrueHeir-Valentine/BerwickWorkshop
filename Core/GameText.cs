@@ -199,6 +199,13 @@ public static class GameTexts
     /// <summary>Skill-list relationships established for the English edition; special cases remain separate.</summary>
     public static string? VerifiedSkillExplanation(int personalBit, bool english) =>
         english && SkillTextCatalog.FromPersonalBit(personalBit) is { SkillListStaticallyVerified: true } association ? association.ProjectKey : null;
+    public static string? VerifiedSkillVariant(int personalBit, int variant, bool english)
+    {
+        var association = SkillTextCatalog.FromPersonalBit(personalBit);
+        string qualified = $"sysfont.ar:skill{association?.ResourceId:D3}_exp{variant:D2}";
+        return english && association is not null && association.EnglishObservedVariants.Contains(qualified, StringComparer.Ordinal)
+            ? qualified["sysfont.ar:".Length..] : null;
+    }
     private static readonly HashSet<string> NotText = new(StringComparer.OrdinalIgnoreCase) { "font.ttx", "font0.ttx", "font1.ttx", "fontsize.dat", "fontinfo.dat", "sjistab.dat", "kerning.dat", "sjis.tbl" };
     public const int MostCharacters = 2000;
 

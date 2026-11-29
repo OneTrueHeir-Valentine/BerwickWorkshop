@@ -2072,6 +2072,12 @@ public partial class MainWindow : Window
                 relatedText.Click+=(_,_)=>ShowRelatedText(textKey);
                 card.Children.Add(relatedText);
             }
+            if (GameTexts.VerifiedSkillVariant(Array.IndexOf(CharacterDecoder.SkillBits,group),2,primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } variantKey)
+            {
+                var variantText=new Button {Content="Sinon Stallion description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip="This description is shared by units using this horse. Check changes in the game."};
+                variantText.Click+=(_,_)=>ShowRelatedText(variantKey);
+                card.Children.Add(variantText);
+            }
             var people=(session?.EditedCharacters()??primary?.Characters??[]).Where(c=>c.Skills.Contains(group)).Select(c=>c.Name).ToList();
             var kinds=(session?.EditedClasses()??primary?.Classes??[]).Where(k=>k.Skills.Contains(group)).Select(k=>k.Name).ToList();
             string who=(people.Count>0?$"Starting characters: {string.Join(", ",people)}. ":"")+(kinds.Count>0?$"Classes: {string.Join(", ",kinds.Take(12))}{(kinds.Count>12?$" and {kinds.Count-12} more":"")}.":"");
