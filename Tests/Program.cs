@@ -5,6 +5,8 @@ using System.Text;
 int passed = 0, failed = 0;
 if (args is ["--unit-placement-integration", var fixtureFolder])
     return UnitPlacementIntegration.Run(fixtureFolder);
+if (args is ["--english-help-real", var englishHelpDisc])
+    return EnglishHelpReal.Run(englishHelpDisc);
 void Test(string name, Action test)
 {
     try { test(); passed++; Console.WriteLine($"PASS {name}"); }
@@ -30,6 +32,12 @@ if (args is ["--help-archive-roundtrip", var jpHelp, var enHelp, var jpHelpDisc,
 if (args is ["--help-inspection-tests"])
 {
     HelpEntryTests.Run(Test);
+    Console.WriteLine($"{passed} passed, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+if (args is ["--english-help-tests"])
+{
+    EnglishHelpTests.Run(Test);
     Console.WriteLine($"{passed} passed, {failed} failed");
     return failed == 0 ? 0 : 1;
 }
@@ -155,6 +163,7 @@ if (args.Length > 0 && args[0] == "--promotions")
 }
 TextKindTests();
 HelpEntryTests.Run(Test);
+EnglishHelpTests.Run(Test);
 AnimationExportTests.Run(Test);
 EffectTrackTests.Run(Test);
 AnimationCanvasTests.Run(Test);

@@ -309,7 +309,7 @@ public partial class MainWindow : Window
             actions.Children.Add(revert);
             DetailFields.Children.Add(actions);
         }
-        var helpButton = new Button { Content="Related in-game help", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="Inspect the indexed original help entry. Editing and in-game display are not yet verified." };
+        var helpButton = new Button { Content="Related in-game help", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="View this item's indexed in-game help." };
         helpButton.Click += (_,_) => ShowItemHelp(item.Id);
         DetailFields.Children.Add(helpButton);
         ItemEffect.Text=item.EffectDescription;
@@ -339,7 +339,7 @@ public partial class MainWindow : Window
     }
     private void ShowItemHelp(int itemId)
     {
-        string key = HelpEntryWords.ItemKey(itemId);
+        string key = primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true ? $"{EnglishItemHelp.ArchivePath}:item{itemId:D3}" : HelpEntryWords.ItemKey(itemId);
         ShowTexts(this, null!);
         if (TextKindBox.Items.Count > 0) TextKindBox.SelectedIndex = 0;
         TextSearch.Text = key;
@@ -347,6 +347,11 @@ public partial class MainWindow : Window
         var row = textRows.FirstOrDefault(x => x.Name == key);
         if (row is null)
         {
+            if (key.StartsWith(EnglishItemHelp.ArchivePath, StringComparison.Ordinal))
+            {
+                GameTextNote.Text = "The translated item-help entry is unavailable or could not be read.";
+                return;
+            }
             GameTextNote.Text = discTexts?.HelpStatus switch
             {
                 HelpArchiveStatus.Missing => "This disc has no item-help archive.",

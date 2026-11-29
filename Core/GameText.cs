@@ -226,6 +226,23 @@ public static class GameTexts
         int helpTop = archives.Find("msg/helpmsg.ar");
         var help = HelpArchiveInspection.Read(helpTop, archives.Top);
         texts.AddRange(help.Entries);
+        // This is a different physical archive from msg/helpmsg.ar. Its identity includes
+        // the indexed DATA3 container, not just the repeated child filename.
+        if (english && archives.Count > 14)
+        {
+            try
+            {
+                var top = archives.Top(14);
+                var outer = Tarc.Parse(top);
+                if (!outer.Any(e => e.Name == "sysfont.ar")) throw new InvalidDataException("Unexpected translated text container.");
+                var nested = Tarc.Extract(top, outer.Single(e => e.Name == "helpmsg.ar"));
+                var archive = new TextArchive(EnglishItemHelp.ArchivePath, false, false, true, "English item help");
+                var entries = Tarc.Parse(nested).Where(e => Regex.IsMatch(e.Name, @"^item[0-9]{3}$", RegexOptions.CultureInvariant)).ToArray();
+                if (entries.Select(e => e.Name).Distinct(StringComparer.Ordinal).Count() != entries.Length) throw new InvalidDataException("Duplicate help entries.");
+                texts.AddRange(entries.Select(e => new TextEntry(archive, e.Name, Tarc.Extract(nested, e))));
+            }
+            catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException or ArgumentException) { }
+        }
         return (texts, fonts, help.Status);
     }
 
@@ -279,6 +296,23 @@ public static class GameTexts
                 }));
         foreach (var group in changed.Where(c => c.Key.Contains(':')).GroupBy(c => c.Key[..c.Key.IndexOf(':')]))
         {
+            if (group.Key == EnglishItemHelp.ArchivePath)
+            {
+                var helpItems = group.Select(c => (Name: c.Key[(c.Key.IndexOf(':') + 1)..], c.Value)).ToList();
+                edits.Add((14, data =>
+                {
+                    var entries = Tarc.Parse(data);
+                    if (!entries.Any(e => e.Name == "sysfont.ar")) throw new EditException("The translated text container is unavailable.");
+                    var nested = Tarc.Extract(data, Entry(data, "helpmsg.ar"));
+                    foreach (var (name, bytes) in helpItems.OrderBy(t => t.Name, StringComparer.Ordinal))
+                    {
+                        if (!Tarc.Parse(nested).Any(e => e.Name == name)) throw new EditException($"The translated item help entry {name} is missing.");
+                        nested = ArchiveEditing.ReplaceOrRepack(nested, name, bytes);
+                    }
+                    return ArchiveEditing.ReplaceOrRepack(data, "helpmsg.ar", nested);
+                }));
+                continue;
+            }
             int top = archives.Find(group.Key);
             if (top < 0) throw new EditException($"This disc has no {group.Key}.");
             var items = group.Select(c => (Name: c.Key[(c.Key.IndexOf(':') + 1)..], c.Value)).ToList();

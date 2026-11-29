@@ -33,7 +33,7 @@ public partial class MainWindow
         }
         if(discTexts is not { } loaded || loaded.Texts.Count==0){TextGrid.ItemsSource=null;TextCount.Text="This disc's texts could not be read.";return;}
         int? selected=(TextGrid.SelectedItem as TextRow)?.Id;
-        textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),HelpEntryWords.IsItemHelp(t) ? HelpEntryWords.Status(t.Bytes) : Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
+        textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),HelpEntryWords.IsItemHelp(t) ? HelpEntryWords.Status(t.Bytes) : t.Archive.Path==EnglishItemHelp.ArchivePath ? Flat(session?.Text(i) ?? (EnglishItemHelp.TryDecode(t.Bytes,out var help) ? help : HelpEntryWords.Display(t.Bytes))) : Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
         string query=TextSearch.Text.Trim();
         string kind=TextKindBox.SelectedItem as string ?? "Every kind";
         var shown=textRows.Where(r=>(kind=="Every kind" || r.Kind==kind) && (query.Length==0 || r.Text.Contains(query,StringComparison.OrdinalIgnoreCase) || r.Name.Contains(query,StringComparison.OrdinalIgnoreCase))).ToList();
@@ -50,6 +50,26 @@ public partial class MainWindow
         var entry=loaded.Texts[row.Id];
         GameTextName.Text=row.Kind;
         AddPair(GameTextFields,"Entry",row.Name);
+        if (entry.Archive.Path==EnglishItemHelp.ArchivePath)
+        {
+            bool safe=EnglishItemHelp.TryDecode(entry.Bytes,out var originalHelp);
+            AddPair(GameTextFields,"On the disc",safe ? (originalHelp.Length==0 ? "Empty description" : originalHelp) : HelpEntryWords.Display(entry.Bytes));
+            if (!safe)
+            {
+                AddText(GameTextFields,"This description contains unverified characters or controls and is read-only.");
+                GameTextEditor.Visibility=ApplyGameTextButton.Visibility=RestoreGameTextButton.Visibility=Visibility.Collapsed;
+                GameTextNote.Text="Original encoded values are preserved."; return;
+            }
+            string currentHelp=session?.Text(row.Id)??originalHelp;
+            if(row.Edited) AddPair(GameTextFields,"In this project",currentHelp.Length==0 ? "Empty description" : currentHelp);
+            bool canHelp=session is not null;
+            GameTextEditor.AcceptsReturn=true;
+            GameTextEditor.Visibility=ApplyGameTextButton.Visibility=canHelp?Visibility.Visible:Visibility.Collapsed;
+            RestoreGameTextButton.Visibility=canHelp && row.Edited?Visibility.Visible:Visibility.Collapsed;
+            GameTextEditor.Text=currentHelp;
+            if(canHelp)GameTextChanged(this,null!);else GameTextNote.Text="Open or start a project to change this description.";
+            return;
+        }
         if (HelpEntryWords.IsItemHelp(entry))
         {
             AddPair(GameTextFields,"Status",HelpEntryWords.Status(entry.Bytes));
@@ -76,7 +96,14 @@ public partial class MainWindow
     }
     private void GameTextChanged(object sender,TextChangedEventArgs e)
     {
-        if(discTexts is not { } loaded || TextGrid.SelectedItem is not TextRow row || loaded.FontOf(loaded.Texts[row.Id]) is not { } font)return;
+        if(discTexts is not { } loaded || TextGrid.SelectedItem is not TextRow row)return;
+        if (loaded.Texts[row.Id].Archive.Path==EnglishItemHelp.ArchivePath)
+        {
+            try { _=EnglishItemHelp.Encode(GameTextEditor.Text); GameTextNote.Text="English item help. Empty text clears the description; rendering of newly written text awaits testing."; ApplyGameTextButton.IsEnabled=true; }
+            catch(EditException ex) { GameTextNote.Text=ex.Message; ApplyGameTextButton.IsEnabled=false; }
+            return;
+        }
+        if (loaded.FontOf(loaded.Texts[row.Id]) is not { } font)return;
         string text=GameTextEditor.Text;
         var missing=font.Missing(text);
         int originalLength=font.Decode(loaded.Texts[row.Id].Bytes).Length;
