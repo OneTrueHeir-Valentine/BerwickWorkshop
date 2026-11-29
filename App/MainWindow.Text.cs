@@ -82,7 +82,8 @@ public partial class MainWindow
         }
         string original=loaded.FontOf(entry)?.Decode(entry.Bytes)??"";
         AddPair(GameTextFields,"On the disc",original);
-        if (loaded.FontOf(entry) is not { } originalFont || !originalFont.CanEditLosslessly(entry.Bytes,entry.Archive.Codes))
+        if (loaded.FontOf(entry) is not { } originalFont || !originalFont.CanEditLosslessly(entry.Bytes,entry.Archive.Codes) ||
+            (session is not null && !originalFont.CanEditLosslessly(session.TextBytes(row.Id),entry.Archive.Codes)))
         {
             AddText(GameTextFields,"This text has characters or formatting that cannot yet be preserved safely.");
             GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;

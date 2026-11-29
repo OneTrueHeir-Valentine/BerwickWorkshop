@@ -773,7 +773,8 @@ public sealed class EditSession
             return Record([(Texts, id)], () => { if (edited.AsSpan().SequenceEqual(originalHelp)) texts.Remove(id); else texts[id] = edited; });
         }
         var font = FontOfText(id) ?? throw new EditException("This disc's texts could not be read.");
-        if (!font.CanEditLosslessly(OriginalTextBytes(id), TextList[id].Archive.Codes))
+        if (!font.CanEditLosslessly(OriginalTextBytes(id), TextList[id].Archive.Codes) ||
+            !font.CanEditLosslessly(TextBytes(id), TextList[id].Archive.Codes))
             throw new EditException("This text contains characters or formatting that cannot be preserved safely, so it is read-only.");
         if (text.Length == 0) throw new EditException("A text cannot be empty.");
         if (text.Length > GameTexts.MostCharacters) throw new EditException($"A text can have at most {GameTexts.MostCharacters} characters.");
