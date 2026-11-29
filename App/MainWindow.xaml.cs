@@ -2065,9 +2065,10 @@ public partial class MainWindow : Window
             card.Children.Add(new TextBlock {Text=$"{info.Kind} · {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=11,Margin=new Thickness(0,3,0,8)});
             card.Children.Add(new TextBlock {Text=info.Summary,TextWrapping=TextWrapping.Wrap,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4)});
             if(info.Details.Length>0) card.Children.Add(new TextBlock {Text=info.Details,TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,Margin=new Thickness(0,0,0,6)});
-            if (GameTexts.VerifiedSkillExplanation(group,primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } textKey)
+            if (GameTexts.VerifiedSkillExplanation(Array.IndexOf(CharacterDecoder.SkillBits,group),primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } textKey)
             {
-                var relatedText=new Button {Content="Related in-game description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8)};
+                bool observed=SkillTextCatalog.FromPersonalBit(Array.IndexOf(CharacterDecoder.SkillBits,group))?.EnglishRuntimeObserved==true;
+                var relatedText=new Button {Content="Related in-game description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip=observed?"Open the description seen in the game. Check your changes in the game.":"Open the description mapped from game data. Check the display in the game."};
                 relatedText.Click+=(_,_)=>ShowRelatedText(textKey);
                 card.Children.Add(relatedText);
             }

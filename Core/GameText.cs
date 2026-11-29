@@ -196,9 +196,9 @@ public sealed record TextEntry(TextArchive Archive, string Name, byte[] Bytes)
 public static class GameTexts
 {
     public static readonly TextArchive SystemArchive = new("sysfont.ar", true, false, false, "");
-    /// <summary>Skill-to-text relationships observed in the specified edition.</summary>
-    public static string? VerifiedSkillExplanation(string skill, bool english) =>
-        english && skill.Equals("Adept", StringComparison.Ordinal) ? "skill009_exp" : null;
+    /// <summary>Skill-list relationships established for the English edition; special cases remain separate.</summary>
+    public static string? VerifiedSkillExplanation(int personalBit, bool english) =>
+        english && SkillTextCatalog.FromPersonalBit(personalBit) is { SkillListStaticallyVerified: true } association ? association.ProjectKey : null;
     private static readonly HashSet<string> NotText = new(StringComparer.OrdinalIgnoreCase) { "font.ttx", "font0.ttx", "font1.ttx", "fontsize.dat", "fontinfo.dat", "sjistab.dat", "kerning.dat", "sjis.tbl" };
     public const int MostCharacters = 2000;
 

@@ -18,6 +18,7 @@ public partial class MainWindow
     private List<TextRow> textRows=[];
     private TextRecords? discTexts;
     private string? discTextsPath;
+    private bool showDescriptionReminders;
     private TextRecords? TextSource=>discTexts;
     private void ApplyTextList()
     {
@@ -63,6 +64,15 @@ public partial class MainWindow
         AddPair(GameTextFields,"Entry",row.Name);
         if (entry.Archive.Path==EnglishItemHelp.ArchivePath)
         {
+            if (session is not null && int.TryParse(entry.Name.AsSpan(4),out int itemId))
+            {
+                var option=new CheckBox {Content="Remind me to review descriptions when item properties change",IsChecked=showDescriptionReminders,Margin=new Thickness(0,4,0,4)};
+                var reminder=new TextBlock {Text="This item's properties changed. Check whether the description still says what you intend.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.DarkGoldenrod,Margin=new Thickness(0,2,0,6)};
+                void UpdateReminder() => reminder.Visibility=showDescriptionReminders && DescriptionConsistency.ItemPropertiesChanged(itemId,session.Changes)?Visibility.Visible:Visibility.Collapsed;
+                option.Checked+=(_,_)=>{showDescriptionReminders=true;UpdateReminder();};
+                option.Unchecked+=(_,_)=>{showDescriptionReminders=false;UpdateReminder();};
+                UpdateReminder();GameTextFields.Children.Add(option);GameTextFields.Children.Add(reminder);
+            }
             bool safe=EnglishItemHelp.TryDecode(entry.Bytes,out var originalHelp);
             AddPair(GameTextFields,"On the disc",safe ? (originalHelp.Length==0 ? "Empty description" : originalHelp) : HelpEntryWords.Display(entry.Bytes));
             if (!safe)
