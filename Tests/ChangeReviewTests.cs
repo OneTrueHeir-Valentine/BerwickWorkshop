@@ -5,6 +5,24 @@ internal static class ChangeReviewTests
 {
     public static void Run(Action<string, Action> test)
     {
+        test("Only observed gameplay with verified interpretation and bound writes is non-experimental", () =>
+        {
+            var evidence = new ChangeEvidence(EvidenceLevel.Verified, EvidenceBinding.Bound,
+                EvidenceAcceptance.BothObserved, "Test fixture");
+            foreach (var gameplay in Enum.GetValues<EvidenceAcceptance>())
+            {
+                bool observed = gameplay is EvidenceAcceptance.EnglishObserved
+                    or EvidenceAcceptance.JapaneseObserved or EvidenceAcceptance.BothObserved;
+                Check((evidence with { Gameplay = gameplay }).Experimental == !observed,
+                    $"Unexpected experimental classification for {gameplay}.");
+            }
+            Check((evidence with { Gameplay = (EvidenceAcceptance)999 }).Experimental,
+                "Unknown gameplay status must remain experimental.");
+            Check((evidence with { Binding = EvidenceBinding.ExperimentalBound }).Experimental,
+                "Gameplay observation cannot establish write safety.");
+            Check((evidence with { Interpretation = EvidenceLevel.Inferred }).Experimental,
+                "Gameplay observation cannot establish interpretation.");
+        });
         test("Manifest compares copied fields with the original disc, and includes project labels", () =>
         {
             var session = new EditSession(Fixture());

@@ -56,7 +56,7 @@ public static class Mechanics
             "The weapon level is the unit's level in the weapon's type, at most the class's limit; Reese's 78 hit with a Rapier is its 70 accuracy plus sword level 8. Against units with a matching Bane skill or Miracle, hit chances are reduced on a curve rather than by a flat amount. What hit adds can be changed on the Rules page.",
             MechanicStatus.Confirmed, "Program reading (hit 0x00179620, weapon level 0x0017AD70), checked in a running game", [new("Hit adds", Rules, 103)]),
         new("Hit and avoid", "Random rolls", "A random number from 0 to 99 compared against the rate",
-            "Every chance in the game (hit, shield block, critical and skills) is decided by the same random number routine, found at 0x0013A740 in the program.",
+            "Hit, shield block, critical and skill chance calculations use the random number routine at 0x0013A740.",
             MechanicStatus.Located, "Decrypted 2005 cheat codes and program reading", [],
             "Single random numbers are used, not the averaged rolls some other tactics games use."),
 
@@ -90,7 +90,7 @@ public static class Mechanics
         new("Critical hits and injuries", "Post-combat outcome threshold", "HP-loss calculation, branch deductions, conditional scaling, protection checks and 0–100 clamp",
             "These experimental controls modify identified numerical terms, not the branch conditions. The complete outcome and Luck interactions still need gameplay verification. This is separate from the initial injury roll.",
             MechanicStatus.Located, "Program reading (0x0022CCC0–0x0022D008)", [new("Special-state deduction", Rules, 269), new("Unhalved branch deduction", Rules, 270), new("Ordinary deduction A", Rules, 271), new("Ordinary deduction B", Rules, 272), new("Conditional scaling", Rules, 273)]),
-        new("Critical hits and injuries", "Equipment failure", "5% for each weapon rank above the unit's level (7 levels of slack with Advanced)",
+        new("Critical hits and injuries", "Equipment failure", "5% per rank above the unit's level (Expert reduces effective rank by 7, to a minimum of 1)",
             "Using a weapon above a unit's level risks it failing in use. This is a separate roll from Hit; the forecast does not include it.",
             MechanicStatus.Confirmed, "Program reading (0x0017C880); failure multiplier checked in game", [new("Weapon level requirement", Items), new("Character level", Characters), new("Failure chance per level", Rules, 231), new("Expert rank reduction", SkillsPage, 175)]),
 
@@ -143,8 +143,8 @@ public static class Mechanics
         new("Skills", "Command waits", "After use: Astra, Focus Chant and One-Two wait 6 turns, Silence 10, Triple-Shot and Evasion 4, Double-Shot, Imbue and Flourish 3",
             "The wait counts down once per turn of the unit; the command returns when it reaches zero.",
             MechanicStatus.Confirmed, "Program reading (0x001C34A0, countdown 0x001B6F10), checked in a running game", [new("Evasion wait", SkillsPage, 90)]),
-        new("Skills", "Maim", "(Weapon level + 10) ÷ 2; doubles cripple chance, up to 5 uses per map",
-            "The activation base, weapon proficiency contribution and use count have source-bound experimental controls. The cripple multiplier itself has no editable binding yet.", MechanicStatus.Located,
+        new("Skills", "Maim", "Activation: (weapon level + 10) ÷ 2; up to 5 activations per map",
+            "Activation base, weapon proficiency contribution and use limit can be edited experimentally. The resulting cripple calculation is not fully resolved or independently editable.", MechanicStatus.Located,
             "Program reading (0x00226194 and 0x001C3914); activation and uses require gameplay verification", [new("Maim uses", SkillsPage, 145), new("Maim base chance", SkillsPage, 146), new("Weapon proficiency contribution", SkillsPage, 264)]),
         new("Skills", "Mug and Mug+", "Unit level ÷ 10 + 3 + item steal bonuses",
             "The two skills have separate base chance settings. Mug+ shares a map steal counter with Steal and Robbery. The level contribution is experimentally editable. Distance and item eligibility are not yet editable.", MechanicStatus.Located,

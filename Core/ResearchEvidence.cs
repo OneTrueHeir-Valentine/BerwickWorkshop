@@ -33,7 +33,8 @@ public sealed record ChangeEvidence(
         && Interpretation != EvidenceLevel.Conflicting;
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Experimental => Interpretation != EvidenceLevel.Verified
-        || Binding != EvidenceBinding.Bound || Gameplay == EvidenceAcceptance.Untested;
+        || Binding != EvidenceBinding.Bound
+        || Gameplay is not (EvidenceAcceptance.EnglishObserved or EvidenceAcceptance.JapaneseObserved or EvidenceAcceptance.BothObserved);
 
     /// <summary>Default edit evidence: source-observed, not gameplay-verified.</summary>
     public static ChangeEvidence ForEdit(string table, string kind) =>

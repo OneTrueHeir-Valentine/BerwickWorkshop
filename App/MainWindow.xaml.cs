@@ -1791,7 +1791,7 @@ public partial class MainWindow : Window
         MechanicsList.Children.Clear();
         MechanicsList.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="The formulas below describe the original game, not a live calculation of the current project. How the game's systems work, as far as they are known. Each entry says how sure that knowledge is: published by players, found in the game program, or confirmed in a running game. Change it shows what you can edit today: a rule, or the item, character and class values the formula uses."}});
+                Text="These formulas describe the original game, not the current project. Each entry lists its evidence and links to the settings you can edit. Use the Formula calculator to compare supported calculations with your project settings."}});
         foreach(var section in Mechanics.All.GroupBy(m=>m.Section))
         {
             MechanicsList.Children.Add(new TextBlock {Text=section.Key,FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,8,0,10)});
@@ -1817,7 +1817,7 @@ public partial class MainWindow : Window
                 if(m.Changes.Count>0)
                 {
                     var links=new WrapPanel {Margin=new Thickness(0,10,0,0)};
-                    links.Children.Add(new TextBlock {Text="Change it:",FontSize=12,Foreground=(Brush)FindResource("Muted"),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,4)});
+                    links.Children.Add(new TextBlock {Text="Edit settings:",FontSize=12,Foreground=(Brush)FindResource("Muted"),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,4)});
                     foreach(var link in m.Changes)
                     {
                         var b=new Button {Content=link.Label,Style=(Style)FindResource("SmallButton"),Margin=new Thickness(0,0,6,4)};
@@ -1891,7 +1891,7 @@ public partial class MainWindow : Window
         if(primary is null || !primary.Supported)return;
         SkillsList.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Every skill in the game: what it does, how it works, and which starting characters and classes have it. Where the game's numbers can be changed, the card shows them with the game's value; chances and bonuses apply to every unit with the skill, enemies included, and After moving changes the command menu of your own units. Experimental settings are located in the game program but have not completed gameplay validation. The line under each name says how its explanation is known. Which characters and classes have a skill is set on the Characters and Classes pages."}});
+                Text="Skill descriptions explain the original game, not your edited settings. Each card lists available controls and skill holders. Chance and bonus changes apply to all eligible units, including enemies; After moving controls the player command menu. Experimental settings still need gameplay testing. Edit skill assignments on the Characters and Classes pages."}});
         var search=new TextBox {Padding=new Thickness(8,6,8,6),Text=skillSearch,ToolTip="Show only skills whose name or description contains this text"};
         System.Windows.Automation.AutomationProperties.SetName(search,"Search skills");
         var hint=new TextBlock {Text="Search by name or description",IsHitTestVisible=false,Foreground=new SolidColorBrush(Color.FromRgb(0x89,0x92,0x86)),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(11,0,0,0)};
@@ -1915,7 +1915,7 @@ public partial class MainWindow : Window
         search.TextChanged+=(_,_)=>FilterSkills();FilterSkills();
         var intro=new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Rules change how the game itself plays, not a single item or character. They apply to the whole game, enemies included, and are written into the game program when you export. Settings marked experimental are located in the game program but still need gameplay validation. Test them on a separate exported image."}};
+                Text="These settings change game-wide mechanics, including enemy behavior where applicable. They are written to the game executable on export. Experimental settings still need gameplay validation; use a separate exported image for testing."}};
         RulesList.Children.Add(intro);
         var formulas=new Button {Content="Formula calculator",HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(12,4,12,4),Margin=new Thickness(0,0,0,16),
             ToolTip="Compare original and project calculations. Editable terms are linked to their rule controls."};
@@ -1934,7 +1934,7 @@ public partial class MainWindow : Window
             card.Children.Add(new TextBlock {Text=rule.Description,TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
             if(session is null || !session.IsRuleAvailable(rule.Id))
             {
-                card.Children.Add(new TextBlock {Text="Not available for this disc: its game program has different code at this point, so the rule is left alone.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Brushes.DarkGoldenrod});
+                card.Children.Add(new TextBlock {Text="Unavailable for this disc: the executable does not match the expected instructions. No change will be made.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Brushes.DarkGoldenrod});
                 continue;
             }
             int current=session.Value(EditSession.Rules,rule.Id,rule.Key), original=session.OriginalValue(EditSession.Rules,rule.Id,rule.Key);

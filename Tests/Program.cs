@@ -228,6 +228,7 @@ Test("Every skill has an explanation in plain text",()=>{
         string text=s.Summary+s.Details+s.Source+s.Kind;
         Equal(false,text.Contains('—')||text.Contains('–'));
         Equal(true,s.Summary.Length>0 && s.Source.Length>0 && s.Kind.Length>0);
+        Equal(true,s.Kind is "Command" or "Always on" or "Chance" or "Status");
     }
     // Every skill with changeable numbers on the Skills page has an explanation too.
     Equal(true,GameRules.All.Where(r=>r.Section==GameRules.SkillsSection).Select(r=>r.Group).Distinct().All(g=>SkillCatalog.Find(g) is not null));
@@ -487,6 +488,32 @@ Test("Archive replacement preserves neighbors and rejects growth or ambiguous st
     Throws<EditException>(()=>ArchiveEditing.Replace(archive,"a.dat",Enumerable.Range(0,80).Select(i=>(byte)i).ToArray()));
     Put(28,68*2);Throws<EditException>(()=>ArchiveEditing.Replace(archive,"a.dat",[1]));Put(28,85*2);
     archive[46]=(byte)'a';Throws<EditException>(()=>ArchiveEditing.Replace(archive,"a.dat",[1]));
+});
+Test("Archive fallback repacks only when the replacement exceeds its recorded space",()=>{
+    var archive = new byte[60];
+    Encoding.ASCII.GetBytes("TARC").CopyTo(archive, 0);
+    void Put(int at, int value) => BinaryPrimitives.WriteInt32LittleEndian(archive.AsSpan(at), value);
+    Put(4, 2); Put(8, 48); Put(16, 40 * 2); Put(20, 3); Put(28, 44 * 2); Put(32, 3);
+    new byte[] { 1, 2, 3 }.CopyTo(archive, 40);
+    new byte[] { 4, 5, 6 }.CopyTo(archive, 44);
+    Encoding.ASCII.GetBytes("a.dat\0b.dat\0").CopyTo(archive, 48);
+    var original = archive.ToArray();
+    Equal(true, ArchiveEditing.ReplaceOrRepack(archive, "a.dat", [1, 2, 3]).SequenceEqual(archive));
+    Equal(true, ArchiveEditing.ReplaceOrRepack(archive, "a.dat", [7, 8])
+        .SequenceEqual(ArchiveEditing.Replace(archive, "a.dat", [7, 8])));
+    byte[] larger = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+    Throws<EditException>(() => ArchiveEditing.Replace(archive, "a.dat", larger));
+    var repacked = ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger);
+    var entries = Tarc.Parse(repacked);
+    Equal(true, Tarc.Extract(repacked, entries[0]).SequenceEqual(larger));
+    Equal(true, Tarc.Extract(repacked, entries[1]).SequenceEqual(new byte[] { 4, 5, 6 }));
+    Equal(true, archive.SequenceEqual(original));
+    Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "missing", larger));
+    Put(28, 41 * 2);
+    Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger));
+    Put(28, 44 * 2);
+    archive[54] = (byte)'a';
+    Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger));
 });
 Test("Item encoder rejects out of range values",()=>{
     Throws<EditException>(()=>ItemEncoder.Write(new byte[56],ItemEncoder.Field("might"),64));

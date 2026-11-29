@@ -10,7 +10,7 @@ public static class SkillCatalog
 
     public static IReadOnlyList<SkillInfo> All { get; } = Array.AsReadOnly(new SkillInfo[]
     {
-        new("Locktouch", "Commands", "Opens doors, gates and treasure chests without a key.",
+        new("Locktouch", "Command", "Opens doors, gates and treasure chests without a key.",
             "Next to a door or gate the unit can choose Open without carrying a key. A unit without the skill needs a Door Key, and opening uses it up. Some maps also have spots where only a unit with the skill gets an extra command.",
             "Opening a gate without a key: checked in a running game. Door Key use and the extra spots: read from the game program"),
         new("Canto", "Command", "Lets the unit move again after attacking.",
@@ -57,11 +57,11 @@ public static class SkillCatalog
         new("Commander", "Always on", "Steadies the aim of allies nearby.",
             "Each ally within 3 hexes gets 10 more hit for every unit with Commander in range, so two of them give 20. A unit's own Commander does not help itself. Later in the story Reese's range grows to 4 hexes.",
             "Hit bonus: checked in a running game. Range and stacking: read from the game program"),
-        new("Paragon", "Always on", "Earns more experience while the unit is young.",
+        new("Paragon", "Always on", "Earns extra experience through level 10.",
             "Adds 20% to the experience the unit earns, but only at level 10 or lower.", "Bonus: checked in a running game. Level limit: read from the game program"),
         new("Fortune", "Always on", "Enemies cannot land critical hits on the unit.",
             "Attacks against the unit cannot be critical hits: the game sets their critical chance to 0 for the fight, although the forecast still shows it. Items with the same effect work the same way. It does not work while the unit is asleep.", Game),
-        new("Obfuscate", "Always on", "Hides the unit's numbers from the other side.",
+        new("Obfuscate", "Always on", "Hides the unit's stats from enemies.",
             "The unit's stats are hidden from the other side until it is uncovered: by an enemy next to it, or an enemy with Watchful within 3 hexes.", Program),
         new("Steal", "Command", "Takes an item from an enemy.",
             "Chosen instead of moving. Takes an item the enemy is not using; rare and limited items cannot be stolen. Steal, Robbery and Mug+ share 3 steals per map (2 for a unit with Mug+).",
@@ -74,7 +74,7 @@ public static class SkillCatalog
             "Chosen instead of moving. Each use adds 10 hit and 3 attack for the next fight, and it can be used up to 6 times for a larger bonus.",
             "Only before moving, hit and attack per use and the limit of 6: checked in a running game"),
         new("Blessing", "Always on", "Heals allies nearby every turn.",
-            "At the start of each turn, each ally in range recovers a random 0 to 3 HP.",
+            "At the start of each turn, each eligible ally within 3 hexes recovers 0 to 3 HP at random.",
             "Healing amount: read from the game program. Range of 3 hexes: from the game's own description"),
         new("Sunder", "Command", "Attacks with a better chance of a critical hit.",
             "Chosen instead of moving. Adds 25 to the critical chance for that attack.", Game),
@@ -197,7 +197,7 @@ public static class SkillCatalog
         new("Windsweep", "Command", "Attacks without being countered.",
             "Chosen instead of moving. The enemy cannot counterattack, and skills that work on counterattacks do nothing, even if the attack misses. Canto can still be used afterwards.",
             "Only before moving: checked in a running game. The rest: from the game's own description"),
-        new("Desperation", "Command", "Attacks with everything at great risk.",
+        new("Desperation", "Command", "Trades defense for accuracy and continued counterattacks.",
             "Adds 22 to hit, but the unit's own defense becomes 0 (shields still count) and the enemy's hit becomes 100. Both sides counter even when damaged. Needs a physical weapon and an enemy that can counterattack.",
             "Hit bonus and when it can be chosen: checked in a running game. The rest: from the game's own description"),
         new("Flourish", "Command", "Trades power for a better chance to injure.",
@@ -213,12 +213,12 @@ public static class SkillCatalog
         new("Critical", "Always on", "Adds the unit's level to its critical chance.", "A level 22 unit gets 22 more critical.", Game),
         new("Protector", "Always on", "Raises the defense of allies nearby.",
             "Each ally within 3 hexes gets 5 more defense for every unit with Protector in range. A unit's own Protector does not help itself.", "Bonuses: checked in a running game. Range and stacking: read from the game program"),
-        new("Debility", "Status", "All of the unit's stats are halved.",
+        new("Debility", "Status", "Halves HP, Strength, Agility, Defense and Mind.",
             "Strength, agility, defense, mind and HP are each counted at half. Holy water cures it.",
             "Halved stats: read from the game program. Cure: from the game's own description"),
-        new("Maim", "Chance", "May double the chance to cripple.",
-            "Activates at a chance of half the weapon level plus 5 and doubles the chance that the hit cripples. A unit with Maim can use it 5 times per map.",
-            "Doubling and 5 uses per map: read from the game program. Activation chance: from the game's own description"),
+        new("Maim", "Chance", "May improve the chance to cripple.",
+            "Activation chance is half the weapon level plus 5%. Maim changes the crippling calculation and is limited to 5 activations per map. The exact outcome calculation is still under investigation.",
+            "Crippling modifier and 5-use limit: read from the game program. Activation chance: from the game's own description."),
     });
 
     public static SkillInfo? Find(string name) => All.FirstOrDefault(s => s.Name == name);

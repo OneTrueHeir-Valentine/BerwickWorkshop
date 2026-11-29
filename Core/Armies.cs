@@ -52,10 +52,10 @@ public static class ArmyData
         return record;
     }
 
-    /// <summary>Unit blocks in a team file, or nothing when the file does not have the expected layout.</summary>
-    /// <summary>The number events use to pick a unit (AppearUnit and unit commands): often its name number, but reinforcements and many story enemies have their own.</summary>
+    /// <summary>The number used by event commands to identify a unit. Often the name ID; reinforcements and story enemies can use separate IDs.</summary>
     public static int ScriptNumber(ReadOnlySpan<byte> record) => BinaryPrimitives.ReadUInt16LittleEndian(record[12..]);
 
+    /// <summary>Unit blocks in a team file. Returns an empty list if the layout is not recognized.</summary>
     public static IReadOnlyList<(int Record, int Items, int NameId)> Units(ReadOnlySpan<byte> team)
     {
         var units = new List<(int, int, int)>();

@@ -140,7 +140,8 @@ public static class BulkEdit
     {
         EditSession.Growths => "%",
         EditSession.Characters when field.Group == "Weapon levels" => "weapon level",
-        EditSession.Characters when field.Key.EndsWith("Bonus") || field.Key == "luck" => "points above the class base",
+        EditSession.Characters or EditSession.ArmyUnits when field.Key == "luck" => "Luck points",
+        EditSession.Characters when field.Key.EndsWith("Bonus") => "points above the class base",
         EditSession.ArmyUnits when field.Key.EndsWith("Bonus") => "points above the class base",
         EditSession.Items when field.Key == "price" => "gold",
         EditSession.Items when field.Key is "minRange" or "maxRange" => "hexes",

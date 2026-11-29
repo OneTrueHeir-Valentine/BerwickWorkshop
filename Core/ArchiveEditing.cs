@@ -77,10 +77,7 @@ public static class ArchiveEditing
 
     /// <summary>Replace one child in place when it fits its space, otherwise move the files after it (see <see cref="Repack"/>).</summary>
     public static byte[] ReplaceOrRepack(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> decoded)
-    {
-        try { return Replace(archive, name, decoded); }
-        catch (EditException e) when (e.Message.Contains("does not fit")) { return Repack(archive, name, decoded); }
-    }
+        => TryReplace(archive, name, decoded) ?? Repack(archive, name, decoded);
 
     /// <summary>
     /// Disc patches for edited top-level archives. An archive that keeps its length is patched where it changed. A longer one
@@ -142,6 +139,11 @@ public static class ArchiveEditing
     }
     /// <summary>Replace one child without moving any file or increasing its recorded storage.</summary>
     public static byte[] Replace(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> decoded)
+        => TryReplace(archive, name, decoded)
+            ?? throw new EditException("The edited script does not fit its existing archive space. No files were changed.");
+
+    // A null result means insufficient space. Invalid archives and failed verification still throw.
+    private static byte[]? TryReplace(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> decoded)
     {
         var entries = Tarc.Parse(archive);
         if (entries.Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Count)
@@ -166,8 +168,7 @@ public static class ArchiveEditing
         var original = Tarc.Extract(archive, entry);
         if (decoded.SequenceEqual(original)) return archive.ToArray();
         var stored = entry.Compressed ? BerwickLz.Compress(decoded) : decoded.ToArray();
-        if (stored.Length > entry.Size)
-            throw new EditException("The edited script does not fit its existing archive space. No files were changed.");
+        if (stored.Length > entry.Size) return null;
         var result = archive.ToArray();
         stored.CopyTo(result.AsSpan(entry.Offset));
         BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(20 + index * 12), stored.Length);
