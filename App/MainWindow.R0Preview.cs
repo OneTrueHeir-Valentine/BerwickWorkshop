@@ -166,7 +166,7 @@ public partial class MainWindow
         };
         DockPanel.SetDock(headline, Dock.Top); root.Children.Add(headline);
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
-            Foreground = Brushes.DarkOrange, Text =
+            Foreground = ThemePalette.Brush("WarningInk"), Text =
                 "Nothing has been changed yet. Apply adds these changes to the project; it does not write to the original disc. Gameplay compatibility still needs checking." };
         DockPanel.SetDock(warn, Dock.Top); root.Children.Add(warn);
         root.Children.Add(RandomizerReviewGrid(preview.Replacements.Select(c => new RandomizerReviewRow(
@@ -183,7 +183,7 @@ public partial class MainWindow
             footer.Children.Add(new TextBlock { Text = auditError is not null
                     ? "Script audit unavailable; this preview may be saved but cannot be applied: " + auditError
                     : $"{preview.UnreadableEvents.Count} event scripts were unreadable; some references may be missing.",
-                Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap,
+                Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 7, 0, 0) });
             footer.Children.Add(ackIncomplete);
         }
@@ -195,7 +195,7 @@ public partial class MainWindow
                 + (preview.ScriptReferences.Count > 12 ? "; ..." : ""),
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 7, 0, 0) });
         }
-        var error = new TextBlock { Foreground = Brushes.DarkRed, Margin = new Thickness(0, 6, 0, 6),
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), Margin = new Thickness(0, 6, 0, 6),
             TextWrapping = TextWrapping.Wrap };
         footer.Children.Add(error);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };

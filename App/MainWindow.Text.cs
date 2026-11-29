@@ -67,7 +67,7 @@ public partial class MainWindow
             if (session is not null && int.TryParse(entry.Name.AsSpan(4),out int itemId))
             {
                 var option=new CheckBox {Content="Remind me to review descriptions when item properties change",IsChecked=showDescriptionReminders,Margin=new Thickness(0,4,0,4)};
-                var reminder=new TextBlock {Text="This item's properties changed. Check whether the description still says what you intend.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.DarkGoldenrod,Margin=new Thickness(0,2,0,6)};
+                var reminder=new TextBlock {Text="This item's properties changed. Check whether the description still says what you intend.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),Margin=new Thickness(0,2,0,6)};
                 void UpdateReminder() => reminder.Visibility=showDescriptionReminders && DescriptionConsistency.ItemPropertiesChanged(itemId,session.Changes)?Visibility.Visible:Visibility.Collapsed;
                 option.Checked+=(_,_)=>{showDescriptionReminders=true;UpdateReminder();};
                 option.Unchecked+=(_,_)=>{showDescriptionReminders=false;UpdateReminder();};
@@ -139,7 +139,7 @@ public partial class MainWindow
         int originalLength=font.Decode(loaded.Texts[row.Id].Bytes).Length;
         GameTextNote.Text=missing.Count>0?$"The game's font has no {string.Join(" ",missing)}. Use other characters."
             :$"{text.Length} characters (the disc's text has {originalLength}). Longer names may not fit the space the game draws them in.";
-        GameTextNote.Foreground=missing.Count>0?new SolidColorBrush(Color.FromRgb(154,59,46)):(Brush)FindResource("Muted");
+        GameTextNote.Foreground=missing.Count>0?ThemePalette.Brush("ErrorInk"):(Brush)FindResource("Muted");
         ApplyGameTextButton.IsEnabled=missing.Count==0 && text.Length>0;
     }
     private void ApplyGameText(object sender,RoutedEventArgs e)
@@ -402,15 +402,15 @@ public partial class MainWindow
                 Cell(r+1,i+1,((int)Math.Round(expected,MidpointRounding.AwayFromZero)).ToString(),false);
             }
         }
-        CharacterFields.Children.Add(table);
+        (characterDetailPanel??CharacterFields).Children.Add(table);
     }
-    private void Section(string title)=>CharacterFields.Children.Add(new TextBlock {Text=title,Style=(Style)FindResource("Caption"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,14,0,8)});
-    private void Text(string text)=>CharacterFields.Children.Add(new TextBlock {Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
+    private void Section(string title)=> (characterDetailPanel??CharacterFields).Children.Add(new TextBlock {Text=title,Style=(Style)FindResource("Caption"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,14,0,8)});
+    private void Text(string text)=> (characterDetailPanel??CharacterFields).Children.Add(new TextBlock {Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
     private void Pair(string label,string value)
     {
         var grid=new Grid {Margin=new Thickness(0,0,0,7)};grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
         grid.Children.Add(new TextBlock {Text=label,Foreground=(Brush)FindResource("Muted"),FontSize=13,TextWrapping=TextWrapping.Wrap});
-        var v=new TextBlock {Text=value,FontWeight=FontWeights.SemiBold,Margin=new Thickness(12,0,0,0)};Grid.SetColumn(v,1);grid.Children.Add(v);CharacterFields.Children.Add(grid);
+        var v=new TextBlock {Text=value,FontWeight=FontWeights.SemiBold,Margin=new Thickness(12,0,0,0)};Grid.SetColumn(v,1);grid.Children.Add(v);(characterDetailPanel??CharacterFields).Children.Add(grid);
     }
     private void RemoveComparison(object sender,RoutedEventArgs e)
     {

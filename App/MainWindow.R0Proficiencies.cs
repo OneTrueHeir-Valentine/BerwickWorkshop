@@ -28,7 +28,7 @@ public partial class MainWindow
         }
         TextBlock Header(string s) => lastHeading = new TextBlock { Text = s, FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 9, 0, 4) };
-        TextBlock Note(string s) => new() { Text = s, Foreground = Brushes.DimGray,
+        TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"),
             FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Field(string s) => Labeled(new TextBox { Text = s, Margin = new Thickness(0, 0, 0, 6) });
         panel.Children.Add(Note("Change characters' starting weapon proficiency or proficiency growth rates. A preview does not change the project. Class limits apply, but they do not necessarily mean a character can equip that weapon."));
@@ -114,7 +114,7 @@ public partial class MainWindow
         algorithm.SelectionChanged += (_, _) => ExplainSettings();
         target.SelectionChanged += (_, _) => ExplainSettings();
         ExplainSettings();
-        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap,
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 5, 0, 7) };
 
         R0ProficiencyProfile Current()
@@ -200,7 +200,7 @@ public partial class MainWindow
                 if (zeroed.Count > 0)
                 {
                     var notice = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-                    notice.Children.Add(new TextBlock { Foreground = Brushes.DarkGoldenrod, TextWrapping = TextWrapping.Wrap,
+                    notice.Children.Add(new TextBlock { Foreground = ThemePalette.Brush("WarningInk"), TextWrapping = TextWrapping.Wrap,
                         Text = $"This older profile lowers {zeroed.Count} trained {(zeroed.Count == 1 ? "level" : "levels")} to zero (" +
                             string.Join(", ", zeroed.Take(6).Select(z => $"{z.UnitName} {RandomizerFieldName(z.Field)}")) + (zeroed.Count > 6 ? ", ..." : "") +
                             "). Those characters can still attack, with very low accuracy. To avoid it, close this review, tick “Never lower a level the character already has to zero” and preview again." });

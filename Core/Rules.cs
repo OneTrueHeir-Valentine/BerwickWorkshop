@@ -125,8 +125,9 @@ public sealed class GameRule(int id, string key, string name, string description
 
     public string DescribeComparison(int source, int current)
     {
-        string text = $"Vanilla: {Describe(Default)}\nProject: {Describe(current)}";
-        if (source != Default) text += $"\nSource disc: {Describe(source)}";
+        string Display(int value) => Kind == RuleKind.Limit && Choices is null ? value.ToString() : Describe(value);
+        string text = $"Vanilla: {Display(Default)}\nProject: {Display(current)}";
+        if (source != Default) text += $"\nSource disc: {Display(source)}";
         return text;
     }
 
@@ -267,8 +268,8 @@ public static partial class GameRules
         ["Parry"] = "A unit with the Parry skill parries at a chance of the unit's weapon level plus this bonus, halved: (weapon level + bonus) ÷ 2. The game's bonus is 10. Whether parrying happens at all is set by the Parry rule on the Rules page.",
         ["Sunder"] = "When the unit attacks using Sunder, its critical chance rises by this bonus for that attack. The game's bonus is 25. " + "In the game, Sunder can only be chosen before the unit moves. Allowed also offers it after a move.",
         ["Desperation"] = "When the unit attacks using Desperation, its hit chance rises by this bonus for that attack, and its own defenses drop to 0. The game's bonus is 22. " + "In the game, Desperation can be chosen after a move unless the unit's weapon rules it out. Allowed offers it after any move; Not allowed offers it only before a move. In the game the enemy always hits a unit using Desperation. Own defense set to Kept leaves the unit its defenses. The weapon it needs is set on the Flourish card. Lance attacks cannot be countered, so Desperation is never offered with a lance.",
-        ["Aim"] = "When the unit attacks using Aim, its hit chance rises by this bonus for that attack. The game's bonus is 33. In the game, Aim can only be chosen before the unit moves. Allowed also offers it after a move. Weapon chooses which weapons it can attack with: the game's own choice, one weapon type, or any weapon. The unit must still be able to use the weapon, and a class with no artwork for that weapon type shows an empty hand in the attack animation.",
-        ["Deadeye"] = "When the unit attacks using Deadeye, its hit chance changes by this amount for that attack. The game's amount is -15. In the game, Deadeye can only be chosen before the unit moves. Allowed also offers it after a move. Weapon chooses which weapons it can attack with: the game's own choice, one weapon type, or any weapon. The unit must still be able to use the weapon, and a class with no artwork for that weapon type shows an empty hand in the attack animation. The same weapon setting covers Double-Shot and Triple-Shot.",
+        ["Aim"] = "Hit bonus applies to one attack. After moving enables the command after movement. Weapon sets which weapons can use Aim. The unit still needs weapon access; unsupported animations may show an empty hand.",
+        ["Deadeye"] = "Hit change applies to one attack. After moving enables the command after movement. The weapon setting also applies to Double-Shot and Triple-Shot. The unit still needs weapon access; unsupported animations may show an empty hand.",
         ["Steal"] = "In the game, Steal, Robbery and Mug+ share one count per map: 3 steals, or 2 for a unit with Mug+, and each steal uses one. No limit keeps the count from going down. In the game, Steal can only be chosen before the unit moves. Allowed also offers it after a move.",
         ["Swimmer"] = "With Swimmer, water costs the unit the same movement as plain ground. In the game this works mounted or on foot. On foot only gives a mounted unit no help from Swimmer until it dismounts.",
         ["Pulverize"] = "In the game, Pulverize can only be chosen before the unit moves. Allowed also offers it after a move. The first hit has double attack and the unit's own defenses drop to 0. Attack set to Not doubled keeps the normal attack; Own defense set to Kept leaves the unit its defenses. Weapon chooses which weapons it can attack with: the game's own choice, one weapon type, or any weapon. The unit must still be able to use the weapon, and a class with no artwork for that weapon type shows an empty hand in the attack animation.",
@@ -277,7 +278,7 @@ public static partial class GameRules
         ["Axe Guard"] = "In the game, Axe Guard can only be chosen before the unit moves. Allowed also offers it after a move. Until its next turn, attacks on the unit can be blocked: the chance is the axe level plus the block bonus, and a block takes the axe's Might off the hit. The game's block bonus is 25. Weapon chooses which weapons it works with: the game's own choice, one weapon type, or any weapon. The unit must still be able to use the weapon, and a class with no artwork for that weapon type shows an empty hand in the attack animation. With another weapon the block takes that weapon's Might off the hit.",
         ["Windsweep"] = "Vanilla: available only before moving. Allow after moving to offer the command after movement as well.",
         ["Battle Cry"] = "Each use adds hit and attack to the next fight, up to the configured use limit. Vanilla: +10 hit and +3 attack per use, maximum 6 uses, before movement only.",
-        ["Blessing"] = "Healing ranges from 0 HP to the selected maximum. Fixed healing and the minimum amount are not editable yet.",
+        ["Blessing"] = "Healing is random, from 0 HP to the maximum below. Minimum healing is not editable yet.",
         ["Horse-Lover"] = "Restores the unit’s horse HP after each chapter, capped at maximum HP. Vanilla: 20 HP.",
         ["Scotopic"] = "Increases vision range on fog maps. Vanilla: +1 hex.",
         ["Our Bond"] = "The game raises Reese's critical chance to this value while Lynette stands next to him; it checks Lynette herself, not the skill. The game's value is 100.",
@@ -329,7 +330,7 @@ public static partial class GameRules
         ["Mug"] = "From an adjacent hex, a hit can take an item the enemy is not using. The chance is the unit's level divided by 10 plus this base, plus any steal bonus on the unit's items, in percent. The game's base is 3. The level contribution can also be changed independently.",
         ["Mug+"] = "Like Mug, but it can also take equipped items while the unit has steals left. The chance is the unit's level divided by 10 plus this base, plus item bonuses; the game's base is 3. A unit with Mug+ starts each map with 2 steals in the game, shared with Steal and Robbery.",
         ["Robbery"] = "On defeating an enemy at close range, the unit may take its items. In the game the chance is 25% and the enemy must be at range 0 or 1; both can be changed. A unit with Robbery starts each map with 3 steals in the game, shared with Steal and Mug+.",
-        ["Maim"] = "Base chance and proficiency contribution determine activation. Activation does not guarantee crippling.",
+        ["Maim"] = "A successful Maim roll changes the cripple chance, but does not guarantee a cripple.",
         ["Celerity"] ="A unit with Celerity adds this many hexes to its move while on foot; mounted units, wyvern riders included, do not get it. The game adds 1. Mounted units set to Bonus too gives it to mounted units as well.",
         ["Slow Start"] = "A unit with Slow Start takes this many hexes off its move, mounted or on foot. The game takes 1.",
         ["Critical"] = "A unit with the Critical skill adds its level to its critical chance. The bonus can be changed to twice or four times the level, half of it, or nothing.",

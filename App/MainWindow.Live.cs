@@ -154,9 +154,9 @@ public partial class MainWindow
             var line=new DockPanel {Margin=new Thickness(0,0,0,6)};DockPanel.SetDock(uses,Dock.Right);line.Children.Add(uses);line.Children.Add(pick);
             panel.Children.Add(line);itemInputs.Add((item.Slot,pick,uses,item));
         }
-        var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,4,0,4)};
+        var error=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,4,0,4)};
         panel.Children.Add(error);
-        var apply=new Button {Content="Apply to the game",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Background=(Brush)FindResource("Accent"),Foreground=Brushes.White,BorderBrush=(Brush)FindResource("Accent")};
+        var apply=new Button {Content="Apply to the game",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Background=ThemePalette.Brush("ActionFill"),Foreground=ThemePalette.Brush("ActionInk"),BorderBrush=ThemePalette.Brush("ActionFill")};
         apply.Click+=(_,_)=>
         {
             error.Text="";

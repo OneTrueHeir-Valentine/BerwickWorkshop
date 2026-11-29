@@ -98,7 +98,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 {
                     double size = Math.Max(13,marker*0.72); var first = arriving[0];
                     var tag = new Border { Width = size, Height = size, CornerRadius = new(3), Background = Brushes.White, BorderBrush = new SolidColorBrush(TeamColor(first.Place.Team)), BorderThickness = new(2), ToolTip = tip,
-                        Child = new TextBlock { Text = TurnLabel(first.Place), FontSize = size > 16 ? 10 : 8, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                        Child = new TextBlock { Text = TurnLabel(first.Place), Foreground = Brushes.Black, FontSize = size > 16 ? 10 : 8, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
                     bool crowded = standing is not null || here is not null;
                     Canvas.SetLeft(tag,cx-size/2+(crowded?w*0.3:0)); Canvas.SetTop(tag,cy-size/2-(crowded?h*0.28:0)); Panel.SetZIndex(tag,3); canvas.Children.Add(tag);
                 }
@@ -172,8 +172,8 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 bool selected = selection.IsSelected(unit);
                 var pick = new Button { Content = new TextBlock { Text = $"{unit.Name}{(unit.Arrival is not null ? " (arrives)" : "")}, {unit.X}, {unit.Y}", TextWrapping = TextWrapping.Wrap },
                     HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Background = selected ? new SolidColorBrush(Color.FromRgb(220, 242, 245)) : Brushes.Transparent,
-                    BorderBrush = selected ? Brushes.DarkSlateGray : Brushes.Transparent,
+                    Background = selected ? ThemePalette.Brush("SelectedSurface") : Brushes.Transparent,
+                    BorderBrush = selected ? ThemePalette.Brush("ControlLine") : Brushes.Transparent,
                     BorderThickness = selected ? new Thickness(1) : new Thickness(0),
                     Padding = new(2,1,2,1), Cursor = Cursors.Hand, FontSize = 12 };
                 pick.Click += (_,_) => actions.SelectUnit(unit); list.Children.Add(pick);

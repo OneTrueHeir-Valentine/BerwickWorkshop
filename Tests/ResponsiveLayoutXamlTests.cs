@@ -11,11 +11,29 @@ internal static class ResponsiveLayoutXamlTests
     private static readonly string[] Pages =
     [
         "ItemPage", "ArmyPage", "CharacterPage", "ClassPage", "MovementPage", "TerrainPage",
-        "ShopsPage", "FurniturePage", "TextsPage", "DishesPage", "LivePage"
+        "ShopsPage", "FurniturePage", "TextsPage", "DishesPage", "LivePage", "SkillsPage"
     ];
 
     public static void Run(Action<string, Action> test)
     {
+        test("Appearance palettes preserve contrast and match the light XAML defaults", () =>
+        {
+            var app = XDocument.Load(AccessKeyTests.SourceFile("App", "App.xaml"));
+            var source = File.ReadAllText(AccessKeyTests.SourceFile("App", "ThemePalette.cs"));
+            var colors = System.Text.RegularExpressions.Regex.Matches(source, """\["(?<key>[^"]+)"\] = \("(?<light>#[0-9A-F]{6})", "(?<dark>#[0-9A-F]{6})", "(?<warm>#[0-9A-F]{6})"\)""")
+                .ToDictionary(m => m.Groups["key"].Value, m => new[] { m.Groups["light"].Value, m.Groups["dark"].Value, m.Groups["warm"].Value });
+            foreach (var (key, values) in colors)
+            {
+                var brush = app.Descendants(Wpf + "SolidColorBrush").Single(b => (string?)b.Attribute(Xaml + "Key") == key);
+                Check((string?)brush.Attribute("Color") == values[0], $"Light theme differs for {key}");
+            }
+            foreach (var (fg, bg, minimum) in new[] { ("Ink", "Surface", 4.5), ("Muted", "Surface", 4.5), ("Muted", "HelpSurface", 4.5), ("Accent", "Surface", 4.5), ("ActionInk", "ActionFill", 4.5), ("SelectedInk", "SelectedSurface", 4.5), ("WarningInk", "WarningSurface", 4.5), ("ErrorInk", "Surface", 4.5), ("HeaderInk", "HeaderSurface", 4.5), ("NavInk", "NavActive", 4.5), ("ControlLine", "Surface", 3.0), ("FocusLine", "Surface", 3.0) })
+                for (int i = 0; i < 3; i++)
+                {
+                    double a = Luminance(colors[fg][i]), b = Luminance(colors[bg][i]);
+                    Check((Math.Max(a,b) + .05) / (Math.Min(a,b) + .05) >= minimum, $"Theme {i}: {fg} on {bg}");
+                }
+        });
         test("Skills and rules keep search outside the scrolling cards", () =>
         {
             var root = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
@@ -24,12 +42,12 @@ internal static class ResponsiveLayoutXamlTests
                 var page = root.Descendants(Wpf + "DockPanel").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "Page");
                 var toolbar = page.Elements(Wpf + "StackPanel").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "SearchBar");
                 Check((string?)toolbar.Attribute("DockPanel.Dock") == "Top", name + " search must remain above the cards.");
-                var scroll = page.Elements(Wpf + "ScrollViewer").Single();
+                var scroll = page.Descendants(Wpf + "ScrollViewer").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "Scroll");
                 var cards = scroll.Elements(Wpf + "StackPanel").Single(e => (string?)e.Attribute(Xaml + "Name") == name + "List");
                 Check(cards.Attribute("MaxWidth") is null && (string?)cards.Attribute("HorizontalAlignment") != "Left", name + " cards must use the available width.");
             }
         });
-        test("Responsive layout is enabled on exactly the eleven list and details pages", () =>
+        test("Responsive layout is enabled on the list and details pages", () =>
         {
             var root = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
             var grids = root.Descendants(Wpf + "Grid")
@@ -52,6 +70,16 @@ internal static class ResponsiveLayoutXamlTests
                 Check(children.Count(c => c.Name != Wpf + "GridSplitter" && Column(c) == 2) == 1, $"{page} needs its details in column 2.");
             }
         });
+    }
+
+    private static double Luminance(string hex)
+    {
+        double Channel(int start)
+        {
+            double value = Convert.ToInt32(hex.Substring(start, 2), 16) / 255.0;
+            return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4);
+        }
+        return .2126 * Channel(1) + .7152 * Channel(3) + .0722 * Channel(5);
     }
 
     private static int Column(XElement element) => int.Parse(element.Attribute("Grid.Column")?.Value ?? "0");

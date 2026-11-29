@@ -6,8 +6,8 @@ internal static class RuleAndFieldTests
     {
         Test("Rule comparisons distinguish vanilla, project and source disc values",()=>{
             var chance=GameRules.ById(146);
-            Equal("Vanilla: Normal (5)\nProject: 30",chance.DescribeComparison(5,30));
-            Equal("Vanilla: Normal (5)\nProject: 30\nSource disc: 20",chance.DescribeComparison(20,30));
+            Equal("Vanilla: 5\nProject: 30",chance.DescribeComparison(5,30));
+            Equal("Vanilla: 5\nProject: 30\nSource disc: 20",chance.DescribeComparison(20,30));
             var term=GameRules.ById(264);
             Equal("Vanilla: Half (normal)\nProject: Ignore",term.DescribeComparison(0,5));
             var crit=GameRules.ById(13);

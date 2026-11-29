@@ -22,7 +22,7 @@ public partial class MainWindow
         var scroll = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var settingsLayout = new DockPanel(); window.Content = settingsLayout;
         TextBlock Explanation(string message) => new() { Text = message, TextWrapping = TextWrapping.Wrap,
-            FontSize = 12, Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 9) };
+            FontSize = 12, Foreground = ThemePalette.Brush("Muted"), Margin = new Thickness(0, 0, 0, 9) };
         // Use the column heading as the accessible field name.
         TextBlock? lastHeading = null;
         T Labeled<T>(T control) where T : FrameworkElement
@@ -97,7 +97,7 @@ public partial class MainWindow
         storedPoints.Checked += (_, _) => ExplainSettings();
         storedPoints.Unchecked += (_, _) => ExplainSettings();
         ExplainSettings();
-        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap,
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 6, 0, 8) };
 
         R0StatProfile CurrentProfile()

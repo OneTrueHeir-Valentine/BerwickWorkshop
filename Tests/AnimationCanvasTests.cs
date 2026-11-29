@@ -48,6 +48,21 @@ internal static class AnimationCanvasTests
                 }
             }
         });
+        test("Preview bounds retain rendered pixels for each selected palette", () =>
+        {
+            var set = new AnimationFixture().Set();
+            foreach (int palette in new[] { 0, 5, 6 })
+            {
+                var bounds = set.Bounds("m0_0", palette);
+                foreach (var frame in set.Frames("m0_0"))
+                {
+                    var image = set.Draw("m0_0", frame.Picture, palette);
+                    var crop = AnimationExport.Crop(image, new(bounds.X, bounds.Y, bounds.Width, bounds.Height));
+                    int Visible(AnimationImage img) => img.Pixels.Where((_, i) => i % 4 == 3).Count(alpha => alpha != 0);
+                    Check(Visible(image) == Visible(crop), "Preview crop lost rendered pixels");
+                }
+            }
+        });
         test("Concurrent canvas lookups keep the same bounds", () =>
         {
             var set = new AnimationFixture().Set();

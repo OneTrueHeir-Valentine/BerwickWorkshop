@@ -31,7 +31,7 @@ public partial class MainWindow
         }
         TextBlock Header(string s, double size = 14) => lastHeading = new TextBlock { Text = s, FontWeight = FontWeights.SemiBold, FontSize = size,
             Margin = new Thickness(0, 9, 0, 4), TextWrapping = TextWrapping.Wrap };
-        TextBlock Note(string s) => new() { Text = s, Foreground = Brushes.DimGray, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Box(string s, double width = 140) => Labeled(new TextBox { Text = s, Width = width, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) });
         ComboBox Method() => Labeled(new ComboBox { ItemsSource = new[] { "Change each value on its own", "Move points between values (keep the total)" },
             SelectedIndex = 0, Width = 340, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) });
@@ -60,7 +60,7 @@ public partial class MainWindow
         var rosters = new List<(string Part, RandomizerCharacterSelection Roster)>();
         (CheckBox Include, StackPanel Body, RandomizerCharacterSelection Roster) Part(string title, string help)
         {
-            var border = new Border { BorderBrush = Brushes.Gainsboro, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5),
+            var border = new Border { BorderBrush = ThemePalette.Brush("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 0, 10) };
             var stack = new StackPanel(); border.Child = stack;
             var include = new CheckBox { Content = title, FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 4, 0, 4) };
@@ -238,7 +238,7 @@ public partial class MainWindow
             return plan;
         }
 
-        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 7) };
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 7) };
         usePreset.Click += (_, _) =>
         {
             try { Show(RandomizerPlans.Preset((string)preset.SelectedItem, Number(presetSeed, "The preset seed"))); error.Text = ""; }
@@ -334,27 +334,27 @@ public partial class MainWindow
         var layout = new DockPanel { Margin = new Thickness(14) };
         var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); layout.Children.Add(top);
         TextBlock Line(string text, Brush? colour = null) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6),
-            Foreground = colour ?? Brushes.Black };
+            Foreground = colour ?? ThemePalette.Brush("Ink") };
         int characters = preview.Rows.Select(r => r.CharacterId).Distinct().Count();
         top.Children.Add(Line($"“{preview.Plan.Name}”: {preview.Rows.Count} values for {characters} {(characters == 1 ? "character" : "characters")}. Nothing has been applied."));
         top.Children.Add(Line("Characters each part may change: " + string.Join("; ", RandomizerPlans.Scopes(session!, preview.Plan)
-            .Select(s => $"{s.Part} {s.Count} of {s.Total}{(s.Locked > 0 ? $" ({s.Locked} locked)" : "")}")) + ".", Brushes.DimGray));
+            .Select(s => $"{s.Part} {s.Count} of {s.Total}{(s.Locked > 0 ? $" ({s.Locked} locked)" : "")}")) + ".", ThemePalette.Brush("Muted")));
         if (preview.Plan.StartingItems is { } itemOptions)
-            top.Children.Add(Line(itemOptions.ExtendedInventory ? "Starting inventory: slots 1 to 8" : "Starting inventory: slots 1 to 5", Brushes.DimGray));
+            top.Children.Add(Line(itemOptions.ExtendedInventory ? "Starting inventory: slots 1 to 8" : "Starting inventory: slots 1 to 5", ThemePalette.Brush("Muted")));
         foreach (var p in preview.Problems)
-            top.Children.Add(Line($"Blocked: {p.Character}. {p.Reason}", Brushes.Firebrick));
+            top.Children.Add(Line($"Blocked: {p.Character}. {p.Reason}", ThemePalette.Brush("ErrorInk")));
         CheckBox? allowZero = null;
         if (zeroed.Count > 0)
         {
             top.Children.Add(Line("An older weapon level part lowers trained levels to zero (" + string.Join(", ", zeroed.Take(8)) + (zeroed.Count > 8 ? ", ..." : "") +
-                "). Those characters can still attack, with very low accuracy. To avoid it, set the part's “Keep trained levels at least” to 1 or more and preview again.", Brushes.DarkGoldenrod));
+                "). Those characters can still attack, with very low accuracy. To avoid it, set the part's “Keep trained levels at least” to 1 or more and preview again.", ThemePalette.Brush("WarningInk")));
             allowZero = new CheckBox { Content = "Let these trained levels become zero", Margin = new Thickness(0, 0, 0, 6) };
             top.Children.Add(allowZero);
         }
         CheckBox? acknowledge = null;
         if (preview.ScriptReferences.Count > 0)
         {
-            top.Children.Add(Line($"{preview.ScriptReferences.Count} new starting {(preview.ScriptReferences.Count == 1 ? "item is" : "items are")} also given, taken or checked by the game's events. Review them in the Starting items tab before applying.", Brushes.DarkGoldenrod));
+            top.Children.Add(Line($"{preview.ScriptReferences.Count} new starting {(preview.ScriptReferences.Count == 1 ? "item is" : "items are")} also given, taken or checked by the game's events. Review them in the Starting items tab before applying.", ThemePalette.Brush("WarningInk")));
             acknowledge = new CheckBox { Content = "I have reviewed the items that events also use", Margin = new Thickness(0, 0, 0, 6) };
             top.Children.Add(acknowledge);
         }

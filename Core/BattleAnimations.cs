@@ -283,13 +283,13 @@ public sealed partial class AnimationSet
     }
 
     /// <summary>Bounds of nontransparent frames, padded by six pixels and clipped to the canvas; full canvas if empty.</summary>
-    public (int X, int Y, int Width, int Height) Bounds(string motion)
+    public (int X, int Y, int Width, int Height) Bounds(string motion, int palette = 0)
     {
         var canvas = CanvasFor(motion);
         int left = canvas.Width, top = canvas.Height, right = -1, bottom = -1;
         foreach (var frame in Frames(motion).DistinctBy(f => f.Picture))
         {
-            var image = Draw(motion, frame.Picture, 0);
+            var image = Draw(motion, frame.Picture, palette);
             for (int y = 0; y < image.Height; y++)
                 for (int x = 0; x < image.Width; x++)
                     if (image.Pixels[(y * image.Width + x) * 4 + 3] != 0)

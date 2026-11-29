@@ -4,12 +4,12 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="250" MinWidth="200"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="250" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <GridSplitter Grid.Column="3" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-     <Border Grid.ColumnSpan="5" Background="#EAF0E5" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
+     <Border Grid.ColumnSpan="5" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
       <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20"
                  Text="View each battle's map, terrain, starting units, later arrivals, deployment positions and event spots. Hover over a hex for details. Use Restore original position to put back a starting unit removed in this project, or to remove one."/>
      </Border>
-     <ListBox Grid.Row="1" x:Name="MapList" SelectionChanged="OnBattleSelected" BorderBrush="{StaticResource Line}" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Battles"/>
-     <Border Grid.Row="1" Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5">
+     <ListBox Grid.Row="1" x:Name="MapList" SelectionChanged="OnBattleSelected" BorderBrush="{DynamicResource Line}" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Battles"/>
+     <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5">
       <DockPanel>
        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,10,12,0">
         <CheckBox x:Name="MapArtBox" Content="Map art" IsChecked="True" Click="OnOptionsChanged" VerticalAlignment="Center" Margin="0,0,16,0" ToolTip="The map as it is painted in the game"/>
@@ -26,9 +26,9 @@
        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"><Canvas x:Name="MapCanvas" Margin="12" ClipToBounds="True" AutomationProperties.Name="Battle map" PreviewMouseLeftButtonDown="OnCanvasLeftClicked" PreviewMouseRightButtonDown="OnCanvasRightClicked" Background="Transparent"/></ScrollViewer>
       </DockPanel>
      </Border>
-     <Border Grid.Row="1" Grid.Column="4" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="16">
+     <Border Grid.Row="1" Grid.Column="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="16">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,8,0">
-       <Border x:Name="MapUnitBox" Visibility="Collapsed" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,12">
+       <Border x:Name="MapUnitBox" Visibility="Collapsed" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,12">
         <StackPanel>
          <DockPanel Margin="0,0,0,6"><Button x:Name="EditMapUnitButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="OnEditUnitRequested" ToolTip="Edit this unit (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="SELECTED UNIT" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
          <TextBlock x:Name="MapUnitName" FontFamily="Georgia" FontSize="18" TextWrapping="Wrap"/>

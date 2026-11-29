@@ -153,7 +153,7 @@ public partial class MainWindow : Window
         EditionText.Text=primary.Edition;FileText.Text=Path.GetFileName(primary.Path);FileText.ToolTip=primary.Path;
         VerifiedText.Text=!primary.Supported?"Unknown disc":primary.IsModified?"Modified disc":"Verified disc";
         VerifiedText.ToolTip=primary.IsModified?$"Not an original release. Recognized from its game program and data layout as a modified copy of {primary.Profile!.Name}.":null;
-        VerifiedText.Foreground=!primary.Supported?Brushes.DarkGoldenrod:primary.IsModified?new SolidColorBrush(Color.FromRgb(138,106,31)):(Brush)FindResource("Accent");
+        VerifiedText.Foreground=!primary.Supported?ThemePalette.Brush("WarningInk"):primary.IsModified?ThemePalette.Brush("WarningInk"):(Brush)FindResource("Accent");
         var items=session?.EditedItems()??primary.Items;
         var differences=comparison is null?[]:ItemComparison.Compare(items,comparison.Items);
         var groups=differences.GroupBy(d=>d.Id).ToDictionary(g=>g.Key,g=>g.ToArray());
@@ -227,7 +227,7 @@ public partial class MainWindow : Window
     {
         var grid=new Grid { Margin=new Thickness(0,0,0,13) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(155) });grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.Children.Add(new TextBlock {Text=label,Foreground=new SolidColorBrush(Color.FromRgb(104,115,107))});
+        grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted")});
         var value=new TextBlock { Text=text,TextWrapping=TextWrapping.Wrap };Grid.SetColumn(value,1);grid.Children.Add(value);panel.Children.Add(grid);
     }
     private void ApplyFilter()
@@ -854,7 +854,7 @@ public partial class MainWindow : Window
         if(session is null || EventList.SelectedValue is not int number || number is 602 or 727)return;
         if(editing is not null)EndEdit();
         textEditing=true;AddLinePanel.Visibility=Visibility.Collapsed;
-        EventText.IsReadOnly=false;EventText.AcceptsReturn=true;EventText.AcceptsTab=true;EventText.Background=new SolidColorBrush(Color.FromRgb(255,253,245));
+        EventText.IsReadOnly=false;EventText.AcceptsReturn=true;EventText.AcceptsTab=true;EventText.Background=ThemePalette.Brush("EditSurface");
         EventList.IsEnabled=false;EventSearch.IsEnabled=false;ScriptTabs.IsEnabled=false;
         EditTextButton.Visibility=Visibility.Collapsed;CancelTextButton.Visibility=Visibility.Visible;ApplyTextButton.Visibility=Visibility.Visible;
         EventTextNote.Foreground=(Brush)FindResource("Muted");
@@ -864,7 +864,7 @@ public partial class MainWindow : Window
     private void EndTextEdit()
     {
         textEditing=false;
-        EventText.IsReadOnly=true;EventText.AcceptsReturn=false;EventText.AcceptsTab=false;EventText.Background=Brushes.White;
+        EventText.IsReadOnly=true;EventText.AcceptsReturn=false;EventText.AcceptsTab=false;EventText.Background=ThemePalette.Brush("Surface");
         EventList.IsEnabled=true;EventSearch.IsEnabled=true;ScriptTabs.IsEnabled=true;
         EditTextButton.Visibility=Visibility.Visible;CancelTextButton.Visibility=Visibility.Collapsed;ApplyTextButton.Visibility=Visibility.Collapsed;
         EventTextNote.Foreground=(Brush)FindResource("Muted");EventTextNote.Text="";
@@ -888,7 +888,7 @@ public partial class MainWindow : Window
         }
         catch(EditException ex)
         {
-            EventTextNote.Foreground=new SolidColorBrush(Color.FromRgb(154,59,46));EventTextNote.Text=ex.Message;
+            EventTextNote.Foreground=ThemePalette.Brush("ErrorInk");EventTextNote.Text=ex.Message;
             // Select the line identified by the error message.
             var m=System.Text.RegularExpressions.Regex.Match(ex.Message,@"^Line (\d+):");
             if(m.Success && int.TryParse(m.Groups[1].Value,out int line) && line-1<EventText.LineCount)
@@ -1048,28 +1048,48 @@ public partial class MainWindow : Window
         LivePage.Visibility=view==View.Live && supported?Visibility.Visible:Visibility.Collapsed;
         if(view==View.Mechanics) EmptyState.Visibility=Visibility.Collapsed;
         EmptyState.Visibility=primary is null && view!=View.Mechanics?Visibility.Visible:Visibility.Collapsed;
-        var active=new SolidColorBrush(Color.FromRgb(60,84,69));
+        var active=ThemePalette.Brush("NavActive");
         ItemsNav.Background=view==View.Items?active:Brushes.Transparent;
+        ItemsNav.Foreground=view==View.Items && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         CharactersNav.Background=view==View.Characters?active:Brushes.Transparent;
+        CharactersNav.Foreground=view==View.Characters && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         RandomizerNav.Background=view==View.Randomizer?active:Brushes.Transparent;
+        RandomizerNav.Foreground=view==View.Randomizer && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         ArmiesNav.Background=view==View.Armies?active:Brushes.Transparent;
+        ArmiesNav.Foreground=view==View.Armies && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         FurnitureNav.Background=view==View.Furniture?active:Brushes.Transparent;
+        FurnitureNav.Foreground=view==View.Furniture && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         DishesNav.Background=view==View.Dishes?active:Brushes.Transparent;
+        DishesNav.Foreground=view==View.Dishes && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         TextNav.Background=view==View.Texts?active:Brushes.Transparent;
+        TextNav.Foreground=view==View.Texts && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         ShopsNav.Background=view==View.Shops?active:Brushes.Transparent;
+        ShopsNav.Foreground=view==View.Shops && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         ClassesNav.Background=view==View.Classes?active:Brushes.Transparent;
+        ClassesNav.Foreground=view==View.Classes && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         PromotionsNav.Background=view==View.Promotions?active:Brushes.Transparent;
+        PromotionsNav.Foreground=view==View.Promotions && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         MovementNav.Background=view==View.Movement?active:Brushes.Transparent;
+        MovementNav.Foreground=view==View.Movement && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         TerrainNav.Background=view==View.Terrain?active:Brushes.Transparent;
+        TerrainNav.Foreground=view==View.Terrain && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         RulesNav.Background=view==View.Rules?active:Brushes.Transparent;
+        RulesNav.Foreground=view==View.Rules && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         SkillsNav.Background=view==View.Skills?active:Brushes.Transparent;
+        SkillsNav.Foreground=view==View.Skills && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         EventsNav.Background=view==View.Events?active:Brushes.Transparent;
+        EventsNav.Foreground=view==View.Events && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         MapsNav.Background=view==View.Maps?active:Brushes.Transparent;
+        MapsNav.Foreground=view==View.Maps && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         AnimationsNav.Background=view==View.Animations?active:Brushes.Transparent;
+        AnimationsNav.Foreground=view==View.Animations && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         MechanicsNav.Background=view==View.Mechanics?active:Brushes.Transparent;
+        MechanicsNav.Foreground=view==View.Mechanics && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         LiveNav.Background=view==View.Live?active:Brushes.Transparent;
+        LiveNav.Foreground=view==View.Live && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         if(view==View.Live)UpdateLiveButtons();
         DiscNav.Background=view==View.Disc?active:Brushes.Transparent;
+        DiscNav.Foreground=view==View.Disc && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
     }
     private List<ArmyUnitRow> armyRows=[];
     private static readonly byte[] NoGrowth=new byte[CharacterDecoder.GrowthLength];
@@ -1178,7 +1198,7 @@ public partial class MainWindow : Window
     private void CharacterOptionChanged(object sender,RoutedEventArgs e)=>ApplyCharacterFilter();
     private void ClearCharacter()
     {
-        if(CharacterName is null)return;CharacterName.Text="Select a character";CharacterIdentity.Text="";CharacterFields.Children.Clear();CharacterComparisonDetail.Text="";
+        if(CharacterName is null)return;CharacterName.Text="Select a character";CharacterIdentity.Text="";CharacterFields.Children.Clear();characterDetailPanel=null;CharacterComparisonDetail.Text="";
     }
     private void CharacterSelected(object sender,SelectionChangedEventArgs e)
     {
@@ -1188,7 +1208,8 @@ public partial class MainWindow : Window
         UpdateEditButtons();
         CharacterName.Text=c.Name;
         CharacterIdentity.Text=string.Join(" · ",new[]{c.IdText,c.ClassName,$"Level {c.Level}",$"Luck {c.Luck}"}.Concat(c.WeaponLevels.Select(w=>$"{w.Weapon} {CharacterRecord.WeaponLevel(w.Value)}")));
-        CharacterFields.Children.Clear();
+        var tabs=BuildCharacterTabs();
+        characterDetailPanel=tabs[0];
         if(classLookup.TryGetValue(c.ClassId,out var k))
         {
             Section("Base stats");
@@ -1196,12 +1217,14 @@ public partial class MainWindow : Window
         }
         Section("Bonus over class base");
         foreach(var (label,value) in new[]{("HP",c.HpBonus),("Strength",c.StrengthBonus),("Defense",c.DefenseBonus),("Agility",c.AgilityBonus),("Mind",c.MindBonus)}) Pair(label,CharacterRecord.Signed(value));
+        characterDetailPanel=tabs[1];
         Section("Growth rates");
         foreach(var (label,value) in new[]{("HP",c.HpGrowth),("Strength",c.StrengthGrowth),("Defense",c.DefenseGrowth),("Agility",c.AgilityGrowth)}) Pair(label,$"{value}%");
         Pair("Mind",c.MindGrowthUnsupported?"Unsupported stored form":$"{c.MindGrowthPercent}%");
         Pair("Growth bracket",c.BracketText);
         if(c.WeaponGrowths.Count>0){Section("Weapon growth");foreach(var w in c.WeaponGrowths)Pair(w.Weapon,$"{w.Value}%");}
         if(classLookup.TryGetValue(c.ClassId,out var cls))ExpectedStats(c,cls);
+        characterDetailPanel=tabs[2];
         Section("Personal skills");Text(c.Skills.Count==0?"None":string.Join(", ",c.Skills));
         Section("Learned on level up");
         if(c.Learned.Count==0)Text("None");else foreach(var l in c.Learned)Pair(l.Skill,$"Level {l.Level}");
@@ -1209,8 +1232,9 @@ public partial class MainWindow : Window
         {
             var inspectSkills=new Button { Content="Inspect skill sources", HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(0,4,0,8) };
             inspectSkills.Click+=(_,_)=>new SkillSourcesWindow(activeSession,c.Id){Owner=this}.ShowDialog();
-            CharacterFields.Children.Add(inspectSkills);
+            characterDetailPanel.Children.Add(inspectSkills);
         }
+        characterDetailPanel=tabs[3];
         Section("Starting items");
         if(c.Items.Count==0)Text("None");else foreach(var i in c.Items)Pair(i.Name,i.Durability.ToString());
         if(primary?.BagBytes.TryGetValue(c.Id,out var bag)==true)
@@ -1224,6 +1248,7 @@ public partial class MainWindow : Window
             }
             if(!any)Text("Empty");
         }
+        characterDetailPanel=tabs[4];
         if(primary?.PartnerBytes.ContainsKey(c.Id)==true)
         {
             Section("Partners");bool any=false;
@@ -1243,8 +1268,11 @@ public partial class MainWindow : Window
             if(baseFee==0 && perLevel==0)Text("The game picks a random fee.");
             else Pair($"At level {c.Level}",MercenaryData.Fee(baseFee,perLevel,c.Level).ToString("N0"));
         }
-        AddRecordEvents(CharacterFields, View.Characters, RelatedRecord.Character, c.Id);
-        AddChangeList(CharacterFields,ch=>ch.Id==c.Id && CharacterTables.Contains(ch.Table),()=>session!.Revert(CharacterTables.Where(t=>session.IsEdited(t,c.Id)).Select(t=>(t,c.Id)).ToArray()));
+        if(characterDetailPanel.Children.Count==0) Text("No partner or mercenary records.");
+        characterDetailPanel=tabs[5];
+        AddRecordEvents(characterDetailPanel, View.Characters, RelatedRecord.Character, c.Id);
+        AddChangeList(characterDetailPanel,ch=>ch.Id==c.Id && CharacterTables.Contains(ch.Table),()=>session!.Revert(CharacterTables.Where(t=>session.IsEdited(t,c.Id)).Select(t=>(t,c.Id)).ToArray()));
+        characterDetailPanel=null;
         CharacterComparisonDetail.Text=!row.HasComparison?"":row.Differences.Count==0?"This character's compared fields match.":string.Join("\n",row.Differences.Select(d=>$"{d.Field}: {d.First} → {d.Second}"));
     }
     private void ApplyClassFilter()
@@ -1433,7 +1461,7 @@ public partial class MainWindow : Window
         };
         int start=ItemGrid.SelectedItem is ItemRow selected && !selected.Item.IsUnused?selected.Item.Id:templates[0].Value;
         template.SelectedValue=start;if(slot.SelectedValue is null)slot.SelectedValue=free[0];
-        var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,10)};
+        var error=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,10)};
         panel.Children.Add(Label("Name"));panel.Children.Add(name);
         panel.Children.Add(Label("Start from"));panel.Children.Add(template);
         panel.Children.Add(Label("Slot"));panel.Children.Add(slot);
@@ -1493,7 +1521,7 @@ public partial class MainWindow : Window
         var seed = new TextBox { Text = Random.Shared.Next(1, 1000000).ToString(), Margin = new Thickness(0, 0, 0, 12) };
         System.Windows.Automation.AutomationProperties.SetName(seed, "Seed");
         panel.Children.Add(seed);
-        var error = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(154, 59, 46)),
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"),
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 0, 0, 10) };
         panel.Children.Add(error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -1554,7 +1582,7 @@ public partial class MainWindow : Window
         var panel=new StackPanel {Margin=new Thickness(24)};
         var name=new TextBox {Text=current,Margin=new Thickness(0,4,0,10)};
         System.Windows.Automation.AutomationProperties.SetName(name,"Item name");
-        var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,10)};
+        var error=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,10)};
         var buttons=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
         var cancel=new Button {Content="Cancel",IsCancel=true,Margin=new Thickness(0,0,8,0)};
         var ok=new Button {Content="Rename",IsDefault=true,Style=(Style)FindResource("PrimaryButton")};
@@ -1640,11 +1668,11 @@ public partial class MainWindow : Window
         if(session is null || loading is not null)return;
         EndEdit();editing=target;editors.Clear();
         var host=target.Host;host.Children.Clear();
-        editorError=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,8)};
+        editorError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,8)};
         host.Children.Add(editorError);
         if(target.Warning is { } warning)
-            host.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(255,241,217)),BorderBrush=new SolidColorBrush(Color.FromRgb(223,204,158)),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
-                Child=new TextBlock {Text=warning,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=new SolidColorBrush(Color.FromRgb(114,82,33))}});
+            host.Children.Add(new Border {Background=ThemePalette.Brush("WarningSurface"),BorderBrush=ThemePalette.Brush("WarningLine"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
+                Child=new TextBlock {Text=warning,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("WarningInk")}});
         foreach(var section in target.Sections.Where(s=>s.Fields.Count>0))
         {
             if(section.Title.Length>0) host.Children.Add(new TextBlock {Text=section.Title,Style=(Style)FindResource("Caption"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,8,0,8)});
@@ -1673,7 +1701,7 @@ public partial class MainWindow : Window
                     picker.SelectedValue=session.Value(section.Table,target.Id,field.Key);
                     System.Windows.Automation.AutomationProperties.SetName(picker,$"{section.Title}: {field.Label}");
                     host.Children.Add(picker);
-                    var pickerError=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
+                    var pickerError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                     host.Children.Add(pickerError);editors.Add((section.Table,field,picker,pickerError));
                     continue;
                 }
@@ -1692,7 +1720,7 @@ public partial class MainWindow : Window
                         combo.Margin=new Thickness(0,0,0,8);combo.ToolTip=null;
                         System.Windows.Automation.AutomationProperties.SetName(combo,section.Title.Length>0?$"{section.Title}: {field.Label}":field.Label);
                         host.Children.Add(combo);
-                        var wideError=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
+                        var wideError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                         host.Children.Add(wideError);editors.Add((section.Table,field,combo,wideError));
                         continue;
                     }
@@ -1701,7 +1729,7 @@ public partial class MainWindow : Window
                 System.Windows.Automation.AutomationProperties.SetName(input,section.Title.Length>0?$"{section.Title}: {field.Label}":field.Label);
                 input.ToolTip=FieldCodec.RangeText(field);
                 Grid.SetColumn(input,1);grid.Children.Add(input);host.Children.Add(grid);
-                var fieldError=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
+                var fieldError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                 host.Children.Add(fieldError);editors.Add((section.Table,field,input,fieldError));
             }
         }
@@ -1709,7 +1737,7 @@ public partial class MainWindow : Window
         {
             var row=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=primary?new Thickness(0,4,0,0):new Thickness(0,0,0,10)};
             var cancel=new Button {Content="Cancel",Style=(Style)FindResource("SmallButton"),IsCancel=primary};cancel.Click+=(_,_)=>{EndEdit();Status.Text="Edit canceled.";};
-            var apply=new Button {Content="Apply",Style=(Style)FindResource("SmallButton"),IsDefault=primary,Background=(Brush)FindResource("Accent"),Foreground=Brushes.White,BorderBrush=(Brush)FindResource("Accent")};apply.Click+=ApplyEdit;
+            var apply=new Button {Content="Apply",Style=(Style)FindResource("SmallButton"),IsDefault=primary,Background=ThemePalette.Brush("ActionFill"),Foreground=ThemePalette.Brush("ActionInk"),BorderBrush=ThemePalette.Brush("ActionFill")};apply.Click+=ApplyEdit;
             row.Children.Add(cancel);row.Children.Add(apply);return row;
         }
         if(editors.Count>12) host.Children.Insert(1,Buttons(false));
@@ -1789,7 +1817,7 @@ public partial class MainWindow : Window
     private void BuildMechanics()
     {
         MechanicsList.Children.Clear();
-        MechanicsList.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
+        MechanicsList.Children.Add(new Border {Background=ThemePalette.Brush("HelpSurface"),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
                 Text="These formulas describe the original game, not the current project. Each entry lists its evidence and links to the settings you can edit. Use the Formula calculator to compare supported calculations with your project settings."}});
         foreach(var section in Mechanics.All.GroupBy(m=>m.Section))
@@ -1798,20 +1826,20 @@ public partial class MainWindow : Window
             foreach(var m in section)
             {
                 var card=new StackPanel();
-                MechanicsList.Children.Add(new Border {Background=Brushes.White,BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,14,18,14),Margin=new Thickness(0,0,0,10),Child=card});
+                MechanicsList.Children.Add(new Border {Background=ThemePalette.Brush("Surface"),BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,14,18,14),Margin=new Thickness(0,0,0,10),Child=card});
                 var head=new DockPanel();
                 var (bg,fg)=m.Status switch
                 {
-                    MechanicStatus.Confirmed=>(Color.FromRgb(225,235,221),Color.FromRgb(36,60,47)),
-                    MechanicStatus.Located=>(Color.FromRgb(255,241,217),Color.FromRgb(114,82,33)),
-                    _=>(Color.FromRgb(238,240,236),Color.FromRgb(90,98,92)),
+                    MechanicStatus.Confirmed=>(ThemePalette.Brush("SelectedSurface"),ThemePalette.Brush("SelectedInk")),
+                    MechanicStatus.Located=>(ThemePalette.Brush("WarningSurface"),ThemePalette.Brush("WarningInk")),
+                    _=>(ThemePalette.Brush("InsetSurface"),ThemePalette.Brush("Muted")),
                 };
-                var chip=new Border {Background=new SolidColorBrush(bg),CornerRadius=new CornerRadius(10),Padding=new Thickness(9,2,9,3),VerticalAlignment=VerticalAlignment.Center,
-                    Child=new TextBlock {Text=Mechanics.StatusText(m.Status),FontSize=11,Foreground=new SolidColorBrush(fg)}};
+                var chip=new Border {Background=bg,CornerRadius=new CornerRadius(10),Padding=new Thickness(9,2,9,3),VerticalAlignment=VerticalAlignment.Center,
+                    Child=new TextBlock {Text=Mechanics.StatusText(m.Status),FontSize=11,Foreground=fg}};
                 DockPanel.SetDock(chip,Dock.Right);head.Children.Add(chip);
                 head.Children.Add(new TextBlock {Text=m.Name,FontSize=16,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center});
                 card.Children.Add(head);
-                card.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(246,247,243)),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,6,10,6),Margin=new Thickness(0,8,0,8),
+                card.Children.Add(new Border {Background=ThemePalette.Brush("InsetSurface"),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,6,10,6),Margin=new Thickness(0,8,0,8),
                     Child=new TextBlock {Text=m.Formula,TextWrapping=TextWrapping.Wrap,FontFamily=new FontFamily("Consolas"),FontSize=13}});
                 card.Children.Add(new TextBlock {Text=m.Explanation,TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=13,LineHeight=20});
                 if(m.Changes.Count>0)
@@ -1870,7 +1898,7 @@ public partial class MainWindow : Window
         foreach(var t in Mechanics.Terrain)
         {
             grid.RowDefinitions.Add(new RowDefinition());
-            if(row%2==0){var band=new Border {Background=new SolidColorBrush(Color.FromRgb(248,249,246))};Grid.SetRow(band,row);Grid.SetColumnSpan(band,head.Length);grid.Children.Add(band);}
+            if(row%2==0){var band=new Border {Background=ThemePalette.Brush("AlternateRow")};Grid.SetRow(band,row);Grid.SetColumnSpan(band,head.Length);grid.Children.Add(band);}
             Cell(row,0,t.Note.Length>0?t.Terrain+" *":t.Terrain);Cell(row,1,t.Avoid.ToString());
             for(int i=0;i<t.Costs.Length;i++) Cell(row,2+i,t.Costs[i]?.ToString()??"×",muted:t.Costs[i] is null);
             row++;
@@ -1883,31 +1911,15 @@ public partial class MainWindow : Window
         foreach(var t in Mechanics.Terrain.Where(t=>t.Note.Length>0))
             stack.Children.Add(new TextBlock {Text=$"* {t.Terrain}: {t.Note}",FontSize=12,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,2,0,0),TextWrapping=TextWrapping.Wrap});
         stack.Children.Add(new TextBlock {Text="Source: gamekouryaku.com, Berwick Saga terrain list",FontSize=11,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,6,0,0)});
-        return new Border {Background=Brushes.White,BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,14,18,14),Margin=new Thickness(0,0,0,10),Child=stack};
+        return new Border {Background=ThemePalette.Brush("Surface"),BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,14,18,14),Margin=new Thickness(0,0,0,10),Child=stack};
     }
     private void BuildRules(IReadOnlyList<CharacterRecord> characters,IReadOnlyList<ClassRecord> classes)
     {
         RulesList.Children.Clear();SkillsList.Children.Clear();ruleTargets.Clear();
         SkillsSearchBar.Children.Clear();RulesSearchBar.Children.Clear();
         if(primary is null || !primary.Supported)return;
-        SkillsList.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
-            Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Descriptions refer to vanilla. Project values show applied edits. Source disc values appear when they differ from vanilla. Chance and bonus settings affect enemies too. After moving affects the player command menu. Experimental settings need gameplay tests. Assign skills under Characters or Classes."}});
-        var ruleGroups=GameRules.All.Where(r=>r.EditorVisible && r.Section==GameRules.SkillsSection).Select(r=>r.Group).ToHashSet();
-        var skillCards=new List<(UIElement Card,string Text)>();
-        foreach(var name in SkillCatalog.All.Select(s=>s.Name).Concat(ruleGroups).Distinct().Order(StringComparer.OrdinalIgnoreCase))
-        {
-            var info=SkillCatalog.Find(name);
-            var people=characters.Where(c=>c.Skills.Contains(name)).Select(c=>c.Name).ToList();
-            var kinds=classes.Where(k=>k.Skills.Contains(name)).Select(k=>k.Name).ToList();
-            string holders=(people.Count>0?$"Characters: {string.Join(", ",people)}. ":"")+(kinds.Count>0?$"Classes: {string.Join(", ",kinds.Take(12))}{(kinds.Count>12?$" and {kinds.Count-12} more":"")}.":"");
-            BuildRuleGroup(name,SkillsList,info,holders:holders);
-            var fields=GameRules.All.Where(r=>r.EditorVisible && r.Group==name && r.Section==GameRules.SkillsSection);
-            var text=$"{name} {holders} {info?.Summary} {info?.Details} {(GameRules.GroupDescriptions.TryGetValue(name,out var d)?d:"")} {string.Join(" ",fields.Select(r=>$"{r.Name} {r.Short}"))}";
-            skillCards.Add((SkillsList.Children[SkillsList.Children.Count-1],text));
-        }
-        skillSearchBox=BuildCardSearch(SkillsSearchBar,SkillsScroll,skillCards,"Search skills",skillSearch,value=>skillSearch=value);
-        var intro=new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,229)),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
+        BuildSkillBrowser(characters,classes);
+        var intro=new Border {Background=ThemePalette.Brush("HelpSurface"),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
                 Text="Rules affect the whole game, including enemies where applicable. Restore original uses the opened disc. Changes take effect on export. Test experimental rules on a separate ISO."}};
         RulesList.Children.Add(intro);
@@ -1920,21 +1932,21 @@ public partial class MainWindow : Window
         {
             if(rule.Group.Length>0){if(shownGroups.Add(rule.Group))BuildRuleGroup(rule.Group,RulesList);continue;}
             var card=new StackPanel();
-            var border=new Border {Background=Brushes.White,BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,16,18,16),Margin=new Thickness(0,0,0,12),Child=card};
+            var border=new Border {Background=ThemePalette.Brush("Surface"),BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,16,18,16),Margin=new Thickness(0,0,0,12),Child=card};
             RulesList.Children.Add(border);
             ruleTargets[rule.Id]=border;
-            if(rule.ExperimentalEditor) card.Children.Add(new TextBlock {Text="Experimental: native binding located; gameplay validation pending.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.DarkGoldenrod,FontSize=12});
+            if(rule.ExperimentalEditor) card.Children.Add(new TextBlock {Text="Experimental: native binding located; gameplay validation pending.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
             card.Children.Add(new TextBlock {Text=rule.Name,FontSize=17,FontWeight=FontWeights.SemiBold});
             card.Children.Add(new TextBlock {Text=rule.Description,TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
             if(session is null || !session.IsRuleAvailable(rule.Id))
             {
-                card.Children.Add(new TextBlock {Text="Unavailable for this disc: the executable does not match the expected instructions. No change will be made.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Brushes.DarkGoldenrod});
+                card.Children.Add(new TextBlock {Text="Unavailable for this disc: the executable does not match the expected instructions. No change will be made.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
                 continue;
             }
             int current=session.Value(EditSession.Rules,rule.Id,rule.Key), original=session.OriginalValue(EditSession.Rules,rule.Id,rule.Key);
             var row=new StackPanel {Orientation=Orientation.Horizontal};
             card.Children.Add(row);
-            var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),FontSize=12,Margin=new Thickness(0,8,0,0),TextWrapping=TextWrapping.Wrap,Visibility=Visibility.Collapsed};
+            var error=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),FontSize=12,Margin=new Thickness(0,8,0,0),TextWrapping=TextWrapping.Wrap,Visibility=Visibility.Collapsed};
             error.SetBinding(UIElement.VisibilityProperty,new System.Windows.Data.Binding("Text"){Source=error,Converter=new TextVisibility()});
             void Set(int value)
             {
@@ -2074,10 +2086,18 @@ public partial class MainWindow : Window
     private void OpenLinkedRule(int id)
     {
         if (editing is not null) { Status.Text = "Apply or cancel the current edit first."; return; }
-        if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule is not exposed on this disc."; return; }
-        view = GameRules.ById(id).Section == GameRules.SkillsSection ? View.Skills : View.Rules;
-        if (view == View.Skills && skillSearch.Length > 0) skillSearchBox?.Clear();
-        if (view == View.Rules && ruleSearch.Length > 0) ruleSearchBox?.Clear();
+        var rule = GameRules.ById(id);
+        if (rule.Section == GameRules.SkillsSection)
+        {
+            if (!SelectSkillForRule(rule.Group)) { Status.Text = "This rule is not exposed on this disc."; return; }
+            view = View.Skills;
+        }
+        else
+        {
+            if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule is not exposed on this disc."; return; }
+            view = View.Rules;
+            if (ruleSearch.Length > 0) ruleSearchBox?.Clear();
+        }
         UpdatePage();
         if (ruleTargets.TryGetValue(id, out var destination)) { UpdateLayout(); destination.BringIntoView(); }
     }
@@ -2088,7 +2108,7 @@ public partial class MainWindow : Window
     {
         var rules=GameRules.All.Where(r=>r.EditorVisible && r.Group==group && (onlyRule is null || r.Id==onlyRule)).ToList();
         var card=new StackPanel();
-        var border=new Border {Background=Brushes.White,BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,16,18,16),Margin=new Thickness(0,0,0,12),Child=card};
+        var border=new Border {Background=ThemePalette.Brush("Surface"),BorderBrush=(Brush)FindResource("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,16,18,16),Margin=new Thickness(0,0,0,12),Child=card};
         target.Children.Add(border);
         if(target==RulesList || target==SkillsList) foreach(var r in rules) ruleTargets[r.Id]=border;
         card.Children.Add(new TextBlock {Text=onlyRule is null?group:"Effect value",FontSize=17,FontWeight=FontWeights.SemiBold});
@@ -2098,7 +2118,7 @@ public partial class MainWindow : Window
             card.Children.Add(new TextBlock {Text=info.Summary,TextWrapping=TextWrapping.Wrap,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4)});
             var details=new StackPanel {Margin=new Thickness(0,6,0,0)};
             if(info.Details.Length>0) details.Children.Add(new TextBlock {Text=info.Details,TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,Margin=new Thickness(0,0,0,6)});
-            details.Children.Add(new TextBlock {Text=$"Evidence: {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
+            details.Children.Add(new TextBlock {Text=$"Sources: {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
             if (GameTexts.VerifiedSkillExplanation(Array.IndexOf(CharacterDecoder.SkillBits,group),primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } textKey)
             {
                 bool observed=SkillTextCatalog.FromPersonalBit(Array.IndexOf(CharacterDecoder.SkillBits,group))?.EnglishRuntimeObserved==true;
@@ -2120,14 +2140,14 @@ public partial class MainWindow : Window
                 foreach (var grant in grants)
                     AddText(details, $"{grant.Source}: {grant.Scope} (code {grant.Code})");
             }
-            card.Children.Add(new Expander {Header="Original mechanics and evidence",Content=details,Margin=new Thickness(0,2,0,8)});
+            card.Children.Add(new Expander {Header="Vanilla mechanics and sources",Content=details,Margin=new Thickness(0,2,0,8)});
             if(rules.Count==0)return;
         }
         if(onlyRule is null && GameRules.GroupDescriptions.TryGetValue(group,out var d) && d.Length>0)
             card.Children.Add(new TextBlock {Text=d,TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
         if(session is null || rules.All(r=>!session.IsRuleAvailable(r.Id)))
         {
-            card.Children.Add(new TextBlock {Text="Unavailable: the executable does not match the expected instructions.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Brushes.DarkGoldenrod});
+            card.Children.Add(new TextBlock {Text="Unavailable: the executable does not match the expected instructions.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
             return;
         }
         var wrap=new WrapPanel();card.Children.Add(wrap);
@@ -2136,7 +2156,7 @@ public partial class MainWindow : Window
         {
             if(!session.IsRuleAvailable(r.Id))
             {
-                card.Children.Add(new TextBlock {Text=$"{r.Short}: unavailable for this disc (native code does not match).",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.DarkGoldenrod,FontSize=12});
+                card.Children.Add(new TextBlock {Text=$"{r.Short}: unavailable for this disc (native code does not match).",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
                 continue;
             }
             int current=session.Value(EditSession.Rules,r.Id,r.Key);
@@ -2159,7 +2179,7 @@ public partial class MainWindow : Window
                 FontSize=11,Foreground=current==original?(Brush)FindResource("Muted"):(Brush)FindResource("Accent"),Margin=new Thickness(0,3,0,0)});
             wrap.Children.Add(cell);boxes.Add((r,box,current));
         }
-        var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),FontSize=12,Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};
+        var error=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),FontSize=12,Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};
         void ApplyGroup()
         {
             if(loading is not null)return;
