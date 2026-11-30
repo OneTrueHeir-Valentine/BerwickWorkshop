@@ -27,7 +27,7 @@ internal static class RelatedEventsRealCheck
             Add("Class", 28, RelatedEvents.Discover(RelatedRecord.Class, 28, index));
             var promotions = PromotionCatalogue.Read(disc);
             if (!promotions.OriginalSourceVerified) throw new InvalidOperationException("Original promotion source was not verified.");
-            foreach (var path in promotions.Paths)
+            foreach (var path in promotions.DisplayPaths)
                 Add("Original promotion", path.UnitId, RelatedEvents.Promotion(path));
             string edition = disc.Edition.Contains("English", StringComparison.OrdinalIgnoreCase) ? "EN" : "JP";
             File.WriteAllLines(Path.Combine(folder, $"Related-Events-{edition}.tsv"), links);

@@ -17,14 +17,16 @@ public sealed record PromotionPath(
     public string DestinationText => $"Class 0x{DestinationClassId:X2}";
     public string DestinationDisplay => GameNames.Class(DestinationClassId) is { Length: > 0 } name
         ? $"{name} ({DestinationText})" : DestinationText;
+    public bool StoryPromotion { get; init; }
+    public IReadOnlyList<RelatedEvent> StoryEvents { get; init; } = [];
     public int? ProjectMinimumLevel { get; init; }
     public int? ProjectDestinationClassId { get; init; }
     // Verified = exact original quest, caller and application bindings. Game acceptance remains separate.
     public EvidenceLevel Evidence => CheckEvent.HasValue && ApplicationEvent.HasValue
         ? EvidenceLevel.Verified : EvidenceLevel.SourceObserved;
-    public string EvidenceLabel => Evidence == EvidenceLevel.Verified ? "Script traced" : "Partially traced";
-    public string MinimumLevelText => $"Level {ProjectMinimumLevel ?? MinimumLevel}";
-    public string QuestText => QuestId is int id ? $"Quest {id}" : "Not traced";
+    public string EvidenceLabel => StoryPromotion ? "Story event" : Evidence == EvidenceLevel.Verified ? "Script traced" : "Partially traced";
+    public string MinimumLevelText => StoryPromotion && MinimumLevel == 0 ? "Story requirements" : $"Level {ProjectMinimumLevel ?? MinimumLevel}";
+    public string QuestText => QuestId is int id ? $"Quest {id}" : StoryPromotion ? "See events" : "Not traced";
     public string RootText => TownRoot is int id ? $"Event {id}" : "Not traced";
     public bool? LiveEligible => null;
     public bool? LiveAvailable => null;
@@ -48,6 +50,8 @@ public sealed record PromotionCatalogueResult(
     bool OriginalSourceVerified, string SourceDescription, IReadOnlyList<PromotionPath> Paths,
     IReadOnlyList<PromotionCoverageGap> CoverageGaps, IReadOnlyList<OtherClassChange> OtherClassChanges)
 {
+    public IReadOnlyList<PromotionPath> StoryPaths { get; init; } = [];
+    public IEnumerable<PromotionPath> DisplayPaths => Paths.Concat(StoryPaths).OrderBy(p => p.CharacterName, StringComparer.OrdinalIgnoreCase);
     public bool HasLiveSnapshot => false;
     public bool WriteAllowed => false;
 }
@@ -234,7 +238,11 @@ public static class PromotionCatalogue
         }
         return new(true,
             $"Original promotion requirements ({recognized.Name}). Does not check live eligibility or edited scripts.",
-            paths.OrderBy(p => p.CharacterName, StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly(), KnownGaps, DocumentedOtherChanges);
+            paths.OrderBy(p => p.CharacterName, StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly(), KnownGaps,
+            recognized.Name == "English v2.3" ? StoryPromotions.OtherChanges(DocumentedOtherChanges) : DocumentedOtherChanges)
+        {
+            StoryPaths = recognized.Name == "English v2.3" ? StoryPromotions.Paths : []
+        };
     }
 
     private static PromotionCatalogueResult Unavailable(string reason) =>

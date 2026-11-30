@@ -45,6 +45,7 @@ public static class RelatedEvents
     /// <summary>Call only for a verified original promotion route. Edited scripts may have changed the relationship.</summary>
     public static IReadOnlyList<RelatedEvent> Promotion(PromotionPath path)
     {
+        if (path.StoryPromotion) return path.StoryEvents;
         var result = new List<RelatedEvent>();
         void Add(int? number, string reason) { if (number is int n) result.Add(new(n, reason)); }
         Add(path.CallerEvent, "Promotion requirements");

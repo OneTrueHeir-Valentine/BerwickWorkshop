@@ -56,6 +56,26 @@ public static class PromotionCatalogueTests
                     throw new Exception("One literal promotion caller was duplicated.");
             }
         });
+        test("Story promotions appear without adding ordinary promotion writers", () =>
+        {
+            var en = Profiles.All.Single(p => p.Name == "English v2.3");
+            var jp = Profiles.All.Single(p => p.Name == "Japanese retail");
+            var result = PromotionCatalogue.Read(en, en.Sha256, en.ExecutableSha256, false);
+            if (result.Paths.Count != 16 || result.DisplayPaths.Count() != 19 || result.StoryPaths.Count != 3)
+                throw new Exception("Story promotions are missing or mixed with ordinary writers.");
+            foreach (var (unit, target, application) in new[] { (129,85,902), (130,92,1095), (135,233,3118) })
+            {
+                var path = result.StoryPaths.Single(p => p.UnitId == unit);
+                if (!path.StoryPromotion || path.DestinationClassId != target || path.ApplicationEvent != application
+                    || path.WriteAllowed || path.QuestId.HasValue || path.LiveEligible.HasValue
+                    || !RelatedEvents.Promotion(path).Any(e => e.Event == application))
+                    throw new Exception("Incorrect or writable story route.");
+            }
+            if (result.StoryPaths.Single(p => p.UnitId == 129).MinimumLevelText == "Level 0"
+                || PromotionCatalogue.Read(jp, jp.Sha256, jp.ExecutableSha256, false).StoryPaths.Count != 0
+                || PromotionCatalogue.Read(en, en.Sha256, en.ExecutableSha256, true).DisplayPaths.Any())
+                throw new Exception("Unknown level or unsupported edition was treated as verified.");
+        });
         test("Promotion catalogue keeps original edition identities separate", () =>
         {
             var jp = Profiles.All.Single(p => p.Name == "Japanese retail");
@@ -215,14 +235,14 @@ public static class PromotionCatalogueTests
             foreach (var profile in Profiles.All)
             {
                 var original = PromotionCatalogue.Read(profile, profile.Sha256, profile.ExecutableSha256, false);
-                if (!original.OriginalSourceVerified || original.OtherClassChanges.Count != 3)
+                if (!original.OriginalSourceVerified || original.OtherClassChanges.Count != (profile.Name == "English v2.3" ? 2 : 3))
                     throw new Exception("The separate original-disc reference section was not populated.");
                 var toggle = original.OtherClassChanges[0];
                 if (toggle.Character != "Owen" || toggle.Mechanism != "Convert"
                     || toggle.WriteAllowed
                     || !toggle.Evidence.Contains("not yet been traced"))
                     throw new Exception("Owen's reference-only class toggle was misclassified or exposed for editing.");
-                if (original.OtherClassChanges.Count(x => x.EvidenceLabel == "Partially traced") != 2
+                if (original.OtherClassChanges.Count(x => x.EvidenceLabel == "Partially traced") != (profile.Name == "English v2.3" ? 1 : 2)
                     || original.OtherClassChanges.Skip(1).Any(x => x.WriteAllowed))
                     throw new Exception("Original unverified class-transition sites were lost or marked writable.");
                 if (original.Paths.Any(x => x.CharacterName == "Owen"))

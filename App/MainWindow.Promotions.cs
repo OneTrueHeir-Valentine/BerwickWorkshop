@@ -102,11 +102,12 @@ public partial class MainWindow
         if (primary is null) return;
         var catalogue = PromotionCatalogue.Read(primary);
         PromotionsNav.IsEnabled = primary.Supported;
-        promotionRows = catalogue.Paths.ToList();
+        promotionRows = catalogue.DisplayPaths.ToList();
         if (session is not null)
         {
             promotionRows = promotionRows.Select(path =>
             {
+                if (path.StoryPromotion) return path;
                 try
                 {
                     return path with
@@ -132,7 +133,7 @@ public partial class MainWindow
             ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
             : "Original promotion requirements are unavailable for this disc.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? "Some scripted class changes have not been traced."
+            ? catalogue.StoryPaths.Count > 0 ? "Story promotions are read-only. Some requirements still need checking." : "Story promotions still need checking for this edition."
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
@@ -176,6 +177,19 @@ public partial class MainWindow
             + $"  ·  {path.MinimumLevelText}";
         if (path.ProjectDestinationClassId is int projectClass && projectClass != path.DestinationClassId)
             PromotionIdentity.Text += $"  ·  Project destination class 0x{projectClass:X2}";
+        if (path.StoryPromotion)
+        {
+            AddSection(PromotionDetails, "Requirements");
+            AddText(PromotionDetails, "This promotion takes place during a story event. Editing is not available yet.");
+            foreach (var condition in path.KnownConditions) AddText(PromotionDetails, condition.Expression);
+            AddSection(PromotionDetails, "What changes");
+            foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
+            AddSection(PromotionDetails, "Related events");
+            foreach (var link in RelatedEvents.Promotion(path)) AddRelatedEventButton(PromotionDetails, link.Event, link.Reason);
+            foreach (var unknown in path.UnresolvedConditions) AddText(PromotionDetails, unknown);
+            AddPromotionClassComparison(path);
+            return;
+        }
         AddSection(PromotionDetails, "Verification");
         AddText(PromotionDetails, path.Evidence == EvidenceLevel.Verified
             ? "Promotion scripts traced. Not tested in game."
