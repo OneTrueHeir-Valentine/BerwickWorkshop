@@ -42,8 +42,23 @@ internal static class ResponsiveLayoutXamlTests
             Check((string?)popup.Attribute(Xaml + "Name") == "PART_Popup", "Dropdown template must expose the popup part.");
             Check((string?)popup.Element(Wpf + "Border")?.Attribute("Background") == "{DynamicResource Surface}", "Popup background must follow the selected theme.");
             Check(combo.Descendants(Wpf + "TextBox").Any(b => (string?)b.Attribute(Xaml + "Name") == "PART_EditableTextBox"), "Editable dropdowns need their text part.");
+            var selection = combo.Descendants(Wpf + "ContentPresenter").Single(e => (string?)e.Attribute(Xaml + "Name") == "Selection");
+            Check((string?)selection.Attribute("ContentTemplateSelector") == "{TemplateBinding ItemTemplateSelector}", "Selected item must use its display-member template.");
+            var toggle = combo.Descendants(Wpf + "ToggleButton").Single();
+            Check((string?)toggle.Attribute("OverridesDefaultStyle") == "True" && (string?)toggle.Attribute("HorizontalAlignment") == "Stretch", "Dropdown button must fill its control.");
             var item = app.Descendants(Wpf + "Style").Single(s => (string?)s.Attribute("TargetType") == "ComboBoxItem");
             Check(item.Descendants(Wpf + "Setter").Any(s => (string?)s.Attribute("Property") == "Foreground" && (string?)s.Attribute("Value") == "{DynamicResource Ink}"), "Dropdown text must follow the selected theme.");
+        });
+        test("Sidebar groups collapse and the map toolbar wraps", () =>
+        {
+            var main = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml"));
+            foreach (string name in new[] { "UnitsGroup", "EquipmentGroup", "MapsGroup", "MechanicsGroup", "ToolsGroup" })
+            {
+                var group = main.Descendants(Wpf + "Expander").Single(e => (string?)e.Attribute(Xaml + "Name") == name);
+                Check(group.Element(Wpf + "StackPanel")?.Elements(Wpf + "Button").Any() == true, "Navigation group has no pages.");
+            }
+            var maps = XDocument.Load(AccessKeyTests.SourceFile("App", "MapEditorView.xaml"));
+            Check(maps.Descendants(Wpf + "WrapPanel").Any(e => e.Descendants(Wpf + "CheckBox").Any(c => (string?)c.Attribute(Xaml + "Name") == "MapMoveBox")), "Map tools must wrap.");
         });
         test("Skills and rules keep search outside the scrolling cards", () =>
         {

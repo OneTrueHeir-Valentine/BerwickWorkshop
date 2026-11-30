@@ -74,8 +74,8 @@ public static class SkillCatalog
             "Chosen instead of moving. Each use adds 10 hit and 3 attack for the next fight, and it can be used up to 6 times for a larger bonus.",
             "Only before moving, hit and attack per use and the limit of 6: gameplay test"),
         new("Blessing", "Always on", "Heals nearby allies at the start of each turn.",
-            "Range: 3 hexes. Healing: 0 to 3 HP per turn.",
-            "Healing: executable. Range: game text."),
+            "Allies within 3 hexes recover 0 to 3 HP at random.",
+            "Game code: healing. Game text: range."),
         new("Sunder", "Command", "Attacks with a better chance of a critical hit.",
             "Chosen instead of moving. Adds 25 to the critical chance for that attack.", Game),
         new("Charisma", "Always on", "Raises the hit of allies over a wide area.",
@@ -216,9 +216,9 @@ public static class SkillCatalog
         new("Debility", "Status", "Halves HP, Strength, Agility, Defense and Mind.",
             "Strength, agility, defense, mind and HP are each counted at half. Holy water cures it.",
             "Halved stats: executable. Cure: game text"),
-        new("Maim", "Chance", "May increase the chance of crippling an enemy.",
-            "Chance: half weapon proficiency plus 5%. Up to 5 activations per map. The exact cripple chance is unknown.",
-            "Cripple modifier and use limit: executable. Activation chance: game text."),
+        new("Maim", "Chance", "Can make an attack more likely to cripple.",
+            "Activation: 5% plus half the weapon proficiency. Up to 5 times per map. The exact cripple chance is unknown.",
+            "Game code: cripple modifier and use limit. Game text: activation chance."),
     });
 
     public static SkillInfo? Find(string name) => All.FirstOrDefault(s => s.Name == name);

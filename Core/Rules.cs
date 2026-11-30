@@ -278,7 +278,7 @@ public static partial class GameRules
         ["Axe Guard"] = "In the game, Axe Guard can only be chosen before the unit moves. Allowed also offers it after a move. Until its next turn, attacks on the unit can be blocked: the chance is the axe level plus the block bonus, and a block takes the axe's Might off the hit. The game's block bonus is 25. Weapon chooses which weapons it works with: the game's own choice, one weapon type, or any weapon. The unit must still be able to use the weapon, and a class with no artwork for that weapon type shows an empty hand in the attack animation. With another weapon the block takes that weapon's Might off the hit.",
         ["Windsweep"] = "Vanilla: available only before moving. Allow after moving to offer the command after movement as well.",
         ["Battle Cry"] = "Each use adds hit and attack to the next fight, up to the configured use limit. Vanilla: +10 hit and +3 attack per use, maximum 6 uses, before movement only.",
-        ["Blessing"] = "Heals 0 to the chosen maximum HP. Minimum healing cannot yet be changed.",
+        ["Blessing"] = "Random healing from 0 to the maximum below. The minimum is not editable.",
         ["Horse-Lover"] = "Restores the unit’s horse HP after each chapter, capped at maximum HP. Vanilla: 20 HP.",
         ["Scotopic"] = "Increases vision range on fog maps. Vanilla: +1 hex.",
         ["Our Bond"] = "The game raises Reese's critical chance to this value while Lynette stands next to him; it checks Lynette herself, not the skill. The game's value is 100.",

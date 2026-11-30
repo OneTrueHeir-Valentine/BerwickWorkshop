@@ -254,9 +254,9 @@ public sealed partial class AnimationSet
         {
             var (x, y, u, v) = tile;
             if (u < 0 || v < 0 || (long)u + 8 > TextureWidth || (long)v + 8 > rows) continue;
-            // The first sixteen colors are frame markers, as in the original preview renderer.
+            // Marker-only tiles in the inspected archive use indices below 8. Indices 8 to 15 also contain artwork.
             bool art = false;
-            for (int i = 0; i < 64 && !art; i++) art = texture[(v + i / 8) * TextureWidth + u + i % 8] >= 0x10;
+            for (int i = 0; i < 64 && !art; i++) art = texture[(v + i / 8) * TextureWidth + u + i % 8] >= 8;
             if (art) yield return tile;
         }
     }

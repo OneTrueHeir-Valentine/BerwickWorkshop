@@ -1027,9 +1027,24 @@ public partial class MainWindow : Window
     }
     private void ShowDisc(object sender,RoutedEventArgs e) { view=View.Disc;UpdatePage(); }
     private void ShowLive(object sender,RoutedEventArgs e) { view=View.Live;UpdatePage(); }
+    private View? lastSidebarPage;
+
     private void UpdatePage()
     {
         if(view is not (View.Disc or View.Mechanics) && primary is not null && !primary.Supported) view=View.Disc;
+        if (lastSidebarPage != view)
+        {
+            var group = view switch
+            {
+                View.Characters or View.Classes or View.Promotions or View.Skills => UnitsGroup,
+                View.Items or View.Shops or View.Furniture or View.Dishes => EquipmentGroup,
+                View.Maps or View.Armies or View.Terrain or View.Movement or View.Events or View.Texts => MapsGroup,
+                View.Rules or View.Mechanics or View.Randomizer => MechanicsGroup,
+                _ => ToolsGroup
+            };
+            group.IsExpanded = true;
+            lastSidebarPage = view;
+        }
         if(editing is not null && editing.Page!=view) EndEdit();
         PageTitle.Text=view switch { View.Events=>"Events", View.Maps=>"Maps", View.Disc=>"Disc details", View.Characters=>"Characters", View.Randomizer=>"Randomizer", View.Armies=>"Armies", View.Furniture=>"Furniture", View.Dishes=>"Dishes", View.Texts=>"Text", View.Shops=>"Shops", View.Classes=>"Classes", View.Promotions=>"Promotions", View.Movement=>"Movement", View.Terrain=>"Terrain", View.Skills=>"Skills", View.Rules=>"Game rules", View.Mechanics=>"Mechanics", View.Live=>"Live game", View.Animations=>"Battle animations", _=>"Item library" };
         bool supported=primary?.Supported==true;

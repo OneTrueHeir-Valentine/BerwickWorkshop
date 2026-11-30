@@ -188,16 +188,16 @@ public partial class MainWindow
         if (path.ProjectDestinationClassId is int projectClass && projectClass != path.DestinationClassId)
             PromotionIdentity.Text += $"  ·  Project destination class 0x{projectClass:X2}";
         AddSection(PromotionDetails, "Verification");
-        AddText(PromotionDetails, $"{path.EvidenceLabel}. This refers to the original scripts, not an in-game test.");
+        AddText(PromotionDetails, $"{path.EvidenceLabel}. Checked against the original scripts. This is not a gameplay test.");
         if (path.Evidence != EvidenceLevel.Verified)
-            AddText(PromotionDetails, "Some parts of this route are still unknown. Only identified fields can be edited; experimental edits need testing.");
+            AddText(PromotionDetails, "Some requirements are still unknown. Test any experimental edits in game.");
         AddPromotionClassComparison(path);
         AddPromotionDestinationEditor(path);
         AddPromotionLevelEditor(path);
         AddPromotionThresholdEditors(path);
         AddPromotionWindowEditor(path);
         AddSection(PromotionDetails, "Original requirements");
-        AddText(PromotionDetails, "All requirement groups must be met. OR marks alternatives within a group.");
+        AddText(PromotionDetails, "Meet every group of requirements. Within an OR group, only one condition is needed.");
         foreach (var condition in path.KnownConditions)
         {
             AddText(PromotionDetails, condition.Scope);
@@ -236,10 +236,10 @@ public partial class MainWindow
                 AddText(PromotionDetails, "The application event could not be identified. Its address cannot be edited.");
         }
         AddSection(PromotionDetails, "Shared destination");
-        AddText(PromotionDetails, "Known callers: " + string.Join(", ", path.ConfirmedDestinationUsers
+        AddText(PromotionDetails, "Units known to use this destination: " + string.Join(", ", path.ConfirmedDestinationUsers
             .Select(id => CharacterDecoder.LoadRoster().FirstOrDefault(c => c.Id == id)?.Name ?? $"Unit 0x{id:X3}")) + ".");
         AddText(PromotionDetails, "Other units may use this route.");
-        AddSection(PromotionDetails, "Known downstream effects");
+        AddSection(PromotionDetails, "Effects on later events");
         if (path.KnownConsequences.Count == 0) AddText(PromotionDetails, "Not fully traced.");
         else foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
         AddSection(PromotionDetails, "Unresolved conditions");

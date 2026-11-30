@@ -63,6 +63,18 @@ internal static class AnimationCanvasTests
                 }
             }
         });
+        test("Low palette artwork survives the marker filter", () =>
+        {
+            var fixture = new AnimationFixture();
+            var texture = fixture.Files["0.tex"];
+            Array.Clear(texture);
+            texture[0] = 8;
+            var image = fixture.Set().Draw("m0_0", 3, 5, legacyCanvas: true);
+            Check(image.Pixels[(14 * image.Width + 12) * 4 + 3] == 255, "Low palette artwork was dropped");
+            texture[0] = 7;
+            var marker = fixture.Set().Draw("m0_0", 3, 5, legacyCanvas: true);
+            Check(marker.Pixels.Where((_, i) => i % 4 == 3).All(a => a == 0), "Marker-only tile was drawn");
+        });
         test("Concurrent canvas lookups keep the same bounds", () =>
         {
             var set = new AnimationFixture().Set();

@@ -112,7 +112,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 {
                     var mark = new Ellipse { Width = marker, Height = marker, Fill = Brushes.White, Stroke = Brushes.Black, StrokeThickness = 1.4, ToolTip = tip };
                     Canvas.SetLeft(mark,cx+shift-marker/2); Canvas.SetTop(mark,cy-marker/2); Panel.SetZIndex(mark,1); canvas.Children.Add(mark);
-                    var label = new TextBlock { Text = (map.Spots.ToList().IndexOf(here[0])+1).ToString(), FontSize = marker > 18 ? 11 : 9, FontWeight = FontWeights.SemiBold, IsHitTestVisible = false };
+                    var label = new TextBlock { Text = (map.Spots.ToList().IndexOf(here[0])+1).ToString(), Foreground = Brushes.Black, FontSize = marker > 18 ? 11 : 9, FontWeight = FontWeights.SemiBold, IsHitTestVisible = false };
                     label.Measure(new(double.PositiveInfinity,double.PositiveInfinity));
                     Canvas.SetLeft(label,cx+shift-label.DesiredSize.Width/2); Canvas.SetTop(label,cy-label.DesiredSize.Height/2); Panel.SetZIndex(label,2); canvas.Children.Add(label);
                 }
@@ -157,11 +157,11 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
     private void DrawBattleDetails(BattleMap map, MapEditorDocument document, MapSelectionState selection, List<MapPlacedUnit> placed,
         List<MapArrivalUnit> arrivals, IReadOnlyList<(int X,int Y)> deployList, Func<int,string> talkNames, MapRenderActions actions)
     {
-        MapText.Section(details,"Spots");
+        MapText.Section(details,"Event spots");
         if (map.Spots.Count == 0) MapText.Text(details,"None");
         for (int i = 0; i < map.Spots.Count; i++) { var s = map.Spots[i]; MapText.Text(details,$"{i+1}. {s.Name} at {s.X}, {s.Y}{(s.Unit != 0 ? " (one character only)" : "")}"); }
         MapText.Section(details,"Units at the start");
-        if (deployList.Count > 0) MapText.Text(details,$"Your army: {deployList.Count} hexes to place units{(document.Session?.IsEdited(EditSession.Deployments,map.Top) == true ? " (edited)" : "")}");
+        if (deployList.Count > 0) MapText.Text(details,$"Deployment spaces: {deployList.Count}{(document.Session?.IsEdited(EditSession.Deployments,map.Top) == true ? " (edited)" : "")}");
         if (map.Battle > 0) actions.DeploymentControls(map,deployList.Count);
         var everyUnit = document.AllUnits(map);
         if (everyUnit.Count > 0)
@@ -178,16 +178,16 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                     Padding = new(2,1,2,1), Cursor = Cursors.Hand, FontSize = 12 };
                 pick.Click += (_,_) => actions.SelectUnit(unit); list.Children.Add(pick);
             }
-            details.Children.Add(new Expander { Header = $"Every unit ({everyUnit.Count}), click one to select it", Content = list, Margin = new(0,4,0,8), FontSize = 12 });
+            details.Children.Add(new Expander { Header = $"All units ({everyUnit.Count})", Content = list, Margin = new(0,4,0,8), FontSize = 12 });
         }
         foreach (var team in placed.GroupBy(p => p.Place.Team).OrderBy(g => g.Key == 1 ? 0 : 1).ThenBy(g => g.Key))
         {
             var named = team.Where(p => p.Named).Select(p => p.Name).Distinct().ToList();
             MapText.Text(details,$"{TeamName(team.Key)}: {team.Count()} {(team.Count() == 1 ? "unit" : "units")}{(named.Count > 0 ? ", led by " + string.Join(", ",named) : "")}");
         }
-        if (placed.Count == 0) MapText.Text(details,"No army is placed when this battle opens; its units arrive through the battle's events.");
+        if (placed.Count == 0) MapText.Text(details,"No starting army. Units arrive through events.");
         if (placed.Count > 0 || deployList.Count > 0)
-            foreach (var (label,team,boxed) in new[] { ("Where your units can start",0,false), ("Enemy unit",1,true), ("Unit of another army",2,true), ("Leader or boss (gold edge)",1,true) })
+            foreach (var (label,team,boxed) in new[] { ("Deployment space",0,false), ("Enemy unit",1,true), ("Unit of another army",2,true), ("Leader or boss (gold border)",1,true) })
             {
                 if (boxed && label.StartsWith("Unit of") && !placed.Any(p => p.Place.Team >= 2)) continue;
                 Legend(label, new SolidColorBrush(boxed ? TeamColor(team) : Color.FromArgb(70,46,111,216)), new SolidColorBrush(label.StartsWith("Leader") ? Color.FromRgb(241,196,15) : boxed ? Colors.White : TeamColor(team)), boxed ? 3 : 0, label.StartsWith("Leader") ? 2 : boxed ? 1 : 2);
@@ -200,7 +200,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 var names = when.GroupBy(a => a.Name).Select(g => g.Count() > 1 ? $"{g.Key} ({g.Count()})" : g.Key);
                 MapText.Text(details,$"{char.ToUpperInvariant(when.Key[0])}{when.Key[1..]}: {string.Join(", ",names)}");
             }
-            Legend("Later arrival and its turn",Brushes.White,new SolidColorBrush(TeamColor(1)),3,2);
+            Legend("Reinforcement turn",Brushes.White,new SolidColorBrush(TeamColor(1)),3,2);
         }
         MapText.Section(details,"Armies");
         var ids = document.BattleArmies.GetValueOrDefault(map.Battle) ?? [];
@@ -210,9 +210,9 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
 
     private void Legend(string label, Brush fill, Brush stroke, double corner, double thickness)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0,0,0,4) };
+        var row = new DockPanel { Margin = new(0,0,0,4) };
         row.Children.Add(new Border { Width = 14, Height = 14, Background = fill, BorderBrush = stroke, CornerRadius = new(corner), BorderThickness = new(thickness), Margin = new(0,0,8,0) });
-        row.Children.Add(new TextBlock { Text = label, FontSize = 12 }); details.Children.Add(row);
+        row.Children.Add(new TextBlock { Text = label, FontSize = 12, TextWrapping = TextWrapping.Wrap }); details.Children.Add(row);
     }
 
     private static string When(Reinforcement r, Func<int,string> name)
@@ -220,7 +220,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
         string text = r.Turn is not int first ? r.Talk is { } talk ? $"when {(talk.Speaker == 0 ? "one of your units" : name(talk.Speaker))} talks to {name(talk.Listener)}" : r.Spot is { } spot ? spot.Name == "Event" ? $"when a unit sets off the spot at {spot.X}, {spot.Y}" : $"when a unit uses {spot.Name} at {spot.X}, {spot.Y}" : r.EveryTurn ? "at the start of a turn, when the battle's conditions are met" : "when an event in the battle happens"
             : r.LastTurn == first ? $"on turn {first}" : r.LastTurn is int last ? first <= 1 ? $"each turn up to turn {last}" : $"each turn from turn {first} to {last}" : $"each turn from turn {first}";
         if (r.Turn is not null && r.Spot is { } at) text += $", when a unit uses {(at.Name == "Event" ? "the spot" : at.Name)} at {at.X}, {at.Y}";
-        return r.Conditional && r.Spot is null && r.Turn is not null ? text + ", under conditions the battle checks" : text;
+        return r.Conditional && r.Spot is null && r.Turn is not null ? text + ", if event conditions are met" : text;
     }
     private static string TurnLabel(Reinforcement r) => r.Turn is not int first ? "" : r.LastTurn == first ? first.ToString() : $"{first}+";
     private static string TeamName(int team) => team switch { 0 => "Your army", 1 => "Enemy", _ => "Other army" };
