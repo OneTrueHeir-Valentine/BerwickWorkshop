@@ -51,10 +51,10 @@ internal static class ThemePalette
         try
         {
             string mode = File.ReadAllText(PreferencePath).Trim();
-            return Modes.Contains(mode) ? mode : Modes[0];
+            return Modes.Contains(mode) ? mode : Modes[1];
         }
-        catch (IOException) { return Modes[0]; }
-        catch (UnauthorizedAccessException) { return Modes[0]; }
+        catch (IOException) { return Modes[1]; }
+        catch (UnauthorizedAccessException) { return Modes[1]; }
     }
 
     internal static void SavePreference(string mode)

@@ -133,7 +133,7 @@ public partial class MainWindow
             ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
             : "Original promotion requirements are unavailable for this disc.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? "Unverified routes: " + string.Join(", ", catalogue.CoverageGaps.Select(g => g.Category))
+            ? "Some scripted class changes have not been traced."
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
@@ -188,7 +188,9 @@ public partial class MainWindow
         if (path.ProjectDestinationClassId is int projectClass && projectClass != path.DestinationClassId)
             PromotionIdentity.Text += $"  ·  Project destination class 0x{projectClass:X2}";
         AddSection(PromotionDetails, "Verification");
-        AddText(PromotionDetails, $"{path.EvidenceLabel}. Checked against the original scripts. This is not a gameplay test.");
+        AddText(PromotionDetails, path.Evidence == EvidenceLevel.Verified
+            ? "Promotion scripts traced. Not tested in game."
+            : "Only part of the promotion script has been traced.");
         if (path.Evidence != EvidenceLevel.Verified)
             AddText(PromotionDetails, "Some requirements are still unknown. Test any experimental edits in game.");
         AddPromotionClassComparison(path);

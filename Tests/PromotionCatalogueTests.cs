@@ -222,7 +222,7 @@ public static class PromotionCatalogueTests
                     || toggle.WriteAllowed
                     || !toggle.Evidence.Contains("not yet traced"))
                     throw new Exception("Owen's reference-only class toggle was misclassified or exposed for editing.");
-                if (original.OtherClassChanges.Count(x => x.EvidenceLabel == "Source observed") != 2
+                if (original.OtherClassChanges.Count(x => x.EvidenceLabel == "Partially traced") != 2
                     || original.OtherClassChanges.Skip(1).Any(x => x.WriteAllowed))
                     throw new Exception("Original unverified class-transition sites were lost or marked writable.");
                 if (original.Paths.Any(x => x.CharacterName == "Owen"))

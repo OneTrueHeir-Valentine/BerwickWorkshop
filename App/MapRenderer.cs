@@ -98,9 +98,9 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 {
                     var first = arriving[0];
                     string turn = TurnLabel(first.Place);
-                    double size = Math.Max(turn.Length > 1 ? 24 : 20, marker * 0.85);
+                    double size = Math.Max(turn.Length > 1 ? 20 : 16, h * 0.57);
                     var tag = new Border { Width = size, Height = size, CornerRadius = new(3), Background = Brushes.White, BorderBrush = new SolidColorBrush(TeamColor(first.Place.Team)), BorderThickness = new(2), ToolTip = tip,
-                        Child = MarkerText(turn, 11) };
+                        Child = MarkerText(turn, Math.Min(11, size - 6)) };
                     tag.SnapsToDevicePixels = true;
                     tag.UseLayoutRounding = true;
                     bool crowded = standing is not null || here is not null;
@@ -115,8 +115,8 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 if (here is not null)
                 {
                     string number = (map.Spots.ToList().IndexOf(here[0])+1).ToString();
-                    double size = Math.Max(number.Length > 1 ? 24 : 20, marker);
-                    var mark = new Border { Width = size, Height = size, Background = Brushes.White, BorderBrush = Brushes.Black, BorderThickness = new(1.4), CornerRadius = new(size/2), ToolTip = tip, SnapsToDevicePixels = true, UseLayoutRounding = true, Child = MarkerText(number, 12) };
+                    double size = Math.Max(number.Length > 1 ? 20 : 16, h * 0.57);
+                    var mark = new Border { Width = size, Height = size, Background = Brushes.White, BorderBrush = Brushes.Black, BorderThickness = new(1.4), CornerRadius = new(size/2), ToolTip = tip, SnapsToDevicePixels = true, UseLayoutRounding = true, Child = MarkerText(number, Math.Min(12, size - 5)) };
                     Canvas.SetLeft(mark,Math.Round(cx+shift-size/2)); Canvas.SetTop(mark,Math.Round(cy-size/2)); Panel.SetZIndex(mark,2); canvas.Children.Add(mark);
                 }
             }
@@ -136,7 +136,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
 
     private static TextBlock MarkerText(string text, double size)
     {
-        var label = new TextBlock { Text = text, Foreground = Brushes.Black, FontSize = size, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        var label = new TextBlock { Text = text, Foreground = Brushes.Black, FontSize = size, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0), Padding = new Thickness(0), IsHitTestVisible = false };
         TextOptions.SetTextFormattingMode(label, TextFormattingMode.Display);
         return label;
     }

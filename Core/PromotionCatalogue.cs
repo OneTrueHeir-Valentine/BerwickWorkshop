@@ -22,7 +22,7 @@ public sealed record PromotionPath(
     // Verified = exact original quest, caller and application bindings. Game acceptance remains separate.
     public EvidenceLevel Evidence => CheckEvent.HasValue && ApplicationEvent.HasValue
         ? EvidenceLevel.Verified : EvidenceLevel.SourceObserved;
-    public string EvidenceLabel => Evidence == EvidenceLevel.Verified ? "Verified route" : "Source observed";
+    public string EvidenceLabel => Evidence == EvidenceLevel.Verified ? "Script traced" : "Partially traced";
     public string MinimumLevelText => $"Level {ProjectMinimumLevel ?? MinimumLevel}";
     public string QuestText => QuestId is int id ? $"Quest {id}" : "Not traced";
     public string RootText => TownRoot is int id ? $"Event {id}" : "Not traced";
@@ -41,7 +41,7 @@ public sealed record OtherClassChange(
     string RemainingResearch)
 {
     public bool WriteAllowed => false;
-    public string EvidenceLabel => Mechanism == "Convert" ? "Inferred" : "Source observed";
+    public string EvidenceLabel => Mechanism == "Convert" ? "Inferred" : "Partially traced";
 }
 
 public sealed record PromotionCatalogueResult(

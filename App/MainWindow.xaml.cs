@@ -1179,6 +1179,7 @@ public partial class MainWindow : Window
             AddSection(panel,"Class base plus bonus");
             foreach(var (label,value) in new[]{("HP",k.Hp+c.HpBonus),("Strength",k.Strength+c.StrengthBonus),("Defense",k.Defense+c.DefenseBonus),("Agility",k.Agility+c.AgilityBonus),("Mind",k.Mind+c.MindBonus),("Move",k.Move)}) AddPair(panel,label,value.ToString());
         }
+        AddPair(panel,"Luck",c.Luck.ToString());
         AddSection(panel,"Bonus over class base");
         foreach(var (label,value) in new[]{("HP",c.HpBonus),("Strength",c.StrengthBonus),("Defense",c.DefenseBonus),("Agility",c.AgilityBonus),("Mind",c.MindBonus)}) AddPair(panel,label,CharacterRecord.Signed(value));
         if(c.WeaponLevels.Count>0){AddSection(panel,"Weapon levels");foreach(var w in c.WeaponLevels)AddPair(panel,w.Weapon,CharacterRecord.WeaponLevel(w.Value));}
@@ -1239,6 +1240,7 @@ public partial class MainWindow : Window
             Section("Base stats");
             foreach(var (label,value) in new[]{("HP",k.Hp+c.HpBonus),("Strength",k.Strength+c.StrengthBonus),("Defense",k.Defense+c.DefenseBonus),("Agility",k.Agility+c.AgilityBonus),("Mind",k.Mind+c.MindBonus),("Move",k.Move)}) Pair(label,value.ToString());
         }
+        Pair("Luck",c.Luck.ToString());
         Section("Bonus over class base");
         foreach(var (label,value) in new[]{("HP",c.HpBonus),("Strength",c.StrengthBonus),("Defense",c.DefenseBonus),("Agility",c.AgilityBonus),("Mind",c.MindBonus)}) Pair(label,CharacterRecord.Signed(value));
         characterDetailPanel=tabs[1];
@@ -1724,7 +1726,7 @@ public partial class MainWindow : Window
                     picker.ItemsPanel=new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
                     picker.SelectedValue=session.Value(section.Table,target.Id,field.Key);
                     System.Windows.Automation.AutomationProperties.SetName(picker,$"{section.Title}: {field.Label}");
-                    host.Children.Add(WithChoiceSearch(picker, options, field.Label));
+                    host.Children.Add(WithChoiceSearch(picker, options, field.Label, field.ItemReference));
                     var pickerError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                     host.Children.Add(pickerError);editors.Add((section.Table,field,picker,pickerError));
                     continue;
