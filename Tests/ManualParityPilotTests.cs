@@ -92,6 +92,93 @@ public static class ManualParityPilotTests
             growth["learned1Skill"] = 5; growth["learned1Level"] = 9;
             ManualParityGuards.ValidateLearned(growth, new HashSet<string>{"learned1Skill", "learned1Level"});
         });
+        test("Project loading rejects equipment and learned skill edits refused by the editor", () =>
+        {
+            var disc = BulkEditTests.Fixture();
+            var session = new EditSession(disc);
+
+            void CheckEdit(string table, string field, int value)
+            {
+                int original = session.OriginalValue(table, 1, field);
+                Assert(original != value, "Fixture must change the original value.");
+                Throws(() => session.Apply(table, 1, new Dictionary<string, int> { [field] = value }));
+                var project = System.Text.Json.Nodes.JsonNode.Parse(session.ToJson())!;
+                project["changes"] = new System.Text.Json.Nodes.JsonArray(
+                    new System.Text.Json.Nodes.JsonObject
+                    {
+                        ["table"] = table, ["id"] = 1, ["field"] = field,
+                        ["original"] = original, ["value"] = value
+                    });
+                Throws(() => EditSession.FromJson(disc, project.ToJsonString()));
+                Assert(!session.CanUndo, "Rejected edit changed the session.");
+            }
+
+            CheckEdit(EditSession.Characters, "mainhandSlot", 1);
+            CheckEdit(EditSession.Characters, "item1Lock", 1);
+            CheckEdit(EditSession.Growths, "learned1Level", 4);
+
+            session.Apply(EditSession.Growths, 1, new Dictionary<string, int>
+            {
+                ["learned1Skill"] = 5, ["learned1Level"] = 9
+            });
+            var reopened = EditSession.FromJson(disc, session.ToJson());
+            Assert(reopened.Value(EditSession.Growths, 1, "learned1Skill") == 5
+                && reopened.Value(EditSession.Growths, 1, "learned1Level") == 9,
+                "Valid learned skill did not survive the project round trip.");
+        });
+        test("Projects larger than four MiB save and reopen", () =>
+        {
+            var session = new EditSession(BulkEditTests.Fixture());
+            string dir = Path.Combine(Path.GetTempPath(), $"bw-project-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string path = Path.Combine(dir, "project.bwproj");
+                session.Save(path);
+                session.Apply(EditSession.Items, 1, new Dictionary<string, int> { ["might"] = 9 });
+                session.Save(path, new string('x', 5 * 1024 * 1024));
+                Assert(new FileInfo(path).Length > 4 * 1024 * 1024, "Project did not exceed the old limit.");
+                Assert(!session.IsDirty && EditSession.Load(session.Disc, path).Value(EditSession.Items, 1, "might") == 9,
+                    "Large project did not survive the round trip.");
+                Assert(Directory.GetFiles(dir).Length == 1, "Save left a temporary file.");
+                foreach (var encoding in new System.Text.Encoding[]
+                    { new System.Text.UTF8Encoding(true), System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode, System.Text.Encoding.UTF32 })
+                {
+                    File.WriteAllText(path, session.ToJson(), encoding);
+                    Assert(EditSession.Load(session.Disc, path).Value(EditSession.Items, 1, "might") == 9,
+                        $"Project with {encoding.EncodingName} encoding did not reopen.");
+                }
+                File.WriteAllText(path, session.ToJson() + " invalid");
+                Throws(() => EditSession.Load(session.Disc, path));
+            }
+            finally { Directory.Delete(dir, true); }
+        });
+        test("Failed project save retains unsaved edits and removes temporary file", () =>
+        {
+            var session = new EditSession(BulkEditTests.Fixture());
+            string dir = Path.Combine(Path.GetTempPath(), $"bw-project-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string path = Path.Combine(dir, "project.bwproj");
+                session.Save(path);
+                byte[] previous = File.ReadAllBytes(path);
+                session.Apply(EditSession.Items, 1, new Dictionary<string, int> { ["might"] = 9 });
+                string blocked = Path.Combine(dir, "blocked.bwproj");
+                Directory.CreateDirectory(blocked);
+                bool failed = false;
+                try { session.Save(blocked); }
+                catch (IOException) { failed = true; }
+                catch (UnauthorizedAccessException) { failed = true; }
+                Assert(failed && session.IsDirty, "A failed save marked the project as saved.");
+                Assert(File.ReadAllBytes(path).AsSpan().SequenceEqual(previous), "A failed save changed the previous project.");
+                Assert(Directory.GetFiles(dir).Length == 1, "A failed save left a temporary file.");
+                session.Save(path);
+                Assert(!session.IsDirty && EditSession.Load(session.Disc, path).Value(EditSession.Items, 1, "might") == 9,
+                    "A normal save after failure did not work.");
+            }
+            finally { Directory.Delete(dir, true); }
+        });
         test("Manual parity changes remain source-observed experimental in evidence", () =>
         {
             Assert(ManualParityGuards.IsExperimentalField(EditSession.Growths, "learned1Skill"), "Learned edit not experimental.");
