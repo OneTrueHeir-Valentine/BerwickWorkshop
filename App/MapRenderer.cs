@@ -32,7 +32,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
         details.Children.Add(new TextBlock { Text = title, FontFamily = new("Georgia"), FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new(0,0,0,8) });
         if (map is null)
         {
-            details.Children.Add(new TextBlock { Text = "This battle's map could not be read.", TextWrapping = TextWrapping.Wrap, Foreground = (Brush)details.FindResource("Muted") });
+            details.Children.Add(new TextBlock { Text = "This battle's map could not be read.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("Muted") });
             return;
         }
         var geometry = MapGeometry.ForSize(options.Size);
@@ -123,7 +123,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
             map.KindAt(selected.X, selected.Y) != BattleMaps.Border)
             DrawSelectionOutline(geometry, selected.X, selected.Y);
 
-        details.Children.Add(new TextBlock { Text = $"{map.Width} by {map.Height} hexes, file {map.File}", Foreground = (Brush)details.FindResource("Muted"), FontSize = 12, Margin = new(0,0,0,10) });
+        details.Children.Add(new TextBlock { Text = $"{map.Width} by {map.Height} hexes, file {map.File}", Foreground = ThemePalette.Brush("Muted"), FontSize = 12, Margin = new(0,0,0,10) });
         if (map.Battle == 0) MapText.Text(details, "No event in the game starts a battle on this map. Some belong to quests that are listed in the game's data but never offered.");
         else DrawBattleDetails(map,document,selection,placed,arrivals,deployList,talkNames,actions);
         MapText.Section(details,"Terrain");
@@ -233,7 +233,7 @@ internal static class MapText
     {
         var grid = new Grid { Margin = new(0,0,0,7) };
         grid.ColumnDefinitions.Add(new()); grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        grid.Children.Add(new TextBlock { Text = label, Foreground = (Brush)panel.FindResource("Muted"), FontSize = 13, TextWrapping = TextWrapping.Wrap });
+        grid.Children.Add(new TextBlock { Text = label, Foreground = ThemePalette.Brush("Muted"), FontSize = 13, TextWrapping = TextWrapping.Wrap });
         var text = new TextBlock { Text = value, FontWeight = FontWeights.SemiBold, Margin = new(12,0,0,0) };
         Grid.SetColumn(text,1); grid.Children.Add(text); panel.Children.Add(grid);
     }

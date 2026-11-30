@@ -144,7 +144,7 @@ public partial class MainWindow
         if(animationTable is not { } table || AnimationList.SelectedValue is not int value)return;
         int? keepSet=AnimationSetBox.SelectedValue as int?;
         AnimationDetails.Children.Clear();
-        var muted=(Brush)FindResource("Muted");
+        var muted=ThemePalette.Brush("Muted");
         void Heading(string text)=>AnimationDetails.Children.Add(new TextBlock{Text=text,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,12,0,4)});
         void Line(string text,bool dim=false)=>AnimationDetails.Children.Add(new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,3),Foreground=dim?muted:ThemePalette.Brush("Ink")});
         void Row(string text,bool edited,Action change)
@@ -262,7 +262,7 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock{Text=$"Map sprite of {ClassTitle(classId)}",FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)});
         panel.Children.Add(new Border{Background=ThemePalette.Brush("WarningSurface"),BorderBrush=ThemePalette.Brush("WarningLine"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
             Child=new TextBlock{Text="Every unit of this class shows the chosen class's map sprite, with that class's frame count and size. Battle animations are set separately in the rows above.",TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("WarningInk")}});
-        panel.Children.Add(new TextBlock{Text="Use the map sprite of",Foreground=(Brush)FindResource("Muted"),FontSize=13,Margin=new Thickness(0,0,0,4)});
+        panel.Children.Add(new TextBlock{Text="Use the map sprite of",Foreground=ThemePalette.Brush("Muted"),FontSize=13,Margin=new Thickness(0,0,0,4)});
         var picker=new ComboBox{ItemsSource=choices,DisplayMemberPath="Text",SelectedValuePath="Value",IsTextSearchEnabled=true,Padding=new Thickness(6,4,6,4),Margin=new Thickness(0,0,0,10)};
         picker.ItemsPanel=new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
         if(selected!=0)picker.SelectedValue=selected;
@@ -335,7 +335,7 @@ public partial class MainWindow
 
         // Set details go under the class rows, replacing any shown for the previous set.
         while(AnimationDetails.Children.Count>0 && AnimationDetails.Children[^1] is FrameworkElement { Tag: "set" })AnimationDetails.Children.RemoveAt(AnimationDetails.Children.Count-1);
-        var muted=(Brush)FindResource("Muted");
+        var muted=ThemePalette.Brush("Muted");
         void Add(string text,bool bold=false)=>AnimationDetails.Children.Add(new TextBlock{Text=text,Tag="set",TextWrapping=TextWrapping.Wrap,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,Margin=new Thickness(0,bold?12:0,0,bold?4:3),Foreground=bold?ThemePalette.Brush("Ink"):muted});
         Add(AnimationSet.FileName(number),true);
 

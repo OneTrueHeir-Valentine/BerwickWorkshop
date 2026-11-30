@@ -8,8 +8,8 @@ public partial class MainWindow
 {
     private List<PromotionPath> promotionRows = [];
     private bool promotionStacked;
-    private double promotionWideShare = 0.42;
-    private double promotionStackedShare = 0.40;
+    private double promotionWideShare = ViewPreferences.Current.ReadSplit("PromotionsPage:columns", .42);
+    private double promotionStackedShare = ViewPreferences.Current.ReadSplit("PromotionsPage:rows", .40);
     private double promotionLastWidth = -1;
     private double promotionLastHeight = -1;
 
@@ -82,12 +82,18 @@ public partial class MainWindow
         if (promotionStacked)
         {
             if (PromotionSplit.ActualHeight > 10)
+            {
                 promotionStackedShare = Math.Clamp(PromotionListPane.ActualHeight / (PromotionSplit.ActualHeight - 10), 0.2, 0.8);
+                ViewPreferences.Current.SaveSplit("PromotionsPage:rows", promotionStackedShare);
+            }
         }
         else
         {
             if (PromotionSplit.ActualWidth > 12)
+            {
                 promotionWideShare = Math.Clamp(PromotionListPane.ActualWidth / (PromotionSplit.ActualWidth - 12), 0.2, 0.8);
+                ViewPreferences.Current.SaveSplit("PromotionsPage:columns", promotionWideShare);
+            }
         }
     }
 
@@ -114,20 +120,20 @@ public partial class MainWindow
         }
         OtherClassChangeGrid.ItemsSource = catalogue.OtherClassChanges;
         OtherClassChangeStatus.Text = catalogue.OriginalSourceVerified
-            ? "Separate from true promotions. These are documented behaviors, not yet verified native class-change bindings. They cannot be edited."
+            ? "Other ways units change class. These entries are for reference only."
             : "Open a verified original game image to view reference-only class changes.";
         PromotionSourceText.Text = catalogue.SourceDescription
             + (session?.ChangeCount > 0 && catalogue.OriginalSourceVerified
-                ? " Editing controls show current project values. Original-condition details remain source references."
+                ? " Editable fields show project values. Requirements below describe the original game."
                 : "");
         int? prior = (PromotionGrid.SelectedItem as PromotionPath)?.UnitId;
         PromotionGrid.ItemsSource = EvidenceVisibility.Filter(promotionRows, p => p.Evidence,
             PromotionVerifiedOnly.IsChecked == true).ToList();
         PromotionCount.Text = catalogue.OriginalSourceVerified
-            ? $"{promotionRows.Count} source-verified literal promotion callers. This is not a complete promotion-path inventory."
+            ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
             : "Original promotion conditions are unavailable for this source.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? "Research gaps: " + string.Join("  |  ", catalogue.CoverageGaps.Select(g => g.Category))
+            ? "Not yet traced: " + string.Join(", ", catalogue.CoverageGaps.Select(g => g.Category))
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
@@ -181,17 +187,17 @@ public partial class MainWindow
             + $"  ·  {path.MinimumLevelText}";
         if (path.ProjectDestinationClassId is int projectClass && projectClass != path.DestinationClassId)
             PromotionIdentity.Text += $"  ·  Project destination class 0x{projectClass:X2}";
-        AddSection(PromotionDetails, "Evidence and safety");
-        AddText(PromotionDetails, $"{path.EvidenceLabel}. This describes the original source route, not gameplay acceptance.");
+        AddSection(PromotionDetails, "Verification");
+        AddText(PromotionDetails, $"{path.EvidenceLabel}. This refers to the original scripts, not an in-game test.");
         if (path.Evidence != EvidenceLevel.Verified)
-            AddText(PromotionDetails, "Some source and application details remain unverified. Exact, safely bound edits can be experimental; unresolved binary locations remain read-only.");
+            AddText(PromotionDetails, "Some parts of this route are still unknown. Only identified fields can be edited; experimental edits need testing.");
         AddPromotionClassComparison(path);
         AddPromotionDestinationEditor(path);
         AddPromotionLevelEditor(path);
         AddPromotionThresholdEditors(path);
         AddPromotionWindowEditor(path);
-        AddSection(PromotionDetails, "Known original conditions and interpretation");
-        AddText(PromotionDetails, "Eligibility groups combine with AND. Internal OR conditions and class-dependent branches are shown explicitly.");
+        AddSection(PromotionDetails, "Original requirements");
+        AddText(PromotionDetails, "All requirement groups must be met. OR marks alternatives within a group.");
         foreach (var condition in path.KnownConditions)
         {
             AddText(PromotionDetails, condition.Scope);
@@ -214,12 +220,12 @@ public partial class MainWindow
         // post-application stage.
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
-            AddSection(PromotionDetails, "Native quest hashes and staged ceremony (source observed)");
-            AddText(PromotionDetails, "Original executable table verified across both original editions. Script-body parity, live quest refresh and gameplay are untested. Existing town-entry research is retained separately.");
+            AddSection(PromotionDetails, "Quest and ceremony data");
+            AddText(PromotionDetails, "Quest table checked on both original editions. Script equivalence, quest refresh and gameplay still need testing.");
             AddPair(PromotionDetails, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
             AddPair(PromotionDetails, "Native application", $"{native.ApplicationText} / {native.ApplicationHash}");
             if (native.IntroEvent is int intro)
-                AddPair(PromotionDetails, "Quest introduction", $"Event {intro} (NOT the application pointer)");
+                AddPair(PromotionDetails, "Quest introduction", $"Event {intro} (not the application event)");
             AddPair(PromotionDetails, "Conversion request event", $"Event {native.ConversionEvent}");
             AddPair(PromotionDetails, "Scene setup after application", native.SceneSetup);
             AddPair(PromotionDetails, "Ceremony branches", string.Join(", ", native.SceneEvents.Select(e => $"Event {e}")));
@@ -227,12 +233,12 @@ public partial class MainWindow
                 AddPair(PromotionDetails, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
             AddText(PromotionDetails, native.ResearchNote);
             if (!native.ResolvedApplication)
-                AddText(PromotionDetails, "The original quest application hash did not resolve in the indexed event table. Do not substitute the intro event or allow a native application writer.");
+                AddText(PromotionDetails, "The application event could not be identified. Its address cannot be edited.");
         }
         AddSection(PromotionDetails, "Shared destination");
         AddText(PromotionDetails, "Known callers: " + string.Join(", ", path.ConfirmedDestinationUsers
             .Select(id => CharacterDecoder.LoadRoster().FirstOrDefault(c => c.Id == id)?.Name ?? $"Unit 0x{id:X3}")) + ".");
-        AddText(PromotionDetails, "Other native and computed callers may exist. This is not a complete list of affected units.");
+        AddText(PromotionDetails, "Other units may use this route.");
         AddSection(PromotionDetails, "Known downstream effects");
         if (path.KnownConsequences.Count == 0) AddText(PromotionDetails, "Not fully traced.");
         else foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);

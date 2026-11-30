@@ -21,7 +21,7 @@ public partial class MainWindow
             return;
         }
         AddText(PromotionDetails, $"Project starting class: {source.Name} ({source.IdText}). Destination: {target.Name} ({target.IdText}).");
-        AddText(PromotionDetails, "These are differences between class records, not guaranteed stat gains at promotion. Current character growth, learned and personal skills, equipment, and scripted rewards are not included. Weapon caps do not prove weapon permission.");
+        AddText(PromotionDetails, "Class base differences, not guaranteed promotion gains. Excludes personal growths, skills, equipment and event rewards.");
         var grid = new Grid { Margin = new Thickness(0, 4, 0, 8) };
         foreach (double weight in new[] { 2.2, 1.2, 1.2, 1.0 })
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(weight, GridUnitType.Star) });
@@ -41,14 +41,14 @@ public partial class MainWindow
         foreach (var (skill, id) in new[] { ("Pitchfork", 239), ("Lance", 240), ("Blade", 241) })
             grants[skill] = session is not null && session.IsRuleAvailable(id)
                 ? session.Value(EditSession.Rules, id, GameRules.ById(id).Key) : null;
-        AddText(PromotionDetails, "Weapon permission here means the class record and its configured class skill grants. Personal or learned skills, food, item restrictions, ammunition and animations may change actual usability.");
+        AddText(PromotionDetails, "Weapon permissions include class skills. Personal skills, food, item restrictions, ammunition and animations can affect actual use.");
         foreach (var item in PromotionClassComparison.Compare(source, target, grants))
             Row([item.Field, item.Source, item.Destination, item.Difference]);
         PromotionDetails.Children.Add(grid);
         if (character is not null)
         {
             AddSection(PromotionDetails, "Starting equipment and destination class");
-            AddText(PromotionDetails, "Starting inventory is a project reference, not the inventory at the time of promotion. The original ceremony and reward information remains in the event route below.");
+            AddText(PromotionDetails, "Shows starting inventory, not equipment held at promotion. See the event route for original rewards.");
             var items = session?.EditedItems() ?? primary?.Items;
             if (NativePromotionRoutes.ForUnit(path.UnitId)?.KnownItemRequest is { } request)
             {

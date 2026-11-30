@@ -139,7 +139,7 @@ public partial class MainWindow
         int originalLength=font.Decode(loaded.Texts[row.Id].Bytes).Length;
         GameTextNote.Text=missing.Count>0?$"The game's font has no {string.Join(" ",missing)}. Use other characters."
             :$"{text.Length} characters (the disc's text has {originalLength}). Longer names may not fit the space the game draws them in.";
-        GameTextNote.Foreground=missing.Count>0?ThemePalette.Brush("ErrorInk"):(Brush)FindResource("Muted");
+        GameTextNote.Foreground=missing.Count>0?ThemePalette.Brush("ErrorInk"):ThemePalette.Brush("Muted");
         ApplyGameTextButton.IsEnabled=missing.Count==0 && text.Length>0;
     }
     private void ApplyGameText(object sender,RoutedEventArgs e)
@@ -345,7 +345,7 @@ public partial class MainWindow
     private void AddPair(Panel panel,string label,string value)
     {
         var grid=new Grid {Margin=new Thickness(0,0,0,7)};grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
-        grid.Children.Add(new TextBlock {Text=label,Foreground=(Brush)FindResource("Muted"),FontSize=13,TextWrapping=TextWrapping.Wrap});
+        grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted"),FontSize=13,TextWrapping=TextWrapping.Wrap});
         var v=new TextBlock {Text=value,FontWeight=FontWeights.SemiBold,Margin=new Thickness(12,0,0,0)};Grid.SetColumn(v,1);grid.Children.Add(v);panel.Children.Add(grid);
     }
     private static readonly string[] CharacterTables=[EditSession.Characters,EditSession.Growths,EditSession.Partners,EditSession.Bags,EditSession.Mercenaries];
@@ -387,7 +387,7 @@ public partial class MainWindow
         void Cell(int row,int col,string text,bool head)
         {
             var t=new TextBlock{Text=text,FontSize=13,Margin=new Thickness(0,0,0,5),HorizontalAlignment=col==0?HorizontalAlignment.Left:HorizontalAlignment.Right};
-            if(head||col==0)t.Foreground=(Brush)FindResource("Muted");else t.FontWeight=FontWeights.SemiBold;
+            if(head||col==0)t.Foreground=ThemePalette.Brush("Muted");else t.FontWeight=FontWeights.SemiBold;
             Grid.SetRow(t,row);Grid.SetColumn(t,col);table.Children.Add(t);
         }
         table.RowDefinitions.Add(new RowDefinition());Cell(0,0,"Level",true);
@@ -409,7 +409,7 @@ public partial class MainWindow
     private void Pair(string label,string value)
     {
         var grid=new Grid {Margin=new Thickness(0,0,0,7)};grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
-        grid.Children.Add(new TextBlock {Text=label,Foreground=(Brush)FindResource("Muted"),FontSize=13,TextWrapping=TextWrapping.Wrap});
+        grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted"),FontSize=13,TextWrapping=TextWrapping.Wrap});
         var v=new TextBlock {Text=value,FontWeight=FontWeights.SemiBold,Margin=new Thickness(12,0,0,0)};Grid.SetColumn(v,1);grid.Children.Add(v);(characterDetailPanel??CharacterFields).Children.Add(grid);
     }
     private void RemoveComparison(object sender,RoutedEventArgs e)

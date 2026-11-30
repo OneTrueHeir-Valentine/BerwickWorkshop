@@ -71,6 +71,7 @@ public static class ResponsiveSplit
         private double rowShare = .44;
 
         public bool Stacked { get; private set; }
+        private string preferenceKey = "";
 
         public void Start()
         {
@@ -107,6 +108,15 @@ public static class ResponsiveSplit
 
                 // The column minimums would stop the list and details from stacking. The breakpoint and the
                 // clamps below keep both readable instead.
+                preferenceKey = grid.Name;
+                for (DependencyObject? parent = grid; preferenceKey.Length == 0 && parent is not null;
+                    parent = LogicalTreeHelper.GetParent(parent))
+                    if (parent is FrameworkElement element && element.Name.EndsWith("Page", StringComparison.Ordinal))
+                        preferenceKey = element.Name;
+                if (ViewPreferences.Current.SplitShares.TryGetValue(preferenceKey + ":columns", out double saved) && double.IsFinite(saved))
+                    columnShare = Math.Clamp(saved, .2, .8);
+                if (ViewPreferences.Current.SplitShares.TryGetValue(preferenceKey + ":rows", out double rows) && double.IsFinite(rows))
+                    rowShare = Math.Clamp(rows, .2, .8);
                 foreach (var column in grid.ColumnDefinitions) column.MinWidth = 0;
                 grid.RowDefinitions.Add(new RowDefinition());
                 grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
@@ -160,7 +170,7 @@ public static class ResponsiveSplit
         {
             double available = width - splitterWidth;
             // Until the splitter is moved, the details keep the width the page was designed with.
-            columnShare ??= Math.Clamp((available - originalDetailsWidth) / available, .2, .8);
+            columnShare ??= Math.Clamp(grid.Name == "SkillsSplit" ? 320 / available : (available - originalDetailsWidth) / available, .2, .8);
             double listWidth = Math.Clamp(available * columnShare.Value, MinimumList,
                 Math.Max(MinimumList, available - MinimumDetails));
             grid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
@@ -191,13 +201,19 @@ public static class ResponsiveSplit
             {
                 double available = grid.ActualHeight - StackedSplitter;
                 if (available > 0)
+                {
                     rowShare = Math.Clamp(grid.RowDefinitions[0].ActualHeight / available, .2, .8);
+                    if (preferenceKey.Length > 0) ViewPreferences.Current.SaveSplit(preferenceKey + ":rows", rowShare);
+                }
             }
             else
             {
                 double available = grid.ActualWidth - splitterWidth;
                 if (available > 0)
+                {
                     columnShare = Math.Clamp(grid.ColumnDefinitions[0].ActualWidth / available, .2, .8);
+                    if (preferenceKey.Length > 0) ViewPreferences.Current.SaveSplit(preferenceKey + ":columns", columnShare.Value);
+                }
             }
             Adjust(grid.ActualWidth, grid.ActualHeight);
         }

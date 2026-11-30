@@ -34,6 +34,17 @@ internal static class ResponsiveLayoutXamlTests
                     Check((Math.Max(a,b) + .05) / (Math.Min(a,b) + .05) >= minimum, $"Theme {i}: {fg} on {bg}");
                 }
         });
+        test("Dropdowns use theme resources for both selection and popup", () =>
+        {
+            var app = XDocument.Load(AccessKeyTests.SourceFile("App", "App.xaml"));
+            var combo = app.Descendants(Wpf + "Style").Single(s => (string?)s.Attribute("TargetType") == "ComboBox");
+            var popup = combo.Descendants(Wpf + "Popup").Single();
+            Check((string?)popup.Attribute(Xaml + "Name") == "PART_Popup", "Dropdown template must expose the popup part.");
+            Check((string?)popup.Element(Wpf + "Border")?.Attribute("Background") == "{DynamicResource Surface}", "Popup background must follow the selected theme.");
+            Check(combo.Descendants(Wpf + "TextBox").Any(b => (string?)b.Attribute(Xaml + "Name") == "PART_EditableTextBox"), "Editable dropdowns need their text part.");
+            var item = app.Descendants(Wpf + "Style").Single(s => (string?)s.Attribute("TargetType") == "ComboBoxItem");
+            Check(item.Descendants(Wpf + "Setter").Any(s => (string?)s.Attribute("Property") == "Foreground" && (string?)s.Attribute("Value") == "{DynamicResource Ink}"), "Dropdown text must follow the selected theme.");
+        });
         test("Skills and rules keep search outside the scrolling cards", () =>
         {
             var root = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;

@@ -78,17 +78,23 @@ internal static class ThemePalette
         catch (IOException) { return false; }
     }
 
+    private static readonly Dictionary<string, SolidColorBrush> LiveBrushes = new();
+
     internal static void Apply(Application app, string mode, bool dark)
     {
+#pragma warning disable WPF0001
+        app.ThemeMode = SystemParameters.HighContrast ? System.Windows.ThemeMode.System
+            : dark ? System.Windows.ThemeMode.Dark : System.Windows.ThemeMode.None;
+#pragma warning restore WPF0001
         foreach (var (key, colors) in Colors)
         {
             string hex = mode == Modes[2] ? colors.Warm : dark ? colors.Dark : colors.Light;
-            app.Resources[key] = Create(hex);
+            SetBrush(app, key, Create(hex).Color);
         }
         if (!SystemParameters.HighContrast) return;
         foreach (string key in Colors.Keys)
         {
-            app.Resources[key] = key switch
+            var brush = key switch
             {
                 "SelectedSurface" or "NavActive" or "ActionFill" => SystemColors.HighlightBrush,
                 "SelectedInk" or "ActionInk" => SystemColors.HighlightTextBrush,
@@ -96,11 +102,21 @@ internal static class ThemePalette
                 "Line" or "ControlLine" or "FocusLine" or "GridLine" or "NavDivider" or "NavThumb" or "WarningLine" => SystemColors.WindowTextBrush,
                 _ => SystemColors.WindowBrush
             };
+            SetBrush(app, key, brush.Color);
         }
     }
 
-    internal static Brush Brush(string key) => Application.Current?.TryFindResource(key) as Brush
-        ?? Create(Colors[key].Light);
+    private static void SetBrush(Application app, string key, Color color)
+    {
+        if (!LiveBrushes.TryGetValue(key, out var brush) || brush.IsFrozen)
+            LiveBrushes[key] = brush = new SolidColorBrush(color);
+        else
+            brush.Color = color;
+        app.Resources[key] = new SolidColorBrush(color);
+    }
+
+    internal static Brush Brush(string key) => LiveBrushes.TryGetValue(key, out var brush)
+        ? brush : Create(Colors[key].Light);
 
     private static SolidColorBrush Create(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
 }

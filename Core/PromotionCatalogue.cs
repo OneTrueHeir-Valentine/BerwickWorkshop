@@ -233,7 +233,7 @@ public static class PromotionCatalogue
                 facts.AsReadOnly(), consequences.AsReadOnly(), unknown.AsReadOnly(), users[destination]));
         }
         return new(true,
-            $"Static conditions for verified {recognized.Name}. Live eligibility is unknown; project edits are not included.",
+            $"Original promotion requirements ({recognized.Name}). Does not check live eligibility or edited scripts.",
             paths.OrderBy(p => p.CharacterName, StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly(), KnownGaps, DocumentedOtherChanges);
     }
 
