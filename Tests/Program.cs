@@ -129,6 +129,7 @@ if (args is ["--maps"])
     EventCallFactsTests.Run(Test);
 #if WINDOWS
     StartingPlacementWindowTests.Run(Test);
+    TabLayoutTests.Run(Test);
 #endif
     Console.WriteLine($"{passed} passed, {failed} failed");
     return failed == 0 ? 0 : 1;
@@ -218,6 +219,7 @@ EmblemTests.Run(Test);
 ResponsiveLayoutXamlTests.Run(Test);
 #if WINDOWS
 ResponsiveSplitTests.Run(Test);
+TabLayoutTests.Run(Test);
 #endif
 
 Test("Every skill has an explanation in plain text",()=>{

@@ -84,10 +84,26 @@ internal static class ResponsiveLayoutXamlTests
             var main = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
             var apply = main.Descendants(Wpf + "Button").Single(e => (string?)e.Attribute("Content") == "Apply all");
             Check((string?)apply.Attribute("Click") == "ApplyEdit" && !apply.Ancestors(Wpf + "ScrollViewer").Any(), "Character Apply all must stay outside the scrolling form.");
-            var app = XDocument.Load(AccessKeyTests.SourceFile("App", "App.xaml")).Root!;
-            var style = app.Descendants(Wpf + "Style").Single(e => (string?)e.Attribute(Xaml + "Key") == "CharacterTabs");
-            Check(style.Descendants(Wpf + "WrapPanel").Any() && !style.Descendants(Wpf + "TabPanel").Any(), "Character tab rows must not reorder on selection.");
             Check(!main.Descendants().Any(e => (string?)e.Attribute(Xaml + "Name") == "PromotionVerifiedOnly"), "Promotion list must not hide partially traced routes.");
+        });
+        test("All tab controls share a fixed-order header layout", () =>
+        {
+            var app = XDocument.Load(AccessKeyTests.SourceFile("App", "App.xaml")).Root!;
+            var style = app.Descendants(Wpf + "Style").Single(e => (string?)e.Attribute("TargetType") == "TabControl");
+            Check(style.Attribute(Xaml + "Key") is null, "The tab style must apply to controls created in code as well as XAML.");
+            Check(style.Descendants(Wpf + "WrapPanel").Any() && !style.Descendants(Wpf + "TabPanel").Any(), "Tab rows must not reorder on selection.");
+            Check(style.Descendants(Wpf + "ContentPresenter").Any(e => (string?)e.Attribute(Xaml + "Name") == "PART_SelectedContentHost"), "Tabs must display the selected page.");
+            var folder = Path.GetDirectoryName(AccessKeyTests.SourceFile("App", "App.xaml"))!;
+            foreach (var file in Directory.EnumerateFiles(folder, "*.xaml", SearchOption.TopDirectoryOnly))
+            {
+                var document = XDocument.Load(file);
+                foreach (var tab in document.Descendants(Wpf + "TabControl"))
+                    Check(tab.Attribute("Style") is null && tab.Attribute("Template") is null && tab.Attribute("ItemsPanel") is null
+                        && !tab.Elements().Any(e => e.Name.LocalName is "TabControl.Template" or "TabControl.ItemsPanel" or "TabControl.Style"),
+                        $"{Path.GetFileName(file)} overrides the shared tab layout.");
+            }
+            foreach (var file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.TopDirectoryOnly))
+                Check(!File.ReadAllText(file).Contains("FindResource(\"CharacterTabs\")"), $"{Path.GetFileName(file)} uses the old character tab style.");
         });
         test("Responsive layout is enabled on the list and details pages", () =>
         {
