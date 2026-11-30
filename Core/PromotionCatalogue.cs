@@ -34,7 +34,7 @@ public sealed record PromotionPath(
     public bool CallerSetComplete => false;
 }
 
-/// <summary>Fail-closed, immutable results of a source-identified static catalogue lookup.</summary>
+/// <summary>A known gap in the original promotion catalogue.</summary>
 public sealed record PromotionCoverageGap(string Category, string Description);
 
 /// <summary>Known non-promotion behavior recorded separately from promotion eligibility.</summary>
@@ -159,7 +159,7 @@ public static class PromotionCatalogue
             var unknown = new List<string>
             {
                 "Current level, class, team, flags and quest availability require a running game.",
-                "Other units may use this class through scripts or game code not yet traced.",
+                "Other characters may reach this class through events not yet traced.",
                 "Quest list refresh timing is unknown."
             };
             int? quest = PromotionQuestWindows.QuestFor(unit), check = null, application = null, root = null;
@@ -186,7 +186,7 @@ public static class PromotionCatalogue
                     facts.Add(new("Caller gate", "No additional outer predicate in the inspected caller; shared helper gates still apply"));
                     break;
                 default:
-                    unknown.Add("Original outer caller predicate is not fully verified for this path.");
+                    unknown.Add("Some conditions in the calling event remain unconfirmed.");
                     break;
             }
             switch (unit)
@@ -221,7 +221,7 @@ public static class PromotionCatalogue
                 case 132: // Enid: event 876 is native QUEST INTRO, not a resolved clear/application hash.
                     (quest,check,application,root) = (158,364,null,1129);
                     consequences.Add("Quest 158 introduction event 876 requests unit 132 / class 121 conversion via helper 188, branches into scenes and contains an item-256 reference.");
-                    unknown.Add("Original quest 158 clear/application hash 0x7057955C has no indexed event ID; event 876 must not be described as the verified clear event.");
+                    unknown.Add("The quest 158 completion hash 0x7057955C has no known event ID. Event 876 is the introduction, not a confirmed completion event.");
                     facts.Add(new("Quest", "Campaign counter T from 7 through 12; internal phase filter 1 and quest history also apply"));
                     facts.Add(new("Offer order", "Quest 140 can take priority before Enid's promotion offer"));
                     consequences.Add("Original event includes a town battle, item 256 delivery and flag 297 changes, with downstream Derrick-related conditions.");

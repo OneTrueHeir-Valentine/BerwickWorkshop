@@ -201,7 +201,7 @@ public partial class MainWindow
         AddPromotionLevelEditor(path);
         AddPromotionThresholdEditors(path);
         AddPromotionWindowEditor(path);
-        AddSection(PromotionDetails, "Original requirements at a glance");
+        AddSection(PromotionDetails, "Original requirements");
         AddText(PromotionDetails, $"Level {path.MinimumLevel} or higher. The character must be in the main team and not already in the destination class.");
         if (path.UnitId == 124)
         {
@@ -214,9 +214,9 @@ public partial class MainWindow
             if (proficiency is not null)
                 AddText(PromotionDetails, proficiency.Expression.Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or "));
         }
-        AddText(PromotionDetails, "Other story and recruitment checks may apply. See the full requirements below.");
+        AddText(PromotionDetails, "Other story or recruitment requirements may apply. Expand event details below.");
         var details = new StackPanel();
-        PromotionDetails.Children.Add(new Expander { Header = "Original requirements and event details", Content = details, Margin = new Thickness(0, 10, 0, 0) });
+        PromotionDetails.Children.Add(new Expander { Header = "Event details", Content = details, Margin = new Thickness(0, 10, 0, 0) });
         AddSection(details, "Original requirements");
         AddText(details, "All groups must pass. For an OR group, any one condition is enough.");
         foreach (var condition in path.KnownConditions)
@@ -237,8 +237,7 @@ public partial class MainWindow
             AddPair(details, "Iron Lance request", path.UnitId == 87 ? "Event 168" : "Event 170");
             AddPair(details, "Item delivery", "Events 129 and 131");
         }
-        // Preserve town entry metadata: it may identify an upstream dispatcher. The new graph describes the
-        // post-application stage.
+        // Town entry can precede the event that applies the promotion.
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
             AddSection(details, "Quest and ceremony data");
@@ -259,11 +258,11 @@ public partial class MainWindow
         AddSection(details, "Shared destination");
         AddText(details, "Units known to use this destination: " + string.Join(", ", path.ConfirmedDestinationUsers
             .Select(id => CharacterDecoder.LoadRoster().FirstOrDefault(c => c.Id == id)?.Name ?? $"Unit 0x{id:X3}")) + ".");
-        AddText(details, "Other units may use this route.");
+        AddText(details, "Other units may promote to this class.");
         AddSection(details, "Effects on later events");
         if (path.KnownConsequences.Count == 0) AddText(details, "Not fully traced.");
         else foreach (var detail in path.KnownConsequences) AddText(details, detail);
-        AddSection(details, "Unresolved conditions");
+        AddSection(details, "Still to check");
         foreach (var unknown in path.UnresolvedConditions) AddText(details, unknown);
         AddSection(details, "Live eligibility");
         AddText(details, "This page does not check whether a character can promote in your current save.");

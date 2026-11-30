@@ -14,7 +14,7 @@ public sealed record NativePromotionRoute(
 {
     public (int Event, int ItemId)? KnownItemRequest { get; init; }
     public bool ResolvedApplication => ApplicationEvent is not null;
-    public string ApplicationText => ApplicationEvent is int e ? $"Event {e}" : "Unresolved native application hash";
+    public string ApplicationText => ApplicationEvent is int e ? $"Event {e}" : "Unknown promotion event";
 }
 
 public static class NativePromotionRoutes
@@ -24,11 +24,11 @@ public static class NativePromotionRoutes
         new(132, 158, 364, null, 876,
             "0x604FDD58", "0x7057955C", 876,
             "(branching within introduction event 876)", new[] { 1430, 1434, 1436, 1438 }, new[] { 876 },
-            "Quest 158 intro hash resolves to 876 and includes unit 132/class 121, helper 188, item 256, town battle and flag operations. The distinct native application hash 0x7057955C does not resolve via the indexed event hashes; DO NOT call intro876 the verified quest-clear pointer."),
+            "Event 876 introduces quest 158 and includes a class change for unit 132 to class 121 through event 188, a town battle, an item 256 reference and flag changes. The separate quest completion hash 0x7057955C has no known event ID."),
         new(83, 162, 368, 163, null,
             "0x21B6AB88", "0x31AEE38C", 163,
             "branching event 165", new[] { 1362, 1364, 1366, 1534 }, Array.Empty<int>(),
-            "Application 163 calls conversion helper 188, favor/event 164, then branching event 165 with alternate scenes; do not imply a single town root."),
+            "Event 163 calls class change event 188, event 164 (favor) and event 165, which leads to alternate town scenes."),
         new(85, 163, 369, 166, null,
             "0xA70CDAE9", "0xB71492ED", 166,
             "1345", new[] { 1346 }, Array.Empty<int>(),
@@ -44,27 +44,27 @@ public static class NativePromotionRoutes
         new(89, 166, 372, 171, null,
             "0x036F6640", "0x13772E44", 171,
             "1387", new[] { 1388 }, new[] { 172 },
-            "Application 171 calls TeamUnitDelSkill before scene; event 172 checks horse items 517/518/519 and assigns item 527 under a condition. It is not a generic grant."),
+            "Event 171 calls TeamUnitDelSkill before the scene. Event 172 checks horse items 517, 518 and 519 and assigns item 527 only if its condition is met."),
         new(124, 167, 373, 173, null,
             "0xA5D41129", "0xB5CC592D", 173,
             "1357", new[] { 1358 }, Array.Empty<int>(),
-            "Application 173 also calls helper 240; its effect not fully classified."),
+            "Event 173 also calls event 240. Its full effect is unknown."),
         new(97, 168, 374, 174, null,
             "0x63D39558", "0x73CBDD5C", 174,
             "1341", new[] { 1342 }, Array.Empty<int>(),
-            "Application 174 calls helper188 before town scene."),
+            "Event 174 calls class change event 188 before the town scene."),
         new(134, 169, 375, 175, null,
             "0xA9F913EA", "0xB9E15BEE", 175,
             "1383", new[] { 1384 }, Array.Empty<int>(),
-            "Application 175 also calls helper 240, Ruby story flags may be involved."),
+            "Event 175 also calls event 240, which may involve Ruby's story flags."),
         new(96, 170, 376, 176, null,
             "0xEFCE0C7B", "0xFFD6447F", 176,
             "1337", new[] { 1338 }, Array.Empty<int>(),
-            "Application 176 calls helper 188 before town scene."),
+            "Event 176 calls class change event 188 before the town scene."),
         new(131, 171, 377, 178, null,
             "0xB7FEE3AD", "0xA7E6ABA9", 178,
             "1349", new[] { 1350 }, new[] { 177 },
-            "Ceremony event1350 calls item request177, whose item2int(303) travels through delivery helper129.") { KnownItemRequest = (177, 303) },
+            "Ceremony 1350 calls event 177 to request item 303 through delivery event 129.") { KnownItemRequest = (177, 303) },
         new(149, 172, 378, 181, null,
             "0x5EBE8CD7", "0x4EA6C4D3", 182,
             "1339", new[] { 1340 }, Array.Empty<int>(),
@@ -80,14 +80,14 @@ public static class NativePromotionRoutes
         new(127, 198, 401, 179, null,
             "0x3CFFA90F", "0x2CE7E10B", 179,
             "1333", new[] { 1334 }, Array.Empty<int>(),
-            "Application179 calls helper188 before town scene."),
+            "Event 179 calls class change event 188 before the town scene."),
         new(113, 199, 402, 180, null,
             "0xDF1A15F7", "0xCF025DF3", 180,
             "1375", new[] { 1376 }, Array.Empty<int>(),
-            "Application180 calls helper188 before town scene."),
+            "Event 180 calls class change event 188 before the town scene."),
     });
 
-    /// <summary>Only invoke from a validated ORIGINAL-DISC view. The table is not a live or edited-source diagnosis.</summary>
+    /// <summary>Use only with a verified original disc. These entries do not reflect project edits or live game state.</summary>
     public static IReadOnlyList<NativePromotionRoute> All => Original;
     public static NativePromotionRoute? ForUnit(int unitId) => Original.FirstOrDefault(r => r.UnitId == unitId);
 }
