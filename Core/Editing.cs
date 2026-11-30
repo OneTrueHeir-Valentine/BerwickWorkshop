@@ -921,7 +921,7 @@ public sealed class EditSession
     {
         using var stream = File.OpenRead(path);
         Span<byte> prefix = stackalloc byte[4];
-        int count = stream.ReadAtLeast(prefix, prefix.Length, throwIfEndOfStream: false);
+        int count = stream.ReadAtLeast(prefix, prefix.Length, false);
         var header = prefix[..count];
         bool utf8Bom = header.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF });
         bool otherBom = header.StartsWith(new byte[] { 0xFF, 0xFE })
