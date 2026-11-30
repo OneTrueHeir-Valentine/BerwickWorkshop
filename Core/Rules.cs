@@ -996,8 +996,8 @@ public static partial class GameRules
         new GameRule(145, "maimUses", "Maim uses per map", "", RuleKind.Limit, 0, 15, 5, null,
             [new RuleSite(0x001C3914, n => 0x64030000u | (uint)(n << 1), w => (w & 0xFFFF0000u) == 0x64030000u && (w & 0xFFE1u) == 0 ? (int)((w & 0x1E) >> 1) : null)], confirmed: false)
         { Group = "Maim", Short = "Uses per map", Section = SkillsSection },
-        new GameRule(146, "maimChance", "Maim base chance", "", RuleKind.Limit, 0, 50, 5, null,
-            [new RuleSite(0x00226194, n => 0x24430000u | (uint)(n * 2), w => (w & 0xFFFF0000u) == 0x24430000u && (w & 1) == 0 && (w & 0xFFFF) <= 100 ? (int)(w & 0xFFFF) / 2 : null)], confirmed: false)
+        new GameRule(146, "maimChance", "Maim base chance", "", RuleKind.Limit, 0, 100, 5, null,
+            [new RuleSite(0x00226194, n => 0x24430000u | (uint)(n * 2), w => (w & 0xFFFF0000u) == 0x24430000u && (w & 1) == 0 && (w & 0xFFFF) <= 200 ? (int)(w & 0xFFFF) / 2 : null)], confirmed: false)
         { Group = "Maim", Short = "Base activation chance (%)", Section = SkillsSection },
         // Iaido: after the unit evades, battle flag 0x4000 gives its counter more hit (s0) and critical (s5).
         new GameRule(147, "iaidoCounterHit", "Iaido counter hit bonus", "", RuleKind.Limit, 0, 100, 33, null,

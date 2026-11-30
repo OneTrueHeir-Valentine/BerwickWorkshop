@@ -13,6 +13,19 @@ internal static class RuleAndFieldTests
             var crit=GameRules.ById(13);
             Equal("Vanilla: 10 to 20 (normal)\nProject: 15 to 15",crit.DescribeComparison(crit.Default,GameRules.RangeSetting(15,15)));
         });
+        Test("Maim base chance retains the original and supports 100 percent",()=>{
+            var rule = GameRules.ById(146);
+            Equal(5, rule.Default);
+            Equal(100, rule.Max);
+            Equal(0x2443000Au, rule.Original.Single());
+            Equal(0x244300C8u, rule.Encode(100).Single());
+            for (int n = 0; n <= 100; n++) Equal<int?>(n, rule.Decode(rule.Encode(n)));
+            Equal<int?>(null, rule.Decode(new uint[] { 0x244300C9u }));
+            Equal<int?>(null, rule.Decode(new uint[] { 0x244300CAu }));
+            Equal<int?>(null, rule.Decode(new uint[] { 0x244400C8u }));
+            Throws<EditException>(() => rule.Encode(101));
+            Equal(15, GameRules.ById(145).Max);
+        });
         Test("Native formula terms and furniture triggers retain exact original instructions",()=>{
             Equal(0x02028021u,GameRules.ById(252).Original.Single());Equal(0u,GameRules.ById(252).Encode(1).Single());
             var accuracy=GameRules.ById(253);

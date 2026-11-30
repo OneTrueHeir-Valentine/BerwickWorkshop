@@ -160,7 +160,7 @@
 143	robberyCount	3	0	3	Experimental
 144	mug2Count	2	0	3	Experimental
 145	maimUses	5	0	15	Experimental
-146	maimChance	5	0	50	Experimental
+146	maimChance	5	0	100	Experimental
 147	iaidoCounterHit	33	0	100	Experimental
 148	iaidoCounterCrit	3	0	100	Confirmed
 149	battleCryAttack	3	0	200	Confirmed
