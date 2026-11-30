@@ -13,7 +13,7 @@ public partial class MainWindow
         AddSection(panel, "Related events");
         AddText(panel, "Find literal references in the current project. Conditional and indirect relationships may be incomplete.");
         if (record == RelatedRecord.Character && PromotionCatalogue.Read(primary) is { OriginalSourceVerified: true } catalogue &&
-            catalogue.Paths.FirstOrDefault(p => p.UnitId == id) is { } promotion)
+            catalogue.DisplayPaths.FirstOrDefault(p => p.UnitId == id) is { } promotion)
         {
             AddText(panel, "Original promotion route (may differ from edited scripts):");
             foreach (var link in RelatedEvents.Promotion(promotion)) AddRelatedEventButton(panel, link.Event, link.Reason);

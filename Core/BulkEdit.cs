@@ -4,10 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Berwick.Core;
 
-/// <summary>What a bulk edit step does to a field's value, in the units the editor shows.</summary>
+/// <summary>Operation applied to a field in display units.</summary>
 public enum BulkOperation { Set, Add, Multiply, Clamp }
 
-/// <summary>How the final value is rounded when it falls between two values the field can hold.</summary>
+/// <summary>Rounding policy for the final field value.</summary>
 public enum BulkRounding { Nearest, Down, Up }
 
 /// <summary>One step of a recipe. Amount and Upper are in shown units (a weapon level of 2.5, a Mind growth of 15%).</summary>
@@ -35,23 +35,23 @@ public sealed record BulkRecipe(int Version, string Name, string Table, BulkSele
     public string Schema { get; init; } = "";
 
     /// <summary>
-    /// Version 2: steps are worked out one after another without limits, and only the final value must fit the field.
-    /// Version 1 (private prototype only) refused a step that left the field's range even when a later step clamped it.
+    /// Version 2 validates field bounds after the final step. Version 1 checked bounds after each step,
+    /// rejecting intermediate values even if a later clamp made them valid.
     /// </summary>
     public const int CurrentVersion = 2;
 }
 
 public enum BulkRowStatus { Changed, Unchanged, Blocked }
 
-/// <summary>One field of one record in a preview, with values as the editor shows them and the unit they are in.</summary>
+/// <summary>Preview entry for one field, expressed in display units.</summary>
 public sealed record BulkRow(int Id, string Record, string Field, string FieldLabel, string Unit, string Original, string Current, string Proposed,
     BulkRowStatus Status, string Reason)
 {
-    /// <summary>How the row is read aloud where a grid announces the whole row.</summary>
+    /// <summary>Accessible label for whole-row announcements.</summary>
     public override string ToString() => $"{Record}, {FieldLabel}: {Current} to {(Proposed.Length > 0 ? Proposed : "blocked")}";
 }
 
-/// <summary>A record the selection left out, and why.</summary>
+/// <summary>Excluded record and reason.</summary>
 public sealed record BulkSkipped(int Id, string Record, string Reason);
 
 /// <summary>The result of resolving a recipe against a project. It can be applied only while the project still resolves the recipe the same way.</summary>
@@ -63,7 +63,7 @@ public sealed record BulkPreview(BulkRecipe Recipe, IReadOnlyList<BulkRow> Rows,
     public bool CanApply => BlockedRecords == 0 && Edits.Count > 0;
 }
 
-/// <summary>Named item groups, worked out from each record's data rather than from its name.</summary>
+/// <summary>Item groups derived from record data, not names.</summary>
 public static class BulkGroups
 {
     public const string Bows = "Bows", Crossbows = "Crossbows", Shields = "Shields",
@@ -112,7 +112,7 @@ public static class BulkGroups
 /// </summary>
 public static class BulkEdit
 {
-    /// <summary>Fields a recipe may change, per table. Experimental fields, references, flags and skills are not offered yet.</summary>
+    /// <summary>Allowlist of bulk-editable fields by table. Experimental fields, references, flags and skills are excluded.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> SupportedFields = new Dictionary<string, IReadOnlyList<string>>
     {
         [EditSession.Items] =
@@ -135,12 +135,13 @@ public static class BulkEdit
         ],
     };
 
-    /// <summary>The unit a field's shown value is in.</summary>
+    /// <summary>Display unit of a field.</summary>
     public static string Unit(string table, TableField field) => table switch
     {
         EditSession.Growths => "%",
         EditSession.Characters when field.Group == "Weapon levels" => "weapon level",
-        EditSession.Characters when field.Key.EndsWith("Bonus") || field.Key == "luck" => "points above the class base",
+        EditSession.Characters or EditSession.ArmyUnits when field.Key == "luck" => "Luck points",
+        EditSession.Characters when field.Key.EndsWith("Bonus") => "points above the class base",
         EditSession.ArmyUnits when field.Key.EndsWith("Bonus") => "points above the class base",
         EditSession.Items when field.Key == "price" => "gold",
         EditSession.Items when field.Key is "minRange" or "maxRange" => "hexes",
@@ -280,8 +281,8 @@ public static class BulkEdit
     public static byte[] Save(BulkRecipe recipe) => JsonSerializer.SerializeToUtf8Bytes(recipe with { Schema = Schema(recipe.Table) }, Json);
 
     /// <summary>
-    /// A short identity of a table's bulk-editable fields (key, place in the record, range, units, choices) and the item groups.
-    /// It changes only when what a recipe's field names or group names mean changes.
+    /// Fingerprint of bulk-editable field definitions (keys, offsets, bounds, units and choices) and item
+    /// groups.
     /// </summary>
     public static string Schema(string table)
     {
@@ -519,7 +520,7 @@ public static class BulkEdit
         return true;
     }
 
-    /// <summary>Runs the steps in order on the shown value, with no limits along the way.</summary>
+    /// <summary>Evaluates steps sequentially in display units without intermediate bounds checks.</summary>
     private static decimal RunSteps(decimal shown, IReadOnlyList<BulkStep> steps)
     {
         foreach (var step in steps)

@@ -34,7 +34,7 @@ public sealed class AnimationTable
     public int SetOffset(int classId, int row) => setOffsets[classId - 1][row];
     public int PaletteOffset(int classId, int row) => paletteOffsets[classId - 1][row];
 
-    /// <summary>Every set number any row names.</summary>
+    /// <summary>Animation set IDs referenced by the class table.</summary>
     public IReadOnlySet<int> NamedSets => sets.SelectMany(s => s).Select(e => e.Value).ToHashSet();
 
     public static AnimationTable Parse(byte[] data)
@@ -93,7 +93,7 @@ public sealed class AnimationTable
     public static TableField SetField { get; } = new("set", "Animation set", 8, 0, 32, 0, 999999) { Group = "Battle animation" };
     public static TableField PaletteField { get; } = new("palette", "Colors", 8, 0, 32, 0, 99) { Group = "Battle animation" };
 
-    /// <summary>What a key means: anything, a weapon type, or one item.</summary>
+    /// <summary>Display label for a wildcard, weapon-type or item-ID key.</summary>
     public static string KeyText(int key)
     {
         if (key == 0) return "Any weapon";
@@ -105,7 +105,7 @@ public sealed class AnimationTable
         return type == 4 ? "Spear or Fork" : name;
     }
 
-    /// <summary>Who a palette row is for when it does not name a unit.</summary>
+    /// <summary>Display label for a palette row with a nonpositive unit selector.</summary>
     public static string SideText(int unit) => unit switch
     {
         0 => "Everyone else",
@@ -254,9 +254,9 @@ public sealed partial class AnimationSet
         {
             var (x, y, u, v) = tile;
             if (u < 0 || v < 0 || (long)u + 8 > TextureWidth || (long)v + 8 > rows) continue;
-            // The first sixteen colors are frame markers, as in the original preview renderer.
+            // Marker-only tiles in the inspected archive use indices below 8. Indices 8 to 15 also contain artwork.
             bool art = false;
-            for (int i = 0; i < 64 && !art; i++) art = texture[(v + i / 8) * TextureWidth + u + i % 8] >= 0x10;
+            for (int i = 0; i < 64 && !art; i++) art = texture[(v + i / 8) * TextureWidth + u + i % 8] >= 8;
             if (art) yield return tile;
         }
     }
@@ -282,14 +282,14 @@ public sealed partial class AnimationSet
         return new AnimationImage(canvas.Width, canvas.Height, pixels) { OriginX = canvas.X, OriginY = canvas.Y };
     }
 
-    /// <summary>The area every frame of a motion draws in, with a small margin, so a viewer can show the motion without empty canvas.</summary>
-    public (int X, int Y, int Width, int Height) Bounds(string motion)
+    /// <summary>Bounds of nontransparent frames, padded by six pixels and clipped to the canvas; full canvas if empty.</summary>
+    public (int X, int Y, int Width, int Height) Bounds(string motion, int palette = 0)
     {
         var canvas = CanvasFor(motion);
         int left = canvas.Width, top = canvas.Height, right = -1, bottom = -1;
         foreach (var frame in Frames(motion).DistinctBy(f => f.Picture))
         {
-            var image = Draw(motion, frame.Picture, 0);
+            var image = Draw(motion, frame.Picture, palette);
             for (int y = 0; y < image.Height; y++)
                 for (int x = 0; x < image.Width; x++)
                     if (image.Pixels[(y * image.Width + x) * 4 + 3] != 0)

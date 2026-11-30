@@ -3,7 +3,7 @@ namespace Berwick.Core;
 public sealed record FormulaRecordSide(CharacterRecord Unit, ClassRecord? Class, ItemRecord Item,
     int? ProficiencyTenths, int? Cap, CharacterRecord? Opponent, ClassRecord? OpponentClass)
 {
-    // The calculator uses this approximation, not a claim of exact native permission or fractional rounding.
+    // Caps the stored proficiency for the estimate; native permission checks and rounding may differ.
     public int CappedLevel() => ProficiencyTenths is int value && Cap is int cap && cap > 0
         ? Math.Min(value, cap * 10) : throw new EditException("The weapon or shield level and positive class cap are required for this estimate. Use manual inputs for other cases.");
 }

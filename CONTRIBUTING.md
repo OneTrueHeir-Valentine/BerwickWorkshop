@@ -8,6 +8,12 @@ Search the [open issues](https://github.com/OneTrueHeir-Valentine/BerwickWorksho
 
 Keep changes focused. Source code for game formats and editing belongs in `Core`; Windows interface work belongs in `App`. Add regression tests alongside the feature they exercise, and explain any game addresses or assumptions that are not obvious from the code.
 
+## Source documentation
+
+Use comments to explain file formats, native instruction semantics, compatibility requirements and nonobvious invariants. Document the source and limits of reverse-engineering evidence. Avoid repeating the code in prose, and update comments when their implementation changes. Keep temporary task notes in issues or local working documents, not in source comments. User-facing help should explain the effect of a setting and any relevant limitations.
+
+Preserve existing file line endings in focused changes. Keep line-ending normalization, formatting changes and behavior changes in separate reviews.
+
 ## Testing a change
 
 Run the offline tests before submitting a pull request:

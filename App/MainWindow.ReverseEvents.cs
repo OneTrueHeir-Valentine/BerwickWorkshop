@@ -68,11 +68,11 @@ public partial class MainWindow
                 }
             }
             if (PromotionCatalogue.Read(primary) is { OriginalSourceVerified: true } catalogue)
-                foreach (var path in catalogue.Paths.Where(p => RelatedEvents.Promotion(p).Any(e => e.Event == number)))
+                foreach (var path in catalogue.DisplayPaths.Where(p => RelatedEvents.Promotion(p).Any(e => e.Event == number)))
                 {
                     int id = path.UnitId;
                     AddRecordLink($"Promotion: character {id}", "Original route; may differ from current scripts", () => {
-                        view = View.Promotions; UpdatePage(); PromotionTabs.SelectedIndex = 0; PromotionVerifiedOnly.IsChecked = false;
+                        view = View.Promotions; UpdatePage(); PromotionTabs.SelectedIndex = 0;
                         PromotionGrid.SelectedItem = PromotionGrid.Items.Cast<PromotionPath>().FirstOrDefault(p => p.UnitId == id);
                         return Task.CompletedTask;
                     });

@@ -15,7 +15,7 @@ internal static class MapEditorControls
         else if (arrival.Talk is not null) when = "after a conversation" + (arrival.Turn is not null ? $" ({when} at most)" : "");
         MapText.Text(panel,$"Arrives at {arrival.X}, {arrival.Y}{(arrival.FromX != arrival.X || arrival.FromY != arrival.Y ? $", marching in from {arrival.FromX}, {arrival.FromY}" : "")}, {when}{(arrival.Conditional ? ", if its other conditions are met" : "")}.");
         if (!editable) return;
-        if (arrival.Places is null) { MapText.Text(panel,"This arrival's hex comes from a calculation in its event, so it is changed on the Events page."); return; }
+        if (arrival.Places is null) { MapText.Text(panel,"This position is calculated by an event. Edit it on the Events page."); return; }
         var row = Row();
         var x = Input(row,"Column",arrival.X,"Arrival column");
         var y = Input(row,"Row",arrival.Y,"Arrival row");
@@ -34,22 +34,22 @@ internal static class MapEditorControls
                 if (int.TryParse(turn.Text.Trim(),out int value) && value >= 1 && value <= 99) setTurn(value);
                 else status("Enter a turn from 1 to 99.");
             },panel);
-            panel.Children.Add(turnRow); MapText.Text(panel,"Units brought in by the same turn check change turn together.");
+            panel.Children.Add(turnRow); MapText.Text(panel,"This also changes the arrival turn for units sharing this event check.");
         }
     }
     public static void Deployment(Panel panel, (ScriptNumber Number, bool Own)? limit, int hexCount, bool editable,
         Action<int,bool> setLimit, Action<string> status)
     {
-        if (limit is not { } found) { MapText.Text(panel,"The most units you can deploy is not set by this battle's events."); return; }
+        if (limit is not { } found) { MapText.Text(panel,"No deployment limit was found for this battle."); return; }
         int value = found.Number.Value;
-        MapText.Text(panel,found.Own ? $"Most units you can deploy: {value} (set by this battle, event {found.Number.Event})"
-            : $"Most units you can deploy: {value} (the game's default for every battle that does not set its own, event {Berwick.Core.Deployment.DefaultEvent})");
+        MapText.Text(panel,found.Own ? $"Deployment limit: {value} (event {found.Number.Event})"
+            : $"Default deployment limit: {value} (event {Berwick.Core.Deployment.DefaultEvent})");
         if (hexCount < value) MapText.Text(panel,$"Only {hexCount} hexes are marked, so no more than {hexCount} units can be placed.");
-        if (hexCount > value) MapText.Text(panel,$"The game marks only the first {value} hexes, in the order they were added; the other {hexCount-value} (dashed) are not used.");
+        if (hexCount > value) MapText.Text(panel,$"Only the first {value} spaces are used. The remaining {hexCount-value} are dashed.");
         if (!editable) return;
         var row = Row();
         var box = new TextBox { Width = 50, Text = value.ToString(), Margin = new(0,0,6,0) };
-        System.Windows.Automation.AutomationProperties.SetName(box,"Most units you can deploy"); row.Children.Add(box);
+        System.Windows.Automation.AutomationProperties.SetName(box,"Deployment limit"); row.Children.Add(box);
         void Set(bool own)
         {
             if (int.TryParse(box.Text.Trim(),out int n) && n >= 1 && n <= 63) setLimit(n,own);

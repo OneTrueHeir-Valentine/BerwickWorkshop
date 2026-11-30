@@ -1,32 +1,32 @@
 namespace Berwick.Core;
 
-/// <summary>What a part of a formula is, so the Formula Editor can say what may be changed and what is only shown.</summary>
+/// <summary>Formula term classification used by the calculator.</summary>
 public enum FormulaTermKind
 {
-    /// <summary>A value from the situation: the unit, its weapon, the target or the terrain.</summary>
+    /// <summary>Input from the combat context (unit, equipment, target or terrain).</summary>
     Input,
-    /// <summary>A step the game always takes. It cannot be changed here.</summary>
+    /// <summary>Fixed native operation, not editable here.</summary>
     Fixed,
-    /// <summary>A value an exposed rule on the Rules page can change.</summary>
+    /// <summary>Term controlled by an exposed game rule.</summary>
     Editable,
-    /// <summary>Worked out from other values.</summary>
+    /// <summary>Derived value.</summary>
     Derived,
-    /// <summary>Applies only in some cases.</summary>
+    /// <summary>Conditional term.</summary>
     Conditional,
-    /// <summary>A limit or rounding step.</summary>
+    /// <summary>Bound or rounding operation.</summary>
     Limit,
-    /// <summary>Not known yet, so the calculator states its assumption.</summary>
+    /// <summary>Unresolved term; the calculator must state any assumption.</summary>
     Unknown,
 }
 
-/// <summary>One part of a formula, with its unit and, for editable parts, the rule that holds it.</summary>
+/// <summary>Formula term with units and an optional editable rule reference.</summary>
 public sealed record FormulaTerm(string Name, FormulaTermKind Kind, string Unit, string Explanation, int? RuleId = null);
 
-/// <summary>A formula as the game uses it, the evidence for it, and the Mechanics entry it belongs to.</summary>
+/// <summary>Formula definition with evidence and its associated Mechanics entry.</summary>
 public sealed record Formula(string Key, string Name, string Expression, IReadOnlyList<FormulaTerm> Terms, IReadOnlyList<string> Limits,
     string Evidence, string Mechanic);
 
-/// <summary>A calculated value for the original disc and for the project, with the steps shown.</summary>
+/// <summary>Original and project results with calculation steps.</summary>
 public sealed record FormulaResult(int? Original, int? Current, string OriginalSteps, string CurrentSteps)
 {
     public bool Changed => Original != Current;
@@ -42,10 +42,7 @@ public sealed record FailureInputs(int ItemRank, int Level);
 /// <summary>Inputs for a shield block chance. Shield level is in stored tenths.</summary>
 public sealed record BlockInputs(int ShieldAccuracy, int ShieldLevelTenths, bool Shieldfaire, bool Eligible = true);
 
-/// <summary>
-/// The Formula Editor's catalogue: a readable layer over the same exposed rules the Rules page edits. It never writes anything itself;
-/// editable parts are changed through their rules, so both pages always show the same project.
-/// </summary>
+/// <summary>Read-only formula catalog backed by the same project rules as the Rules page.</summary>
 public static partial class Formulas
 {
     public const int HitAddsRule = 103, AvoidSpeedRule = 52, FailureRule = 231, ShieldBlockRule = 9, ShieldfaireRule = 48, ShieldProficiencyTerm = 252, ShieldAccuracyTerm = 253;

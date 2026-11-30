@@ -32,7 +32,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
         details.Children.Add(new TextBlock { Text = title, FontFamily = new("Georgia"), FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new(0,0,0,8) });
         if (map is null)
         {
-            details.Children.Add(new TextBlock { Text = "This battle's map could not be read.", TextWrapping = TextWrapping.Wrap, Foreground = (Brush)details.FindResource("Muted") });
+            details.Children.Add(new TextBlock { Text = "This battle's map could not be read.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("Muted") });
             return;
         }
         var geometry = MapGeometry.ForSize(options.Size);
@@ -96,11 +96,15 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 double shift = here is not null && standing is not null ? w * 0.24 : 0;
                 if (arriving is not null)
                 {
-                    double size = Math.Max(13,marker*0.72); var first = arriving[0];
+                    var first = arriving[0];
+                    string turn = TurnLabel(first.Place);
+                    double size = Math.Max(turn.Length > 1 ? 20 : 16, h * 0.57);
                     var tag = new Border { Width = size, Height = size, CornerRadius = new(3), Background = Brushes.White, BorderBrush = new SolidColorBrush(TeamColor(first.Place.Team)), BorderThickness = new(2), ToolTip = tip,
-                        Child = new TextBlock { Text = TurnLabel(first.Place), FontSize = size > 16 ? 10 : 8, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                        Child = MarkerText(turn, Math.Min(11, size - 6)) };
+                    tag.SnapsToDevicePixels = true;
+                    tag.UseLayoutRounding = true;
                     bool crowded = standing is not null || here is not null;
-                    Canvas.SetLeft(tag,cx-size/2+(crowded?w*0.3:0)); Canvas.SetTop(tag,cy-size/2-(crowded?h*0.28:0)); Panel.SetZIndex(tag,3); canvas.Children.Add(tag);
+                    Canvas.SetLeft(tag,Math.Round(cx-size/2+(crowded?w*0.3:0))); Canvas.SetTop(tag,Math.Round(cy-size/2-(crowded?h*0.28:0))); Panel.SetZIndex(tag,3); canvas.Children.Add(tag);
                 }
                 if (standing is not null)
                 {
@@ -110,11 +114,10 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 }
                 if (here is not null)
                 {
-                    var mark = new Ellipse { Width = marker, Height = marker, Fill = Brushes.White, Stroke = Brushes.Black, StrokeThickness = 1.4, ToolTip = tip };
-                    Canvas.SetLeft(mark,cx+shift-marker/2); Canvas.SetTop(mark,cy-marker/2); Panel.SetZIndex(mark,1); canvas.Children.Add(mark);
-                    var label = new TextBlock { Text = (map.Spots.ToList().IndexOf(here[0])+1).ToString(), FontSize = marker > 18 ? 11 : 9, FontWeight = FontWeights.SemiBold, IsHitTestVisible = false };
-                    label.Measure(new(double.PositiveInfinity,double.PositiveInfinity));
-                    Canvas.SetLeft(label,cx+shift-label.DesiredSize.Width/2); Canvas.SetTop(label,cy-label.DesiredSize.Height/2); Panel.SetZIndex(label,2); canvas.Children.Add(label);
+                    string number = (map.Spots.ToList().IndexOf(here[0])+1).ToString();
+                    double size = Math.Max(number.Length > 1 ? 20 : 16, h * 0.57);
+                    var mark = new Border { Width = size, Height = size, Background = Brushes.White, BorderBrush = Brushes.Black, BorderThickness = new(1.4), CornerRadius = new(size/2), ToolTip = tip, SnapsToDevicePixels = true, UseLayoutRounding = true, Child = MarkerText(number, Math.Min(12, size - 5)) };
+                    Canvas.SetLeft(mark,Math.Round(cx+shift-size/2)); Canvas.SetTop(mark,Math.Round(cy-size/2)); Panel.SetZIndex(mark,2); canvas.Children.Add(mark);
                 }
             }
         if (selection.SelectedUnit is { } selected &&
@@ -123,12 +126,19 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
             map.KindAt(selected.X, selected.Y) != BattleMaps.Border)
             DrawSelectionOutline(geometry, selected.X, selected.Y);
 
-        details.Children.Add(new TextBlock { Text = $"{map.Width} by {map.Height} hexes, file {map.File}", Foreground = (Brush)details.FindResource("Muted"), FontSize = 12, Margin = new(0,0,0,10) });
-        if (map.Battle == 0) MapText.Text(details, "No event in the game starts a battle on this map. Some belong to quests that are listed in the game's data but never offered.");
+        details.Children.Add(new TextBlock { Text = $"{map.Width} by {map.Height} hexes, file {map.File}", Foreground = ThemePalette.Brush("Muted"), FontSize = 12, Margin = new(0,0,0,10) });
+        if (map.Battle == 0) MapText.Text(details, "No battle is linked to this map. Some unused maps belong to unavailable quests.");
         else DrawBattleDetails(map,document,selection,placed,arrivals,deployList,talkNames,actions);
         MapText.Section(details,"Terrain");
         foreach (string name in TerrainData.TerrainGroups.Distinct().Where(used.Contains))
             Legend(name, new SolidColorBrush(TerrainColors.GetValueOrDefault(name,Colors.LightGray)), new SolidColorBrush(Color.FromArgb(90,0,0,0)),0,1);
+    }
+
+    private static TextBlock MarkerText(string text, double size)
+    {
+        var label = new TextBlock { Text = text, Foreground = Brushes.Black, FontSize = size, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0), Padding = new Thickness(0), IsHitTestVisible = false };
+        TextOptions.SetTextFormattingMode(label, TextFormattingMode.Display);
+        return label;
     }
 
     private void DrawSelectionOutline(MapGeometry geometry, int x, int y)
@@ -157,11 +167,11 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
     private void DrawBattleDetails(BattleMap map, MapEditorDocument document, MapSelectionState selection, List<MapPlacedUnit> placed,
         List<MapArrivalUnit> arrivals, IReadOnlyList<(int X,int Y)> deployList, Func<int,string> talkNames, MapRenderActions actions)
     {
-        MapText.Section(details,"Spots");
+        MapText.Section(details,"Map events");
         if (map.Spots.Count == 0) MapText.Text(details,"None");
         for (int i = 0; i < map.Spots.Count; i++) { var s = map.Spots[i]; MapText.Text(details,$"{i+1}. {s.Name} at {s.X}, {s.Y}{(s.Unit != 0 ? " (one character only)" : "")}"); }
-        MapText.Section(details,"Units at the start");
-        if (deployList.Count > 0) MapText.Text(details,$"Your army: {deployList.Count} hexes to place units{(document.Session?.IsEdited(EditSession.Deployments,map.Top) == true ? " (edited)" : "")}");
+        MapText.Section(details,"Starting units");
+        if (deployList.Count > 0) MapText.Text(details,$"Deployment spaces: {deployList.Count}{(document.Session?.IsEdited(EditSession.Deployments,map.Top) == true ? " (edited)" : "")}");
         if (map.Battle > 0) actions.DeploymentControls(map,deployList.Count);
         var everyUnit = document.AllUnits(map);
         if (everyUnit.Count > 0)
@@ -172,35 +182,36 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 bool selected = selection.IsSelected(unit);
                 var pick = new Button { Content = new TextBlock { Text = $"{unit.Name}{(unit.Arrival is not null ? " (arrives)" : "")}, {unit.X}, {unit.Y}", TextWrapping = TextWrapping.Wrap },
                     HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Background = selected ? new SolidColorBrush(Color.FromRgb(220, 242, 245)) : Brushes.Transparent,
-                    BorderBrush = selected ? Brushes.DarkSlateGray : Brushes.Transparent,
+                    Background = selected ? ThemePalette.Brush("SelectedSurface") : Brushes.Transparent,
+                    BorderBrush = selected ? ThemePalette.Brush("ControlLine") : Brushes.Transparent,
                     BorderThickness = selected ? new Thickness(1) : new Thickness(0),
                     Padding = new(2,1,2,1), Cursor = Cursors.Hand, FontSize = 12 };
                 pick.Click += (_,_) => actions.SelectUnit(unit); list.Children.Add(pick);
             }
-            details.Children.Add(new Expander { Header = $"Every unit ({everyUnit.Count}), click one to select it", Content = list, Margin = new(0,4,0,8), FontSize = 12 });
+            details.Children.Add(new Expander { Header = $"All units ({everyUnit.Count})", Content = list, Margin = new(0,4,0,8), FontSize = 12 });
         }
         foreach (var team in placed.GroupBy(p => p.Place.Team).OrderBy(g => g.Key == 1 ? 0 : 1).ThenBy(g => g.Key))
         {
             var named = team.Where(p => p.Named).Select(p => p.Name).Distinct().ToList();
             MapText.Text(details,$"{TeamName(team.Key)}: {team.Count()} {(team.Count() == 1 ? "unit" : "units")}{(named.Count > 0 ? ", led by " + string.Join(", ",named) : "")}");
         }
-        if (placed.Count == 0) MapText.Text(details,"No army is placed when this battle opens; its units arrive through the battle's events.");
+        if (placed.Count == 0) MapText.Text(details,"No units start on this map. Units arrive through events.");
         if (placed.Count > 0 || deployList.Count > 0)
-            foreach (var (label,team,boxed) in new[] { ("Where your units can start",0,false), ("Enemy unit",1,true), ("Unit of another army",2,true), ("Leader or boss (gold edge)",1,true) })
+            foreach (var (label,team,boxed) in new[] { ("Deployment space",0,false), ("Enemy unit",1,true), ("Unit of another army",2,true), ("Leader or boss (gold border)",1,true) })
             {
                 if (boxed && label.StartsWith("Unit of") && !placed.Any(p => p.Place.Team >= 2)) continue;
                 Legend(label, new SolidColorBrush(boxed ? TeamColor(team) : Color.FromArgb(70,46,111,216)), new SolidColorBrush(label.StartsWith("Leader") ? Color.FromRgb(241,196,15) : boxed ? Colors.White : TeamColor(team)), boxed ? 3 : 0, label.StartsWith("Leader") ? 2 : boxed ? 1 : 2);
             }
         if (arrivals.Count > 0)
         {
-            MapText.Section(details,"Later arrivals");
+            MapText.Section(details,"Reinforcements");
             foreach (var when in arrivals.GroupBy(a => When(a.Place,talkNames)).OrderBy(g => g.Min(a => a.Place.Turn ?? int.MaxValue)).ThenBy(g => g.Key))
             {
                 var names = when.GroupBy(a => a.Name).Select(g => g.Count() > 1 ? $"{g.Key} ({g.Count()})" : g.Key);
                 MapText.Text(details,$"{char.ToUpperInvariant(when.Key[0])}{when.Key[1..]}: {string.Join(", ",names)}");
             }
-            Legend("Later arrival and its turn",Brushes.White,new SolidColorBrush(TeamColor(1)),3,2);
+            foreach (int team in arrivals.Select(a => a.Place.Team).Select(t => t >= 2 ? 2 : t).Distinct().Order())
+                Legend(team switch { 0 => "Allied reinforcements", 1 => "Enemy reinforcements", _ => "Other reinforcements" }, Brushes.White, new SolidColorBrush(TeamColor(team)), 3, 2);
         }
         MapText.Section(details,"Armies");
         var ids = document.BattleArmies.GetValueOrDefault(map.Battle) ?? [];
@@ -210,9 +221,9 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
 
     private void Legend(string label, Brush fill, Brush stroke, double corner, double thickness)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0,0,0,4) };
+        var row = new DockPanel { Margin = new(0,0,0,4) };
         row.Children.Add(new Border { Width = 14, Height = 14, Background = fill, BorderBrush = stroke, CornerRadius = new(corner), BorderThickness = new(thickness), Margin = new(0,0,8,0) });
-        row.Children.Add(new TextBlock { Text = label, FontSize = 12 }); details.Children.Add(row);
+        row.Children.Add(new TextBlock { Text = label, FontSize = 12, TextWrapping = TextWrapping.Wrap }); details.Children.Add(row);
     }
 
     private static string When(Reinforcement r, Func<int,string> name)
@@ -220,7 +231,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
         string text = r.Turn is not int first ? r.Talk is { } talk ? $"when {(talk.Speaker == 0 ? "one of your units" : name(talk.Speaker))} talks to {name(talk.Listener)}" : r.Spot is { } spot ? spot.Name == "Event" ? $"when a unit sets off the spot at {spot.X}, {spot.Y}" : $"when a unit uses {spot.Name} at {spot.X}, {spot.Y}" : r.EveryTurn ? "at the start of a turn, when the battle's conditions are met" : "when an event in the battle happens"
             : r.LastTurn == first ? $"on turn {first}" : r.LastTurn is int last ? first <= 1 ? $"each turn up to turn {last}" : $"each turn from turn {first} to {last}" : $"each turn from turn {first}";
         if (r.Turn is not null && r.Spot is { } at) text += $", when a unit uses {(at.Name == "Event" ? "the spot" : at.Name)} at {at.X}, {at.Y}";
-        return r.Conditional && r.Spot is null && r.Turn is not null ? text + ", under conditions the battle checks" : text;
+        return r.Conditional && r.Spot is null && r.Turn is not null ? text + ", if event conditions are met" : text;
     }
     private static string TurnLabel(Reinforcement r) => r.Turn is not int first ? "" : r.LastTurn == first ? first.ToString() : $"{first}+";
     private static string TeamName(int team) => team switch { 0 => "Your army", 1 => "Enemy", _ => "Other army" };
@@ -233,7 +244,7 @@ internal static class MapText
     {
         var grid = new Grid { Margin = new(0,0,0,7) };
         grid.ColumnDefinitions.Add(new()); grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        grid.Children.Add(new TextBlock { Text = label, Foreground = (Brush)panel.FindResource("Muted"), FontSize = 13, TextWrapping = TextWrapping.Wrap });
+        grid.Children.Add(new TextBlock { Text = label, Foreground = ThemePalette.Brush("Muted"), FontSize = 13, TextWrapping = TextWrapping.Wrap });
         var text = new TextBlock { Text = value, FontWeight = FontWeights.SemiBold, Margin = new(12,0,0,0) };
         Grid.SetColumn(text,1); grid.Children.Add(text); panel.Children.Add(grid);
     }

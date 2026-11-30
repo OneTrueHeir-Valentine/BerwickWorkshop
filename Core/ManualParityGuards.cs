@@ -1,8 +1,8 @@
 namespace Berwick.Core;
 
 /// <summary>
-/// Guards for source-observed manual editor fields. These are not evidence of gameplay acceptance.
-/// They do not alter unrelated character, class, story, promotion or mount data.
+/// Validates source-observed manual fields without changing unrelated character, class, story, promotion or
+/// mount data. Does not establish gameplay acceptance.
 /// </summary>
 public static class ManualParityGuards
 {

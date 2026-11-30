@@ -57,8 +57,8 @@ public static class Tarc
 /// (distance up to 256, length 2 to 5) and long copies (13-bit distance, length 3 to 9 or a length byte).</summary>
 public static partial class BerwickLz
 {
-    /// <summary>Decode the way the game does: no output count, stop at a long copy whose length byte is 0.
-    /// Returns the output and how many payload bytes were read.</summary>
+    /// <summary>Decodes until a long-copy length byte of zero, rather than using the stored output length.
+    /// Returns the decoded data and consumed payload length.</summary>
     public static (byte[] Output, int Read) DecompressToEndMarker(ReadOnlySpan<byte> data, int maxOutput)
     {
         if (data.Length < 8) throw new InvalidDataException("A compressed file is too short.");
@@ -198,7 +198,7 @@ public sealed class GameArchives
         return size == 0 ? [] : iso.ReadRange(data3 + sector * (long)SectorSize, size, 256 * 1024 * 1024);
     }
 
-    /// <summary>Where a top-level archive starts in the disc image.</summary>
+    /// <summary>Absolute disc offset of a top-level archive.</summary>
     public long TopOffset(int index)
     {
         if (index < 0 || index >= Count) throw new ArgumentOutOfRangeException(nameof(index));
@@ -206,7 +206,7 @@ public sealed class GameArchives
         return data3 + BinaryPrimitives.ReadUInt32LittleEndian(row.AsSpan(4)) * (long)SectorSize;
     }
 
-    /// <summary>Part of a top-level archive, so its file names can be listed without reading it whole.</summary>
+    /// <summary>Reads a bounded range of a top-level archive, without loading the entire archive.</summary>
     public byte[] TopRange(int index, int offset, int length)
     {
         var row = iso.ReadRange(data4 + IndexStart + index * 12L, 12, 12);
@@ -224,7 +224,7 @@ public sealed class GameArchives
         return (BinaryPrimitives.ReadUInt32LittleEndian(row.AsSpan(4)), BinaryPrimitives.ReadUInt32LittleEndian(row.AsSpan(8)));
     }
 
-    /// <summary>Where a top-level archive's index row is in the disc image (the sector word is 4 bytes in, the size 8).</summary>
+    /// <summary>Absolute disc offset of an index row (sector at +4, size at +8).</summary>
     public long RowOffset(int index) => data4 + IndexStart + index * 12L;
 
     public long Data3Offset => data3;
@@ -234,7 +234,7 @@ public sealed class GameArchives
     public long Data3Length => iso.Entries.First(e => e.Name.Equals("DATA3.DAT", StringComparison.OrdinalIgnoreCase)).Length;
     public const int Sector = SectorSize;
 
-    /// <summary>The first sector after every top-level archive; DATA3.DAT is unused from there to its end.</summary>
+    /// <summary>First sector after the last indexed archive. Callers must verify the contents before reusing this space.</summary>
     public uint FreeSector()
     {
         var rows = iso.ReadRange(data4 + IndexStart, Count * 12, Count * 12);

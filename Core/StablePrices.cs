@@ -19,8 +19,9 @@ public sealed class ScriptPrices(int eventNumber, string key, string label, stri
     public IReadOnlyList<(int Item, int Offset)> Slots { get; } = slots;
     private string Unexpected => $"The {description} event has an unexpected layout.";
 
-    /// <summary>The key each price belongs to is read from the comparison just before it. Throws when the event does not
-    /// have the expected layout.</summary>
+    /// <summary>
+    /// Reads price keys from the preceding comparisons; throws on an unrecognized event layout.
+    /// </summary>
     public IReadOnlyDictionary<int, int> Read(ReadOnlySpan<byte> decoded)
     {
         var prices = new Dictionary<int, int>();
@@ -171,7 +172,7 @@ public static class FurniturePrices
         [14] = "Meant to add 10 to Reese's HP growth, but the game ignores the check, so it does nothing.",
     };
 
-    /// <summary>The game rule that sets each piece's bonus ({0} in its effect text).</summary>
+    /// <summary>Rule controlling a furniture bonus (the {0} placeholder in the effect text).</summary>
     public static IReadOnlyDictionary<int, int> EffectRules { get; } = new Dictionary<int, int>
     {
         [1] = 243, [2] = 244, [4] = 245, [5] = 246, [8] = 247, [9] = 248, [10] = 230, [11] = 250, [13] = 249,

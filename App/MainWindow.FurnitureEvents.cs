@@ -42,6 +42,7 @@ public partial class MainWindow
                 if (view != View.Events || session != source) return;
                 if (events is not { } library || !library.Numbers.Contains(eventNumber))
                 { Status.Text = $"Event {eventNumber} is not available on this disc."; return; }
+                EventSearch.Clear();
                 ShowEventList(library.Numbers, $"{library.Numbers.Count:N0} events");
                 EventList.SelectedValue = eventNumber;
                 if (EventList.SelectedItem is not null) EventList.ScrollIntoView(EventList.SelectedItem);

@@ -11,10 +11,10 @@ public partial class MainWindow
     private void AddPromotionDestinationEditor(PromotionPath path)
     {
         if (session is null) return;
-        AddSection(PromotionDetails, "Destination class (Phase 2 pilot)");
+        AddSection(PromotionDetails, "Destination class (experimental)");
         if (!PromotionDestinations.Supports(path.UnitId))
         {
-            AddText(PromotionDetails, "This character's original application and eligibility pair has not been verified for a coordinated destination write. Original destination remains read-only.");
+            AddText(PromotionDetails, "This character's promotion events have not been verified for editing. The destination is read-only.");
             return;
         }
         PromotionDestinationBinding binding;
@@ -25,10 +25,10 @@ public partial class MainWindow
             return;
         }
         AddText(PromotionDetails, $"Original class: 0x{path.DestinationClassId:X2}. Project class: 0x{binding.Destination:X2}. "
-            + $"This edits events {binding.CallerEvent} and {binding.ApplicationEvent} together, as one undoable operation.");
-        AddText(PromotionDetails, "Only classes with an explicit branch in original shared event 237 are selectable. "
-            + "Current class caps, scripted item grants, mounts, story flags, scenes and promotion eligibility may still be incompatible. "
-            + "Changing a destination does not alter its ceremony, equipment or reward.");
+            + $"Changes events {binding.CallerEvent} and {binding.ApplicationEvent} together. Undo restores both.");
+        AddText(PromotionDetails, "Only classes listed in original event 237 are available. "
+            + "Check class caps, item rewards, mounts, story flags, scenes and promotion requirements for compatibility. "
+            + "The ceremony, equipment and rewards do not change.");
         var candidates = session.EditedClasses().Where(c =>
         {
             try { _ = PromotionPredicates.Read(c.Id, session.OriginalEventScript(237)!); return true; }
@@ -54,13 +54,13 @@ public partial class MainWindow
                 + $"Mount: {oldClass?.MountText ?? "unknown"} → {cls.MountText}. "
                 + $"Spear cap: {cls.WeaponCaps.FirstOrDefault(v => v.Weapon == "Spear")?.Value ?? 0}.\n\n"
                 + "Existing saves may contain cached promotion quests. This operation has not passed in-game acceptance.";
-            if (MessageBox.Show(this, warning, "Confirm coordinated destination edit",
+            if (MessageBox.Show(this, warning, "Change promotion class",
                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
             try
             {
                 bool changed = PromotionDestinations.SetDestination(session, path.UnitId, target);
                 if (changed) RefreshDocument();
-                Status.Text = changed ? "Coordinated promotion destination changed. Test on a disposable ISO and save." : "The destination is unchanged.";
+                Status.Text = changed ? "Promotion class changed. Test with a separate ISO and save." : "The destination is unchanged.";
             }
             catch (Exception ex) when (ex is EditException or IOException) { Status.Text = ex.Message; }
         };
@@ -80,7 +80,7 @@ public partial class MainWindow
             return;
         }
 
-        AddText(PromotionDetails, "Minimum level applies to this character's caller. Shared proficiency requirements and story gates still apply.");
+        AddText(PromotionDetails, "Minimum level for this character. Shared proficiency and story requirements still apply.");
         AddText(PromotionDetails, $"Original minimum: {path.MinimumLevel}. Project minimum: {binding.Level}.");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 8) };
         row.Children.Add(new TextBlock { Text = "Minimum level", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
@@ -105,7 +105,7 @@ public partial class MainWindow
         };
         row.Children.Add(apply);
         PromotionDetails.Children.Add(row);
-        AddText(PromotionDetails, "An existing save can retain a previously adopted promotion quest. Project changes do not show whether the running game has refreshed it.");
+        AddText(PromotionDetails, "Existing saves may retain an earlier promotion quest. Workshop cannot tell whether the game has updated it.");
     }
 
     private void AddPromotionThresholdEditors(PromotionPath path)

@@ -89,6 +89,18 @@ public static class BulkEditTests
             Equal("points above the class base", bonus.Rows.Single().Unit);
         });
 
+        test("Luck is displayed as its own stat, not a class bonus", () =>
+        {
+            var session = new EditSession(Fixture());
+            var preview = BulkEdit.Preview(session, Recipe(EditSession.Characters, [1], [], [], new BulkStep("luck", BulkOperation.Set, 7)));
+            Equal("Luck points", preview.Rows.Single().Unit);
+            Equal("7", preview.Rows.Single().Proposed);
+            Equal(true, BulkEdit.Apply(session, preview));
+            Equal(7, session.Value(EditSession.Characters, 1, "luck"));
+            var armyLuck = ArmyData.Fields.Single(f => f.Key == "luck");
+            Equal("Luck points", BulkEdit.Unit(EditSession.ArmyUnits, armyLuck));
+        });
+
         test("A preview is refused when the project resolves the recipe differently", () =>
         {
             var session = new EditSession(Fixture());

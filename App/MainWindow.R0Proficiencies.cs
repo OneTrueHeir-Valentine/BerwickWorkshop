@@ -19,7 +19,7 @@ public partial class MainWindow
         var panel = new StackPanel { Margin = new Thickness(20) };
         var scroll = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var settingsLayout = new DockPanel(); window.Content = settingsLayout;
-        // Each field is announced by the heading above it, so screen readers do not read it as blank.
+        // Use the column heading as the accessible field name.
         TextBlock? lastHeading = null;
         T Labeled<T>(T control) where T : FrameworkElement
         {
@@ -28,12 +28,12 @@ public partial class MainWindow
         }
         TextBlock Header(string s) => lastHeading = new TextBlock { Text = s, FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 9, 0, 4) };
-        TextBlock Note(string s) => new() { Text = s, Foreground = Brushes.DimGray,
+        TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"),
             FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Field(string s) => Labeled(new TextBox { Text = s, Margin = new Thickness(0, 0, 0, 6) });
-        panel.Children.Add(Note("Change characters' starting weapon proficiency or proficiency growth rates. A preview does not change the project. Class limits apply, but they do not necessarily mean a character can equip that weapon."));
+        panel.Children.Add(Note("Randomize starting weapon and shield levels or their growth rates. Preview before applying. Class limits do not grant weapon permission."));
         panel.Children.Add(Header("Profile name"));
-        panel.Children.Add(Note("Give these settings a name so you can save and reuse them later."));
+        panel.Children.Add(Note("Name these settings to reuse them later."));
         var name = Field("Weapon proficiency variation"); panel.Children.Add(name);
         panel.Children.Add(Header("How to randomize"));
         var algorithm = Labeled(new ComboBox { ItemsSource = new[] { "Change each proficiency independently", "Move points between proficiencies (keep total)" }, SelectedIndex = 0 });
@@ -43,12 +43,12 @@ public partial class MainWindow
         var target = Labeled(new ComboBox { ItemsSource = new[] { "Starting weapon and shield levels", "Weapon and shield improvement rates" }, SelectedIndex = 0 });
         panel.Children.Add(target);
         var targetHelp = Note(""); panel.Children.Add(targetHelp);
-        panel.Children.Add(Header("Advanced: include previously untrained weapon types"));
+        panel.Children.Add(Header("Include untrained weapon types"));
         var compatibility = Labeled(new ComboBox { ItemsSource = new[] {
             "No, leave previously untrained types unchanged (recommended)",
             "Yes, if current class limits allow them (experimental)" }, SelectedIndex = 0 });
         panel.Children.Add(compatibility);
-        panel.Children.Add(Note("By default, only proficiencies with a nonzero stored value are changed. Allowing new proficiencies is experimental: a class limit does not guarantee the character can equip that weapon. Shield improvement is shared across all shield sizes."));
+        panel.Children.Add(Note("By default, only existing proficiencies change. Adding new ones is experimental and does not grant weapon permission. All shield sizes share one growth rate."));
         panel.Children.Add(Header("Keep trained weapon levels"));
         var keepTrained = Labeled(new CheckBox { Content = "Never lower a level the character already has to zero (recommended)",
             IsChecked = true, Margin = new Thickness(0, 0, 0, 6) });
@@ -57,7 +57,7 @@ public partial class MainWindow
         var trainedMinimum = Field("1"); panel.Children.Add(trainedMinimum);
         var keepHelp = Note(""); panel.Children.Add(keepHelp);
         panel.Children.Add(Header("Proficiencies to change"));
-        panel.Children.Add(Note("Tick the weapon or shield types you want to change. Unticked types stay as they are."));
+        panel.Children.Add(Note("Select the types to randomize."));
         var options = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
         panel.Children.Add(options);
         var chosen = new Dictionary<string, CheckBox>(StringComparer.Ordinal);
@@ -75,7 +75,7 @@ public partial class MainWindow
         RebuildFields(R0ProficiencyProfile.StartingKeys);
         target.SelectionChanged += (_, _) => RebuildFields(target.SelectedIndex == 0
             ? R0ProficiencyProfile.StartingKeys : R0ProficiencyProfile.GrowthKeys);
-        panel.Children.Add(Header("Random seed (repeatable with the same settings)"));
+        panel.Children.Add(Header("Random seed (reuse for the same results)"));
         var seed = Field("1729"); panel.Children.Add(seed);
         var limitHeading = Header(""); panel.Children.Add(limitHeading);
         var maximum = Field("5"); panel.Children.Add(maximum);
@@ -93,9 +93,9 @@ public partial class MainWindow
         {
             bool starting = target.SelectedIndex == 0;
             bool budget = algorithm.SelectedIndex == 1;
-            methodHelp.Text = budget ? "Moves points between eligible selected proficiencies for each character. Their combined stored total stays the same."
-                : "Each eligible selected proficiency can increase or decrease independently within the limit you set.";
-            targetHelp.Text = starting ? "Changes the weapon and shield levels a character starts with. Class limits apply."
+            methodHelp.Text = budget ? "Redistributes points among the selected proficiencies without changing their total."
+                : "Raises or lowers each selected proficiency within your chosen limit.";
+            targetHelp.Text = starting ? "Starting levels cannot exceed class limits."
                 : "Changes how quickly weapon and shield proficiency improves. The game stores these rates in steps of 10 percentage points.";
             limitHeading.Text = starting ? "Maximum level change (1 to 50 points)" : "Maximum improvement-rate change (1 to 50 steps of 10 percentage points)";
             limitHelp.Text = starting ? "With a limit of 5, a level of 20.3 may become 15.3 to 25.3, subject to class limits."
@@ -106,22 +106,22 @@ public partial class MainWindow
                 : "Keep trained improvement rates at least (1 to 15 steps of 10 percentage points)";
             minimumHeading.Visibility = trainedMinimum.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
             keepHelp.Text = keep
-                ? "This keeps existing training; it is not a minimum for every level. A level the character already has stays at this value or more, or at its own starting value if that is lower, and never goes above the class limit. Untrained types stay at zero."
-                : "Older profiles (version 1) work this way and give exactly the same preview as before, but a level can drop to zero. Such a preview can't be applied.";
+                ? "Keeps trained values at or above the minimum, or their original value if lower. Class limits still apply. Untrained types change only if enabled above."
+                : "Trained levels may fall to zero. Confirm any such changes in the preview. Version 1 profiles keep their original results.";
         }
         keepTrained.Checked += (_, _) => ExplainSettings();
         keepTrained.Unchecked += (_, _) => ExplainSettings();
         algorithm.SelectionChanged += (_, _) => ExplainSettings();
         target.SelectionChanged += (_, _) => ExplainSettings();
         ExplainSettings();
-        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap,
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 5, 0, 7) };
 
         R0ProficiencyProfile Current()
         {
             if (!int.TryParse(seed.Text.Trim(), out int s) || !int.TryParse(maximum.Text.Trim(), out int max)
                 || !int.TryParse(attempts.Text.Trim(), out int count))
-                throw new EditException("Seed, maximum difference and attempts must be integers.");
+                throw new EditException("Enter whole numbers for the seed, maximum change and redistribution attempts.");
             var profile = new R0ProficiencyProfile(name.Text,
                 algorithm.SelectedIndex == 0 ? R0StatAlgorithm.BoundedVariance : R0StatAlgorithm.BudgetRedistribution,
                 target.SelectedIndex == 0 ? R0ProficiencyTarget.StartingProficiencies : R0ProficiencyTarget.ProficiencyGrowths,
@@ -131,7 +131,7 @@ public partial class MainWindow
             if (keepTrained.IsChecked == true)
             {
                 if (!int.TryParse(trainedMinimum.Text.Trim(), out int lowest))
-                    throw new EditException("The lowest trained level must be a whole number from 1 to 15.");
+                    throw new EditException("Enter a whole number from 1 to 15 for the trained minimum.");
                 profile = profile with { SchemaVersion = R0ProficiencyProfile.KeepTrainedSchema, TrainedMinimum = lowest };
             }
             profile.Validate(); return profile;
@@ -200,7 +200,7 @@ public partial class MainWindow
                 if (zeroed.Count > 0)
                 {
                     var notice = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-                    notice.Children.Add(new TextBlock { Foreground = Brushes.DarkGoldenrod, TextWrapping = TextWrapping.Wrap,
+                    notice.Children.Add(new TextBlock { Foreground = ThemePalette.Brush("WarningInk"), TextWrapping = TextWrapping.Wrap,
                         Text = $"This older profile lowers {zeroed.Count} trained {(zeroed.Count == 1 ? "level" : "levels")} to zero (" +
                             string.Join(", ", zeroed.Take(6).Select(z => $"{z.UnitName} {RandomizerFieldName(z.Field)}")) + (zeroed.Count > 6 ? ", ..." : "") +
                             "). Those characters can still attack, with very low accuracy. To avoid it, close this review, tick “Never lower a level the character already has to zero” and preview again." });

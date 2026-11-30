@@ -24,9 +24,8 @@ public partial class MainWindow
     {
         if (eventReferenceSource != library || eventReferenceIndex is null)
         {
-            EventReferencesStatus.Text = "Indexing exact event calls from this project...";
-            // Take a snapshot of the project's overrides on the UI thread.
-            // A project rewrite is never performed by this read-only index.
+            EventReferencesStatus.Text = "Finding event calls...";
+            // Snapshot project overrides on the UI thread; indexing is read-only.
             var overrides = new Dictionary<int, byte[]>();
             if (session is not null)
             {
@@ -61,10 +60,10 @@ public partial class MainWindow
         var found = eventReferenceIndex;
         EventCallersList.ItemsSource = found.Callers(number).Select(n => new Choice(n, $"Event {n}")).ToList();
         EventCalleesList.ItemsSource = found.Calls(number).Select(n => new Choice(n, $"Event {n}")).ToList();
-        EventReferencesStatus.Text = $"Direct literal calls only: {found.Callers(number).Count} incoming, "
-            + $"{found.Calls(number).Count} outgoing. {found.IndexedEvents:N0} events indexed. "
-            + $"{found.DynamicCallers.Count} events have unresolved computed calls; "
-            + $"{found.UnreadableEvents.Count} could not be parsed. Conditional calls are not guaranteed to execute.";
+        EventReferencesStatus.Text = $"Direct calls: {found.Callers(number).Count} callers, "
+            + $"{found.Calls(number).Count} called events. {found.IndexedEvents:N0} events indexed. "
+            + $"{found.DynamicCallers.Count} events use calls with unknown targets; "
+            + $"{found.UnreadableEvents.Count} could not be parsed. Some calls run only under certain conditions.";
     }
 
     private void EventCommandSearchChanged(object sender, TextChangedEventArgs e)
@@ -85,7 +84,7 @@ public partial class MainWindow
         int? previous = EventCommandList.SelectedValue as int?;
         EventCommandList.ItemsSource = rows;
         if (previous is int id) EventCommandList.SelectedValue = id;
-        EventCommandStatus.Text = $"{rows.Count} commands displayed; source-observed and not proof of behavior. Double-click a listed event to inspect it.";
+        EventCommandStatus.Text = $"{rows.Count} commands found. Double-click an event to open it. Script references do not confirm what happens in game.";
     }
 
     private void EventCommandChanged(object sender, SelectionChangedEventArgs e)
@@ -94,7 +93,7 @@ public partial class MainWindow
             || EventCommandList.SelectedValue is not int command) return;
         var found = eventReferenceIndex.EventsUsingCommand(command);
         EventCommandSiteList.ItemsSource = found.Select(n => new Choice(n, $"Event {n}")).ToList();
-        EventCommandStatus.Text = $"Command 0x{command:X}: {found.Count} source occurrences by event. Original execution conditions are unverified.";
+        EventCommandStatus.Text = $"Command 0x{command:X}: {found.Count} events use this command. When it runs is not confirmed.";
     }
 
     private void EventReferenceNavigate(object sender, System.Windows.Input.MouseButtonEventArgs e)

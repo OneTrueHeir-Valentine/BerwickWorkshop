@@ -60,7 +60,7 @@ public sealed record R0StatProfile(
     }
 }
 
-/// <summary>Profiles are distinct JSON files, never executable code or implicit project edits.</summary>
+/// <summary>Profiles are standalone JSON data, not executable code or implicit project edits.</summary>
 public static class R0StatProfileFiles
 {
     private static readonly JsonSerializerOptions Options = new()

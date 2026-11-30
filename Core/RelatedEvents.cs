@@ -45,19 +45,20 @@ public static class RelatedEvents
     /// <summary>Call only for a verified original promotion route. Edited scripts may have changed the relationship.</summary>
     public static IReadOnlyList<RelatedEvent> Promotion(PromotionPath path)
     {
+        if (path.StoryPromotion) return path.StoryEvents;
         var result = new List<RelatedEvent>();
         void Add(int? number, string reason) { if (number is int n) result.Add(new(n, reason)); }
-        Add(path.CallerEvent, "Original eligibility caller");
-        Add(path.CheckEvent, "Original quest check");
-        Add(path.ApplicationEvent, "Original application");
-        Add(path.TownRoot, "Original town entry");
+        Add(path.CallerEvent, "Promotion requirements");
+        Add(path.CheckEvent, "Quest check");
+        Add(path.ApplicationEvent, "Promotion event");
+        Add(path.TownRoot, "Town entry");
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
-            Add(native.CheckEvent, "Native quest check");
-            Add(native.ApplicationEvent, "Native application");
-            Add(native.IntroEvent, "Quest introduction (not the application pointer)");
-            Add(native.ConversionEvent, "Conversion request");
-            foreach (int n in native.SceneEvents) Add(n, "Ceremony branch");
+            Add(native.CheckEvent, "Quest check");
+            Add(native.ApplicationEvent, "Promotion event");
+            Add(native.IntroEvent, "Quest introduction");
+            Add(native.ConversionEvent, "Class change");
+            foreach (int n in native.SceneEvents) Add(n, "Ceremony");
             foreach (int n in native.RelatedItemEvents) Add(n, "Item or horse event");
         }
         return result.GroupBy(r => r.Event).Select(g => new RelatedEvent(g.Key, string.Join("; ", g.Select(r => r.Reason).Distinct()))).ToArray();

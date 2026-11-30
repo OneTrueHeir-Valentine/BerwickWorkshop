@@ -76,7 +76,7 @@ public static class RecipeData
         return rows;
     }
 
-    /// <summary>Puts the disc's ingredients back, so a program with edited recipes can be matched to its edition.</summary>
+    /// <summary>Restores original recipe ingredients for executable edition matching if the layout matches.</summary>
     public static void Restore(Span<byte> executable)
     {
         if (!LayoutMatches(executable)) return;

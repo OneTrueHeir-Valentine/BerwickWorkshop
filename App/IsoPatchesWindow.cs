@@ -7,11 +7,7 @@ using System.Windows.Controls;
 
 namespace Berwick.Workshop;
 
-/// <summary>
-/// Makes and applies xdelta3 patches for whole disc images: from the open project or from two images, one patch, or
-/// several in order. xdelta3 is not included; the user points to the official 3.2.2 program, which is checked by hash.
-/// </summary>
-/// <summary>The open project as the patch window needs it: the original disc, the project's changes and how to describe them.</summary>
+/// <summary>Original disc, source hash and project changes supplied to the ISO patch window.</summary>
 internal sealed record PatchProject(string Path, string Sha256, IReadOnlyList<DiscPatch> Changes, string Title, string Edition, int ChangeCount);
 
 internal sealed class IsoPatchesWindow : Window
@@ -35,8 +31,8 @@ internal sealed class IsoPatchesWindow : Window
     private readonly PathRow makeOriginal = new("Original image", "Disc images (*.iso)|*.iso|All files|*.*");
     private readonly PathRow makeChanged = new("Changed image", "Disc images (*.iso)|*.iso|All files|*.*");
     private readonly PathRow makeOutput = new("New patch file", "xdelta patches (*.xdelta)|*.xdelta", save: true);
-    private readonly RadioButton compatible = Option("Compatible (recommended): no extra compression. Older xdelta3 3.0.11 applied this format correctly in testing.", "format", true);
-    private readonly RadioButton compact = Option("Compact: adds LZMA compression. The program that applies it must support LZMA, and the patch is not always smaller.", "format", false);
+    private readonly RadioButton compatible = Option("Compatible (recommended): no extra compression. Tested with xdelta3 3.0.11.", "format", true);
+    private readonly RadioButton compact = Option("Compact: adds LZMA compression. Requires LZMA support and may not reduce file size.", "format", false);
     private readonly TextBlock makeEstimate = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 0) };
 
     // Apply a patch
@@ -71,7 +67,7 @@ internal sealed class IsoPatchesWindow : Window
     {
         var panel = new StackPanel { Margin = new(24) };
         panel.Children.Add(new TextBlock { Text = "ISO patches", FontSize = 22 });
-        panel.Children.Add(Wrap("A patch holds only the differences between two disc images, so it is small enough to share. Applying it to the same original disc gives the changed image. Share the patch, and say which original disc it needs (for example English v2.3); never share disc images themselves. Patches are made and applied with xdelta3 3.2.2, which comes with Berwick Workshop in its tools folder and is checked before every use. It needs the Microsoft Visual C++ Redistributable (x64), which many PCs already have. Original disc images and existing files are never changed or replaced.", new(0, 8, 0, 12)));
+        panel.Children.Add(Wrap("Make or apply patches without sharing a full ISO. Tell players which original disc they need. Workshop checks the bundled xdelta3 3.2.2 before use; it requires the Microsoft Visual C++ Redistributable (x64). Existing files are never overwritten.", new(0, 8, 0, 12)));
         var toolButton = Action("Choose xdelta3...", ChooseTool);
         toolButton.IsEnabled = true;
         panel.Children.Add(toolText);
@@ -93,7 +89,7 @@ internal sealed class IsoPatchesWindow : Window
         tabs.Items.Add(new TabItem { Header = "Make a patch", Content = make });
 
         var apply = new StackPanel { Margin = new(12) };
-        apply.Children.Add(Wrap("If the patch has a manifest file next to it (the same name with .json added), the disc image must be the one it names and the result must match the hash it gives. A match shows the file is the one described, not who made it or whether it plays well. Without a manifest, the disc image must be a known original edition, and the result is reported as a known edition or as unrecognized. The drive needs room for one more disc image.", new(0, 0, 0, 8)));
+        apply.Children.Add(Wrap("If the patch has a matching .json manifest, Workshop checks the input and output disc hashes. This verifies the files, not the patch author or gameplay. Without a manifest, use a supported original disc; the result may be unrecognized. Allow space for one extra ISO.", new(0, 0, 0, 8)));
         apply.Children.Add(applySource.Panel);
         apply.Children.Add(applyPatch.Panel);
         apply.Children.Add(applyOutput.Panel);
@@ -101,7 +97,7 @@ internal sealed class IsoPatchesWindow : Window
         tabs.Items.Add(new TabItem { Header = "Apply a patch", Content = apply });
 
         var chain = new StackPanel { Margin = new(12) };
-        chain.Children.Add(Wrap("Applies patches one after another. Every patch needs its manifest, and each one must start from the result of the one before it; the order is checked before anything runs. A patch without a manifest can still be applied on its own on the Apply a patch tab. Only the final image is kept, but the drive needs room for about two disc images while this runs.", new(0, 0, 0, 8)));
+        chain.Children.Add(Wrap("Each patch needs a manifest and must accept the previous patch's output. Workshop checks the order before applying anything. For patches without a manifest, use Apply a patch. Allow space for about two extra ISOs; only the final ISO is kept.", new(0, 0, 0, 8)));
         chain.Children.Add(chainSource.Panel);
         chain.Children.Add(new TextBlock { Text = "Patches, in order", FontWeight = FontWeights.SemiBold, Margin = new(0, 8, 0, 0) });
         AutomationProperties.SetName(chainList, "Patches, in order");
@@ -141,7 +137,7 @@ internal sealed class IsoPatchesWindow : Window
         return row;
     }
 
-    /// <summary>A choice whose label wraps at the window edge instead of being cut off; screen readers still hear the whole label.</summary>
+    /// <summary>Option with wrapping text and a complete accessible label.</summary>
     private static RadioButton Option(string text, string group, bool chosen)
     {
         var option = new RadioButton { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, GroupName = group, IsChecked = chosen,
@@ -154,12 +150,12 @@ internal sealed class IsoPatchesWindow : Window
 
     private void UpdateTool()
     {
-        const string choose = " You can also choose a copy of the official xdelta3 3.2.2 for Windows x64 (xdelta3-3.2.2-windows-x86_64.zip from github.com/jmacd/xdelta); other versions and builds are refused without being run.";
+        const string choose = " Or select the official Windows x64 build of xdelta3 3.2.2 from github.com/jmacd/xdelta. Other builds are not accepted.";
         toolText.Text = tool is not null
             ? tool.Path == bundled?.Path ? "xdelta3 3.2.2, included with Berwick Workshop (verified)." : $"xdelta3 3.2.2 (verified): {tool.Path}"
             : bundled?.State == BundledToolState.NotVerified
                 ? "The xdelta3 in Berwick Workshop's tools folder is not the verified 3.2.2 program, so it will not be run. Unzip the release download again into a new folder." + choose
-                : "xdelta3 was not found in Berwick Workshop's tools folder. Unzip the whole release download, keeping the tools folder next to Berwick Workshop.exe." + choose;
+                : "xdelta3 is missing. Extract the full release archive and keep the tools folder next to Berwick Workshop.exe." + choose;
         foreach (var b in actions) b.IsEnabled = tool is not null && running is null;
     }
 

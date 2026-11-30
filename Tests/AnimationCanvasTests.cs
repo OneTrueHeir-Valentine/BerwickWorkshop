@@ -48,6 +48,33 @@ internal static class AnimationCanvasTests
                 }
             }
         });
+        test("Preview bounds retain rendered pixels for each selected palette", () =>
+        {
+            var set = new AnimationFixture().Set();
+            foreach (int palette in new[] { 0, 5, 6 })
+            {
+                var bounds = set.Bounds("m0_0", palette);
+                foreach (var frame in set.Frames("m0_0"))
+                {
+                    var image = set.Draw("m0_0", frame.Picture, palette);
+                    var crop = AnimationExport.Crop(image, new(bounds.X, bounds.Y, bounds.Width, bounds.Height));
+                    int Visible(AnimationImage img) => img.Pixels.Where((_, i) => i % 4 == 3).Count(alpha => alpha != 0);
+                    Check(Visible(image) == Visible(crop), "Preview crop lost rendered pixels");
+                }
+            }
+        });
+        test("Low palette artwork survives the marker filter", () =>
+        {
+            var fixture = new AnimationFixture();
+            var texture = fixture.Files["0.tex"];
+            Array.Clear(texture);
+            texture[0] = 8;
+            var image = fixture.Set().Draw("m0_0", 3, 5, legacyCanvas: true);
+            Check(image.Pixels[(14 * image.Width + 12) * 4 + 3] == 255, "Low palette artwork was dropped");
+            texture[0] = 7;
+            var marker = fixture.Set().Draw("m0_0", 3, 5, legacyCanvas: true);
+            Check(marker.Pixels.Where((_, i) => i % 4 == 3).All(a => a == 0), "Marker-only tile was drawn");
+        });
         test("Concurrent canvas lookups keep the same bounds", () =>
         {
             var set = new AnimationFixture().Set();

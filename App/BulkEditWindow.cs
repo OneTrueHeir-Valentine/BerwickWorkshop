@@ -8,10 +8,7 @@ using System.Windows.Data;
 
 namespace Berwick.Workshop;
 
-/// <summary>
-/// Changes many records at once with a recipe: choose records by name, type or group, add steps, preview every change, then
-/// apply it as one undo step. Recipes and selections can be saved and reused.
-/// </summary>
+/// <summary>Bulk edit recipe editor with preview, reusable selections and single-step undo.</summary>
 internal sealed class BulkEditWindow : Window
 {
     private readonly EditSession session;
@@ -323,7 +320,7 @@ internal sealed class BulkEditWindow : Window
     private BulkRecipe Recipe() => new(BulkRecipe.CurrentVersion, "Recipe", Table, Selection(), steps.Items.Cast<StepChoice>().Select(s => s.Step).ToList(),
         (BulkRounding)rounding.SelectedIndex) { Schema = BulkEdit.Schema(Table) };
 
-    /// <summary>Anything that changes the recipe makes the shown preview out of date.</summary>
+    /// <summary>Invalidates the preview after a recipe change.</summary>
     private void Stale()
     {
         if (preview is null) return;

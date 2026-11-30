@@ -1,7 +1,7 @@
-<Window x:Class="Berwick.Workshop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:maps="clr-namespace:Berwick.Workshop" Title="Berwick Workshop" Width="1300" Height="840" MinWidth="1060" MinHeight="680" WindowStartupLocation="CenterScreen" AllowDrop="True" Drop="OnDrop" PreviewKeyDown="OnKeyDown" Closing="OnClosing">
+<Window x:Class="Berwick.Workshop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:maps="clr-namespace:Berwick.Workshop" Title="Berwick Workshop" FontSize="{DynamicResource InterfaceTextSize}" Width="1300" Height="840" MinWidth="1060" MinHeight="680" WindowStartupLocation="CenterScreen" AllowDrop="True" Drop="OnDrop" PreviewKeyDown="OnKeyDown" Closing="OnClosing">
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Background="#253A31" Padding="22,30,22,20">
+  <Border Background="{DynamicResource NavSurface}" Padding="22,30,22,20">
    <DockPanel>
     <StackPanel DockPanel.Dock="Top">
      <!-- The application emblem, drawn from the same shapes as App/workshop.svg. -->
@@ -14,46 +14,62 @@
        <Path Data="M12 13l4 -2l4 2v5l-4 2l-4 -2" Stroke="#E4DFBD" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
       </Canvas>
      </Viewbox>
-     <TextBlock Text="BERWICK" Foreground="#F7F6EC" FontFamily="Georgia" FontSize="22"/>
-     <TextBlock Text="WORKSHOP" Foreground="#C1CBB9" FontSize="11" Margin="1,5,0,38"/>
+     <TextBlock Text="BERWICK" Foreground="{DynamicResource NavTitle}" FontFamily="Georgia" FontSize="22"/>
+     <TextBlock Text="WORKSHOP" Foreground="{DynamicResource NavMuted}" FontSize="11" Margin="1,5,0,14"/>
+     <UniformGrid Columns="2" Margin="0,0,0,4">
+      <Button x:Name="BackNav" Content="Back" Style="{StaticResource SmallButton}" Margin="0,0,3,0" Click="NavigateBack" IsEnabled="False"/>
+      <Button x:Name="ForwardNav" Content="Forward" Style="{StaticResource SmallButton}" Margin="3,0,0,0" Click="NavigateForward" IsEnabled="False"/>
+     </UniformGrid>
+     <Button x:Name="FindRecordNav" Content="Find a record" Click="ShowRecordSearch" Style="{StaticResource NavButton}" ToolTip="Search across editors (Ctrl+Shift+F)" IsEnabled="False" Margin="0,0,0,10"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
-     <Border Height="1" Background="#496050" Margin="0,0,0,18"/>
-     <TextBlock Text="SAFE EDITING" Foreground="#C6D3BD" FontSize="10" FontWeight="SemiBold"/>
-     <TextBlock Text="Edits are saved to a project file. Your game files stay untouched." Foreground="#AFC1B0" TextWrapping="Wrap" FontSize="12" Margin="0,7,0,18"/>
+     <Border Height="1" Background="{DynamicResource NavDivider}" Margin="0,0,0,18"/>
+     <TextBlock Text="SAFE EDITING" Foreground="{DynamicResource NavMuted}" FontSize="10" FontWeight="SemiBold"/>
+     <TextBlock Text="Edits are saved to a project file. Your game files stay untouched." Foreground="{DynamicResource NavMuted}" TextWrapping="Wrap" FontSize="12" Margin="0,7,0,18"/>
+     <Button Content="Appearance" Style="{StaticResource NavButton}" Click="ShowAppearance"/>
      <Button Content="Help" Style="{StaticResource NavButton}" Click="ShowHelp" ToolTip="Show help (F1)"/>
-     <TextBlock Text="Version 0.124.0" Foreground="#9BAE9B" FontSize="11" Margin="0,10,0,0"/>
+     <TextBlock Text="Version 0.125.0" Foreground="{DynamicResource NavMuted}" FontSize="11" Margin="0,10,0,0"/>
     </StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,12" Focusable="False">
      <ScrollViewer.Resources>
       <Style TargetType="ScrollBar">
        <Setter Property="Width" Value="6"/><Setter Property="MinWidth" Value="6"/><Setter Property="Margin" Value="6,0,0,0"/>
        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-        <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#5F7766" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+        <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource NavThumb}" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
        </ControlTemplate></Setter.Value></Setter>
       </Style>
      </ScrollViewer.Resources>
      <StackPanel>
-     <Button x:Name="ItemsNav" Content="_Items" Style="{StaticResource NavButton}" Background="#3C5445" Click="ShowItems"/>
+     <Expander x:Name="UnitsGroup" IsExpanded="True" Foreground="{DynamicResource NavInk}" Margin="0,6,0,2"><Expander.Header><TextBlock Text="Units" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource NavMuted}"/></Expander.Header><StackPanel>
      <Button x:Name="CharactersNav" Content="C_haracters" Style="{StaticResource NavButton}" Click="ShowCharacters" IsEnabled="False"/>
-     <Button x:Name="RandomizerNav" Content="Randomi_zer" Style="{StaticResource NavButton}" Click="ShowRandomizer" IsEnabled="False" ToolTip="Set up random changes and review them before applying."/>
-     <Button x:Name="ArmiesNav" Content="_Armies" Style="{StaticResource NavButton}" Click="ShowArmies" IsEnabled="False"/>
      <Button x:Name="ClassesNav" Content="C_lasses" Style="{StaticResource NavButton}" Click="ShowClasses" IsEnabled="False"/>
      <Button x:Name="PromotionsNav" Content="P_romotions" Style="{StaticResource NavButton}" Click="ShowPromotions" IsEnabled="False"/>
-     <Button x:Name="AnimationsNav" Content="_Battle animations" Style="{StaticResource NavButton}" Click="ShowAnimations" IsEnabled="False"/>
-     <Button x:Name="MovementNav" Content="Mo_vement" Style="{StaticResource NavButton}" Click="ShowMovement" IsEnabled="False"/>
-     <Button x:Name="TerrainNav" Content="_Terrain" Style="{StaticResource NavButton}" Click="ShowTerrain" IsEnabled="False"/>
+     <Button x:Name="SkillsNav" Content="S_kills" Style="{StaticResource NavButton}" Click="ShowSkills" IsEnabled="False"/>
+          </StackPanel></Expander>
+     <Expander x:Name="EquipmentGroup" IsExpanded="True" Foreground="{DynamicResource NavInk}" Margin="0,6,0,2"><Expander.Header><TextBlock Text="Equipment and campaign" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource NavMuted}"/></Expander.Header><StackPanel>
+     <Button x:Name="ItemsNav" Content="_Items" Style="{StaticResource NavButton}" Background="{DynamicResource NavActive}" Click="ShowItems"/>
+     <Button x:Name="ShopsNav" Content="_Shops" Style="{StaticResource NavButton}" Click="ShowShops" IsEnabled="False"/>
      <Button x:Name="FurnitureNav" Content="_Furniture" Style="{StaticResource NavButton}" Click="ShowFurniture" IsEnabled="False"/>
      <Button x:Name="DishesNav" Content="Dish_es" Style="{StaticResource NavButton}" Click="ShowDishes" IsEnabled="False"/>
-     <Button x:Name="TextNav" Content="Te_xt" Style="{StaticResource NavButton}" Click="ShowTexts" IsEnabled="False"/>
-     <Button x:Name="ShopsNav" Content="_Shops" Style="{StaticResource NavButton}" Click="ShowShops" IsEnabled="False"/>
-     <Button x:Name="SkillsNav" Content="S_kills" Style="{StaticResource NavButton}" Click="ShowSkills" IsEnabled="False"/>
-     <Button x:Name="RulesNav" Content="R_ules" Style="{StaticResource NavButton}" Click="ShowRules" IsEnabled="False"/>
+          </StackPanel></Expander>
+     <Expander x:Name="MapsGroup" IsExpanded="True" Foreground="{DynamicResource NavInk}" Margin="0,6,0,2"><Expander.Header><TextBlock Text="Maps and events" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource NavMuted}"/></Expander.Header><StackPanel>
      <Button x:Name="MapsNav" Content="Ma_ps" Style="{StaticResource NavButton}" Click="ShowMaps" IsEnabled="False"/>
+     <Button x:Name="ArmiesNav" Content="_Armies" Style="{StaticResource NavButton}" Click="ShowArmies" IsEnabled="False"/>
+     <Button x:Name="TerrainNav" Content="_Terrain" Style="{StaticResource NavButton}" Click="ShowTerrain" IsEnabled="False"/>
+     <Button x:Name="MovementNav" Content="Mo_vement" Style="{StaticResource NavButton}" Click="ShowMovement" IsEnabled="False"/>
      <Button x:Name="EventsNav" Content="Eve_nts" Style="{StaticResource NavButton}" Click="ShowEvents" IsEnabled="False"/>
-     <Button x:Name="LiveNav" Content="Live _game" Style="{StaticResource NavButton}" Click="ShowLive" IsEnabled="False"/>
+     <Button x:Name="TextNav" Content="Te_xt" Style="{StaticResource NavButton}" Click="ShowTexts" IsEnabled="False"/>
+          </StackPanel></Expander>
+     <Expander x:Name="MechanicsGroup" IsExpanded="True" Foreground="{DynamicResource NavInk}" Margin="0,6,0,2"><Expander.Header><TextBlock Text="Game mechanics" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource NavMuted}"/></Expander.Header><StackPanel>
+     <Button x:Name="RulesNav" Content="R_ules" Style="{StaticResource NavButton}" Click="ShowRules" IsEnabled="False"/>
      <Button x:Name="MechanicsNav" Content="_Mechanics" Style="{StaticResource NavButton}" Click="ShowMechanics"/>
+     <Button x:Name="RandomizerNav" Content="Randomi_zer" Style="{StaticResource NavButton}" Click="ShowRandomizer" IsEnabled="False" ToolTip="Set up random changes and review them before applying."/>
+          </StackPanel></Expander>
+     <Expander x:Name="ToolsGroup" IsExpanded="True" Foreground="{DynamicResource NavInk}" Margin="0,6,0,2"><Expander.Header><TextBlock Text="Tools" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource NavMuted}"/></Expander.Header><StackPanel>
+     <Button x:Name="AnimationsNav" Content="_Battle animations" Style="{StaticResource NavButton}" Click="ShowAnimations" IsEnabled="False"/>
+     <Button x:Name="LiveNav" Content="Live _game" Style="{StaticResource NavButton}" Click="ShowLive" IsEnabled="False"/>
      <Button x:Name="DiscNav" Content="_Disc details" Style="{StaticResource NavButton}" Click="ShowDisc"/>
+     </StackPanel></Expander>
      </StackPanel>
     </ScrollViewer>
    </DockPanel>
@@ -67,9 +83,9 @@
      <Button x:Name="CompareButton" Content="_Compare ISO" Click="OpenComparison" IsEnabled="False" Margin="0,0,10,0" ToolTip="Compare another disc (Ctrl+Shift+O)"/>
      <Button x:Name="OpenButton" Content="_Open ISO" Click="OpenPrimary" Style="{StaticResource PrimaryButton}" ToolTip="Open a game disc (Ctrl+O)"/>
     </StackPanel>
-    <StackPanel><TextBlock x:Name="PageTitle" Text="Item library" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="PageSubtitle" Text="Berwick Saga · Lazberia Chronicle, Chapter 174" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,5,12,0"/></StackPanel>
+    <StackPanel><TextBlock x:Name="PageTitle" Text="Item library" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="PageSubtitle" Text="Berwick Saga · Lazberia Chronicle, Chapter 174" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,5,12,0"/></StackPanel>
    </DockPanel>
-   <Border Grid.Row="1" x:Name="DiscStrip" Visibility="Collapsed" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="16,12" Margin="0,0,0,16">
+   <Border Grid.Row="1" x:Name="DiscStrip" Visibility="Collapsed" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="16,12" Margin="0,0,0,16">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock x:Name="EditionText" FontWeight="SemiBold" FontSize="16"/><TextBlock x:Name="FileText" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/></StackPanel>
      <StackPanel x:Name="ProjectPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="12,0,0,0">
       <StackPanel VerticalAlignment="Center" Margin="0,0,8,0"><TextBlock x:Name="ProjectName" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Right"/><TextBlock x:Name="ProjectState" Style="{StaticResource Caption}" HorizontalAlignment="Right"/></StackPanel>
@@ -80,14 +96,14 @@
       <Button x:Name="ReviewButton" Content="Review changes" Style="{StaticResource SmallButton}" Click="ReviewChanges"/>
       <Button x:Name="ExportButton" Content="Export disc" Style="{StaticResource SmallButton}" Click="ExportDisc" ToolTip="Write a patched copy of the disc"/>
      </StackPanel>
-     <TextBlock x:Name="VerifiedText" Grid.Column="2" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid>
+     <TextBlock x:Name="VerifiedText" Grid.Column="2" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid>
    </Border>
-   <Border Grid.Row="2" x:Name="MessageBar" Visibility="Collapsed" Background="#FFF1D9" BorderBrush="#DFCC9E" BorderThickness="1" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Padding="8,3" Click="DismissMessage" Margin="12,0,0,0"/><TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="#725221" VerticalAlignment="Center"/></DockPanel></Border>
+   <Border Grid.Row="2" x:Name="MessageBar" Visibility="Collapsed" Background="{DynamicResource WarningSurface}" BorderBrush="{DynamicResource WarningLine}" BorderThickness="1" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Padding="8,3" Click="DismissMessage" Margin="12,0,0,0"/><TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="{DynamicResource WarningInk}" VerticalAlignment="Center"/></DockPanel></Border>
    <Grid Grid.Row="3">
     <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="470" Margin="20">
-     <Border BorderBrush="#8EA58E" BorderThickness="2" Width="68" Height="68" CornerRadius="34" Margin="0,0,0,24"><Border BorderBrush="#8EA58E" BorderThickness="2" Width="18" Height="18" CornerRadius="9"/></Border>
+     <Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Width="68" Height="68" CornerRadius="34" Margin="0,0,0,24"><Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Width="18" Height="18" CornerRadius="9"/></Border>
      <TextBlock Text="Open a game disc" FontFamily="Georgia" FontSize="30" HorizontalAlignment="Center"/>
-     <TextBlock Text="Browse items, characters and classes, inspect your edition, and compare data between discs." TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="15" LineHeight="23" Margin="0,15,0,24"/>
+     <TextBlock Text="Browse items, characters and classes, inspect your edition, and compare data between discs." TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="15" LineHeight="23" Margin="0,15,0,24"/>
      <Button x:Name="EmptyOpenButton" Content="Choose an ISO" ToolTip="Open a game disc (Ctrl+O)" Click="OpenPrimary" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Padding="24,12"/>
      <TextBlock Text="Japanese retail and English v2.3" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,20,0,6"/>
      <TextBlock Text="You can also drop an ISO into this window." Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
@@ -95,15 +111,15 @@
     <Grid x:Name="ItemPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="160"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Grid Margin="0,0,10,0"><TextBox x:Name="Search" TextChanged="FilterChanged" AutomationProperties.Name="Search items" ToolTip="Search by name or ID (Ctrl+F)"/><TextBlock x:Name="SearchHint" Text="Search by name or ID" IsHitTestVisible="False" Foreground="#899286" VerticalAlignment="Center" Margin="12,0"/></Grid>
+      <Grid Margin="0,0,10,0"><TextBox x:Name="Search" TextChanged="FilterChanged" AutomationProperties.Name="Search items" ToolTip="Search by name or ID (Ctrl+F)"/><TextBlock x:Name="SearchHint" Text="Search by name or ID" IsHitTestVisible="False" Foreground="{DynamicResource HintInk}" VerticalAlignment="Center" Margin="12,0"/></Grid>
       <ComboBox Grid.Column="1" x:Name="Category" SelectionChanged="CategoryChanged" AutomationProperties.Name="Item category"/>
       <CheckBox Grid.Column="2" x:Name="Unused" Content="Show unused" Margin="16,0,0,0" VerticalAlignment="Center" Checked="UnusedChanged" Unchecked="UnusedChanged"/>
       <Button Grid.Column="3" x:Name="NewItemButton" Content="New item" Style="{StaticResource SmallButton}" Margin="14,0,0,0" Click="NewItem" ToolTip="Create a new item in a free slot (Ctrl+N)" Visibility="Collapsed"/>
      </Grid>
-     <Border Grid.Row="1" x:Name="ComparisonBar" Visibility="Collapsed" Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Content="Remove" Padding="8,3" Click="RemoveComparison" Margin="10,0,0,0"/><CheckBox x:Name="OnlyDifferences" DockPanel.Dock="Right" Content="Differences only" Margin="12,0" VerticalAlignment="Center" Checked="UnusedChanged" Unchecked="UnusedChanged"/><TextBlock x:Name="ComparisonText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/></DockPanel></Border>
+     <Border Grid.Row="1" x:Name="ComparisonBar" Visibility="Collapsed" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Content="Remove" Padding="8,3" Click="RemoveComparison" Margin="10,0,0,0"/><CheckBox x:Name="OnlyDifferences" DockPanel.Dock="Right" Content="Differences only" Margin="12,0" VerticalAlignment="Center" Checked="UnusedChanged" Unchecked="UnusedChanged"/><TextBlock x:Name="ComparisonText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/></DockPanel></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="250" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <Grid>
         <DataGrid x:Name="ItemGrid" SelectionChanged="ItemSelected" AutomationProperties.Name="Items">
          <DataGrid.Columns>
@@ -116,19 +132,19 @@
           <DataGridTextColumn x:Name="ChangeColumn" Header="Comparison" Binding="{Binding Comparison}" Visibility="Collapsed" Width="100" MinWidth="100"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock x:Name="NoResults" Text="No items match these filters." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+        <TextBlock x:Name="NoResults" Text="No items match these filters." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
        </Grid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditItemButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginEdit" ToolTip="Edit this item (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="ITEM DETAILS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="ItemName" Text="Select an item" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-        <TextBlock x:Name="ItemIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,16" TextWrapping="Wrap"/>
+        <TextBlock x:Name="ItemIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,16" TextWrapping="Wrap"/>
         <StackPanel x:Name="DetailFields"/>
         <StackPanel x:Name="EditorPanel" Visibility="Collapsed"/>
-        <Border Height="1" Background="{StaticResource Line}" Margin="0,12,0,12"/>
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,12,0,12"/>
         <TextBlock Text="Effect" Style="{StaticResource Caption}"/><TextBlock x:Name="ItemEffect" TextWrapping="Wrap" Margin="0,5,0,12"/>
-        <TextBlock x:Name="ItemComparisonText" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12"/>
+        <TextBlock x:Name="ItemComparisonText" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12"/>
        </StackPanel></ScrollViewer>
       </Border>
      </Grid>
@@ -137,12 +153,12 @@
     <Grid x:Name="ArmyPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Grid><TextBox x:Name="ArmySearch" TextChanged="ArmyFilterChanged" AutomationProperties.Name="Search armies" ToolTip="Search by unit name, class or army number (Ctrl+F)"/><TextBlock x:Name="ArmySearchHint" Text="Search by unit name, class or army number" IsHitTestVisible="False" Foreground="#899286" VerticalAlignment="Center" Margin="12,0"/></Grid>
+      <Grid><TextBox x:Name="ArmySearch" TextChanged="ArmyFilterChanged" AutomationProperties.Name="Search armies" ToolTip="Search by unit name, class or army number (Ctrl+F)"/><TextBlock x:Name="ArmySearchHint" Text="Search by unit name, class or army number" IsHitTestVisible="False" Foreground="{DynamicResource HintInk}" VerticalAlignment="Center" Margin="12,0"/></Grid>
       <CheckBox Grid.Column="1" x:Name="NamedUnitsOnly" Content="Named units only" IsChecked="True" Margin="16,0,0,0" VerticalAlignment="Center" Checked="ArmyOptionChanged" Unchecked="ArmyOptionChanged" ToolTip="Show only units with a name of their own, such as bosses and leaders"/>
      </Grid>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <Grid>
         <DataGrid x:Name="ArmyGrid" SelectionChanged="ArmyUnitSelected" AutomationProperties.Name="Army units" EnableRowVirtualization="True">
          <DataGrid.Columns>
@@ -154,14 +170,14 @@
           <DataGridTextColumn Header="Status" Binding="{Binding EditedText}" Width="74" MinWidth="74"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock x:Name="NoArmyUnits" Text="No units match this search." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+        <TextBlock x:Name="NoArmyUnits" Text="No units match this search." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
        </Grid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditArmyUnitButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginArmyUnitEdit" ToolTip="Edit this unit (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="UNIT DETAILS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="ArmyUnitName" Text="Select a unit" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-        <TextBlock x:Name="ArmyUnitIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
+        <TextBlock x:Name="ArmyUnitIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
         <StackPanel x:Name="ArmyUnitFields"/>
         <StackPanel x:Name="ArmyUnitEditorPanel" Visibility="Collapsed"/>
        </StackPanel></ScrollViewer>
@@ -170,50 +186,52 @@
      <TextBlock Grid.Row="2" x:Name="ArmyCount" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
     </Grid>
     <ScrollViewer x:Name="RandomizerPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-     <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+     <StackPanel>
       <TextBlock Text="Choose what to randomize" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8"/>
-      <TextBlock Text="Each option opens its own settings. You can review the proposed changes before applying them. Nothing is changed by opening a settings window or previewing results." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,20"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,0,12">
-       <StackPanel>
-        <TextBlock Text="Several parts at once" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,5"/>
-        <TextBlock Text="Set up starting items, stat bonuses, growth rates, weapon levels and weapon growth together, each with its own settings and seed. Lock characters, start from a preset, save the plan, and apply everything as one undo step." TextWrapping="Wrap" Margin="0,0,0,12"/>
-        <Button Content="Set up a plan" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="OpenRandomizerPlan" ToolTip="Combine several Randomizer parts, review them grouped by part, and apply them together."/>
-       </StackPanel>
-      </Border>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,0,12">
-       <StackPanel>
-        <TextBlock Text="Starting items" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,5"/>
-        <TextBlock Text="Change the equipment and supplies that characters start with. Choose which item types to include. Mounted horses and horse pickups are excluded from ordinary starting-item randomization." TextWrapping="Wrap" Margin="0,0,0,12"/>
-        <Button Content="Set up starting items" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeItems" ToolTip="Choose item categories and a random seed, then review the changes."/>
-       </StackPanel>
-      </Border>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,0,12">
-       <StackPanel>
-        <TextBlock Text="Character stats and growth rates" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,5"/>
-        <TextBlock Text="Change character stat bonuses or growth rates. Vary each stat on its own, or move points between stats while keeping their total the same." TextWrapping="Wrap" Margin="0,0,0,12"/>
-        <Button Content="Set up stats and growths" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeStats" ToolTip="Configure character stat and growth changes without editing class base stats."/>
-       </StackPanel>
-      </Border>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,0,12">
-       <StackPanel>
-        <TextBlock Text="Weapon proficiency" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,5"/>
-        <TextBlock Text="Change characters' starting weapon and shield proficiencies or proficiency growths. Previously untrained types stay unchanged by default." TextWrapping="Wrap" Margin="0,0,0,12"/>
-        <Button Content="Set up weapon proficiency" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Configure proficiency changes with class-aware limits."/>
-       </StackPanel>
-      </Border>
-      <TextBlock Text="Additional randomization categories will appear here after their safety tests pass. Use the individual editors for direct changes." TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12"/>
+      <TextBlock Text="Choose a module or combine several in a plan. Preview changes before applying them." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,20"/>
+      <UniformGrid Columns="2">
+       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
+        <StackPanel>
+         <TextBlock Text="Randomizer plan" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
+         <TextBlock Text="Combine modules, choose a preset or customize settings, lock characters and save the plan. Apply all changes in one undo step." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <Button Content="Set up a plan" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="OpenRandomizerPlan" ToolTip="Combine several Randomizer parts, review them grouped by part, and apply them together."/>
+        </StackPanel>
+       </Border>
+       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
+        <StackPanel>
+         <TextBlock Text="Starting items" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
+         <TextBlock Text="Randomize starting equipment and supplies by item type. Mounted horses and horse pickups are excluded." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <Button Content="Set up starting items" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeItems" ToolTip="Choose item categories and a random seed, then review the changes."/>
+        </StackPanel>
+       </Border>
+       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
+        <StackPanel>
+         <TextBlock Text="Character stats and growth rates" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
+         <TextBlock Text="Randomize personal stat bonuses and growth rates independently or redistribute points where supported." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <Button Content="Set up stats and growths" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeStats" ToolTip="Configure character stat and growth changes without editing class base stats."/>
+        </StackPanel>
+       </Border>
+       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
+        <StackPanel>
+         <TextBlock Text="Weapon proficiency" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
+         <TextBlock Text="Randomize starting weapon and shield proficiency or proficiency growth. Untrained types are preserved by default." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <Button Content="Set up weapon proficiency" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Configure proficiency changes with class-aware limits."/>
+        </StackPanel>
+       </Border>
+      </UniformGrid>
+      <TextBlock Text="Use the individual editors for manual changes." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12"/>
      </StackPanel>
     </ScrollViewer>
     <Grid x:Name="CharacterPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Grid><TextBox x:Name="CharacterSearch" TextChanged="CharacterFilterChanged" AutomationProperties.Name="Search characters" ToolTip="Search by name or ID (Ctrl+F)"/><TextBlock x:Name="CharacterSearchHint" Text="Search by name or ID" IsHitTestVisible="False" Foreground="#899286" VerticalAlignment="Center" Margin="12,0"/></Grid>
+      <Grid><TextBox x:Name="CharacterSearch" TextChanged="CharacterFilterChanged" AutomationProperties.Name="Search characters" ToolTip="Search by name or ID (Ctrl+F)"/><TextBlock x:Name="CharacterSearchHint" Text="Search by name or ID" IsHitTestVisible="False" Foreground="{DynamicResource HintInk}" VerticalAlignment="Center" Margin="12,0"/></Grid>
 
      </Grid>
-     <Border Grid.Row="1" x:Name="CharacterComparisonBar" Visibility="Collapsed" Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><CheckBox x:Name="CharacterDifferencesOnly" DockPanel.Dock="Right" Content="Differences only" Margin="12,0,0,0" VerticalAlignment="Center" Checked="CharacterOptionChanged" Unchecked="CharacterOptionChanged"/><TextBlock x:Name="CharacterComparisonText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/></DockPanel></Border>
-     <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
+     <Border Grid.Row="1" x:Name="CharacterComparisonBar" Visibility="Collapsed" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><CheckBox x:Name="CharacterDifferencesOnly" DockPanel.Dock="Right" Content="Differences only" Margin="12,0,0,0" VerticalAlignment="Center" Checked="CharacterOptionChanged" Unchecked="CharacterOptionChanged"/><TextBlock x:Name="CharacterComparisonText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/></DockPanel></Border>
+     <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="460" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <Grid>
         <DataGrid x:Name="CharacterGrid" SelectionChanged="CharacterSelected" AutomationProperties.Name="Characters">
          <DataGrid.Columns>
@@ -229,18 +247,27 @@
           <DataGridTextColumn x:Name="CharacterChangeColumn" Header="Comparison" Binding="{Binding Comparison}" Visibility="Collapsed" Width="100" MinWidth="100"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock x:Name="NoCharacters" Text="No characters match this search." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+        <TextBlock x:Name="NoCharacters" Text="No characters match this search." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
        </Grid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
-       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+       <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Visibility="{Binding Visibility, ElementName=CharacterEditorPanel}" Margin="0,8,0,0">
+         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Cancel" Style="{StaticResource SmallButton}" Click="CancelCharacterEdit"/>
+          <Button Content="Apply all" Style="{StaticResource SmallButton}" Click="ApplyEdit" Margin="6,0,0,0" Background="{DynamicResource ActionFill}" Foreground="{DynamicResource ActionInk}"/>
+         </StackPanel>
+         <TextBlock Text="Editing character" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditCharacterButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginCharacterEdit" ToolTip="Edit this character (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="CHARACTER DETAILS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="CharacterName" Text="Select a character" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-        <TextBlock x:Name="CharacterIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
+        <TextBlock x:Name="CharacterIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
         <StackPanel x:Name="CharacterFields"/>
         <StackPanel x:Name="CharacterEditorPanel" Visibility="Collapsed"/>
-        <TextBlock x:Name="CharacterComparisonDetail" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,10,0,0"/>
-       </StackPanel></ScrollViewer>
+        <TextBlock x:Name="CharacterComparisonDetail" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,10,0,0"/>
+        </StackPanel></ScrollViewer>
+       </DockPanel>
       </Border>
      </Grid>
      <TextBlock Grid.Row="3" x:Name="CharacterCount" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
@@ -248,13 +275,13 @@
     <Grid x:Name="ClassPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Grid Margin="0,0,10,0"><TextBox x:Name="ClassSearch" TextChanged="ClassFilterChanged" AutomationProperties.Name="Search classes" ToolTip="Search by name or ID (Ctrl+F)"/><TextBlock x:Name="ClassSearchHint" Text="Search by name or ID" IsHitTestVisible="False" Foreground="#899286" VerticalAlignment="Center" Margin="12,0"/></Grid>
+      <Grid Margin="0,0,10,0"><TextBox x:Name="ClassSearch" TextChanged="ClassFilterChanged" AutomationProperties.Name="Search classes" ToolTip="Search by name or ID (Ctrl+F)"/><TextBlock x:Name="ClassSearchHint" Text="Search by name or ID" IsHitTestVisible="False" Foreground="{DynamicResource HintInk}" VerticalAlignment="Center" Margin="12,0"/></Grid>
       <CheckBox Grid.Column="1" x:Name="StartingClassesOnly" Content="Starting classes only" Margin="6,0,0,0" VerticalAlignment="Center" Checked="ClassOptionChanged" Unchecked="ClassOptionChanged"/>
      </Grid>
-     <Border Grid.Row="1" x:Name="ClassComparisonBar" Visibility="Collapsed" Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><CheckBox x:Name="ClassDifferencesOnly" DockPanel.Dock="Right" Content="Differences only" Margin="12,0,0,0" VerticalAlignment="Center" Checked="ClassOptionChanged" Unchecked="ClassOptionChanged"/><TextBlock x:Name="ClassComparisonText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/></DockPanel></Border>
+     <Border Grid.Row="1" x:Name="ClassComparisonBar" Visibility="Collapsed" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><CheckBox x:Name="ClassDifferencesOnly" DockPanel.Dock="Right" Content="Differences only" Margin="12,0,0,0" VerticalAlignment="Center" Checked="ClassOptionChanged" Unchecked="ClassOptionChanged"/><TextBlock x:Name="ClassComparisonText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/></DockPanel></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <Grid>
         <DataGrid x:Name="ClassGrid" SelectionChanged="ClassSelected" AutomationProperties.Name="Classes">
          <DataGrid.Columns>
@@ -270,17 +297,17 @@
           <DataGridTextColumn x:Name="ClassChangeColumn" Header="Comparison" Binding="{Binding Comparison}" Visibility="Collapsed" Width="100" MinWidth="100"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock x:Name="NoClasses" Text="No classes match these filters." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+        <TextBlock x:Name="NoClasses" Text="No classes match these filters." Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
        </Grid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditClassButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginClassEdit" ToolTip="Edit this class (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="CLASS DETAILS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="ClassName" Text="Select a class" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-        <TextBlock x:Name="ClassIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,6"/>
+        <TextBlock x:Name="ClassIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,6"/>
         <StackPanel x:Name="ClassFields"/>
         <StackPanel x:Name="ClassEditorPanel" Visibility="Collapsed"/>
-        <TextBlock x:Name="ClassComparisonDetail" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,10,0,0"/>
+        <TextBlock x:Name="ClassComparisonDetail" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,10,0,0"/>
        </StackPanel></ScrollViewer>
       </Border>
      </Grid>
@@ -288,7 +315,7 @@
     </Grid>
     <Grid x:Name="PromotionsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
       <TextBlock x:Name="PromotionSourceText" TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Open a supported original disc to inspect promotion requirements."/>
      </Border>
      <TabControl Grid.Row="1" x:Name="PromotionTabs" SelectionChanged="PromotionTabChanged">
@@ -305,29 +332,26 @@
          <RowDefinition x:Name="PromotionDetailRow" Height="0"/>
         </Grid.RowDefinitions>
       <GridSplitter x:Name="PromotionSplitter" Grid.Column="1" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" DragCompleted="PromotionSplitter_DragCompleted" Background="Transparent" Cursor="SizeWE" ToolTip="Drag to resize the promotion list" Focusable="False"/>
-      <Border x:Name="PromotionListPane" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border x:Name="PromotionListPane" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DockPanel>
-        <CheckBox x:Name="PromotionVerifiedOnly" DockPanel.Dock="Top" Content="Verified routes only" IsChecked="False"
-                  Padding="12,9,12,9" Checked="PromotionEvidenceFilterChanged" Unchecked="PromotionEvidenceFilterChanged"
-                  ToolTip="Unverified source observations are visible by default." />
        <DataGrid x:Name="PromotionGrid" SelectionChanged="PromotionSelected" AutomationProperties.Name="Original promotion paths" IsReadOnly="True">
         <DataGrid.Columns>
-         <DataGridTextColumn Header="Unit" Binding="{Binding UnitText}" Width="62"/>
+         <DataGridTextColumn Header="Unit" Binding="{Binding UnitText}" Width="76" MinWidth="76"/>
          <DataGridTextColumn Header="Character" Binding="{Binding CharacterName}" Width="*" MinWidth="90"/>
          <DataGridTextColumn Header="Destination" Binding="{Binding DestinationDisplay}" Width="180"/>
          <DataGridTextColumn Header="Minimum" Binding="{Binding MinimumLevelText}" Width="84"/>
-         <DataGridTextColumn Header="Quest" Binding="{Binding QuestText}" Width="80"/>
-         <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceLabel}" Width="110"/>
+         <DataGridTextColumn Header="Quest" Binding="{Binding QuestText}" Width="102" MinWidth="90"/>
+         <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceLabel}" Width="150"/>
         </DataGrid.Columns>
        </DataGrid>
        </DockPanel>
       </Border>
-      <Border x:Name="PromotionDetailPane" Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border x:Name="PromotionDetailPane" Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,12,0">
          <TextBlock Text="ORIGINAL PROMOTION" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,14"/>
          <TextBlock x:Name="PromotionName" Text="Select a promotion" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-         <TextBlock x:Name="PromotionIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,12" TextWrapping="Wrap"/>
+         <TextBlock x:Name="PromotionIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,12" TextWrapping="Wrap"/>
          <StackPanel x:Name="PromotionDetails"/>
         </StackPanel>
        </ScrollViewer>
@@ -335,19 +359,19 @@
        </Grid>
       </TabItem>
       <TabItem Header="Other class changes">
-       <Grid Background="White">
+       <Grid Background="{DynamicResource Surface}">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <TextBlock x:Name="OtherClassChangeStatus" TextWrapping="Wrap" FontSize="13" Padding="12" Foreground="{StaticResource Muted}" Text="These are not regular promotions and have different verification requirements."/>
+        <TextBlock x:Name="OtherClassChangeStatus" TextWrapping="Wrap" FontSize="13" Padding="12" Foreground="{DynamicResource Muted}" Text="These are not regular promotions and have different verification requirements."/>
         <DataGrid Grid.Row="1" x:Name="OtherClassChangeGrid" IsReadOnly="True" AutomationProperties.Name="Other class changes">
          <DataGrid.Columns>
           <DataGridTextColumn Header="Character" Binding="{Binding Character}" Width="125"/>
           <DataGridTextColumn Header="Mechanism" Binding="{Binding Mechanism}" Width="130"/>
           <DataGridTextColumn Header="Classification" Binding="{Binding Classification}" Width="180"/>
           <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="*"/>
-          <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="110"/>
+          <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Text="The native UnitChangeClass battle-context operation and other scripted class transitions still require classification. No edit controls are available here."/>
+        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="These class changes cannot be edited yet."/>
        </Grid>
       </TabItem>
      </TabControl>
@@ -358,10 +382,10 @@
     </Grid>
     <Grid x:Name="MovementPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Every class has a movement type. Each hex costs the points shown for its terrain, and a unit keeps moving while the total stays within its Move. Costs can use tenths, such as 1.5. Choose which type a class uses on the Classes page."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Every class has a movement type. Each hex costs the points shown for its terrain, and a unit keeps moving while the total stays within its Move. Costs can use tenths, such as 1.5. Choose which type a class uses on the Classes page."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DataGrid x:Name="MovementGrid" SelectionChanged="MovementSelected" AutomationProperties.Name="Movement types">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Movement type" Binding="{Binding Type.Name}" Width="*" MinWidth="120"/>
@@ -375,11 +399,11 @@
         </DataGrid.Columns>
        </DataGrid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditMovementButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginMovementEdit" ToolTip="Edit these terrain costs (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="TERRAIN COSTS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="MovementName" Text="Select a movement type" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-        <TextBlock x:Name="MovementIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
+        <TextBlock x:Name="MovementIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
         <StackPanel x:Name="MovementFields"/>
         <StackPanel x:Name="MovementEditorPanel" Visibility="Collapsed"/>
        </StackPanel></ScrollViewer>
@@ -389,10 +413,10 @@
     </Grid>
     <Grid x:Name="TerrainPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Each kind of terrain has an avoid bonus for the unit standing on it, a change to recovery while resting, and whether flying units may end their move there. What each kind costs to cross is set per movement type on the Movement page."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Each kind of terrain has an avoid bonus for the unit standing on it, a change to recovery while resting, and whether flying units may end their move there. What each kind costs to cross is set per movement type on the Movement page."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DataGrid x:Name="TerrainGrid" SelectionChanged="TerrainSelected" AutomationProperties.Name="Terrain kinds">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Terrain" Binding="{Binding Name}" Width="*" MinWidth="160"/>
@@ -403,11 +427,11 @@
         </DataGrid.Columns>
        </DataGrid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditTerrainButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginTerrainEdit" ToolTip="Edit this terrain (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="TERRAIN" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="TerrainName" Text="Select a terrain" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
-        <TextBlock x:Name="TerrainIdentity" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TerrainIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
         <StackPanel x:Name="TerrainFields"/>
         <StackPanel x:Name="TerrainEditorPanel" Visibility="Collapsed"/>
        </StackPanel></ScrollViewer>
@@ -417,10 +441,10 @@
     </Grid>
     <Grid x:Name="ShopsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="What each shop sells: the shops at the base and the shops on battle maps. An item is always for sale, sold from a stock that refills over time, or a special purchase that sets off an event when bought. Choose a shop to change, add or remove its items; the changes go into the shop's script when you export a disc. The stable and the furniture shop have their own pages."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="What each shop sells: the shops at the base and the shops on battle maps. An item is always for sale, sold from a stock that refills over time, or a special purchase that sets off an event when bought. Choose a shop to change, add or remove its items; the changes go into the shop's script when you export a disc. The stable and the furniture shop have their own pages."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="360" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DataGrid x:Name="ShopGrid" SelectionChanged="ShopSelected" AutomationProperties.Name="Shops">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Shop" Binding="{Binding Name}" Width="*" MinWidth="160"/>
@@ -430,26 +454,26 @@
         </DataGrid.Columns>
        </DataGrid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="120"/><RowDefinition Height="*" MinHeight="120"/></Grid.RowDefinitions>
         <TextBlock Text="SHOP" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,10"/>
-        <StackPanel Grid.Row="1"><TextBlock x:Name="ShopName" Text="Select a shop" FontFamily="Georgia" FontSize="20" TextWrapping="Wrap"/><TextBlock x:Name="ShopWhere" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"/></StackPanel>
-        <ListBox Grid.Row="2" x:Name="ShopItemList" SelectionChanged="ShopItemSelected" DisplayMemberPath="Text" SelectedValuePath="Value" BorderBrush="{StaticResource Line}" AutomationProperties.Name="Items in this shop"/>
+        <StackPanel Grid.Row="1"><TextBlock x:Name="ShopName" Text="Select a shop" FontFamily="Georgia" FontSize="20" TextWrapping="Wrap"/><TextBlock x:Name="ShopWhere" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"/></StackPanel>
+        <ListBox Grid.Row="2" x:Name="ShopItemList" SelectionChanged="ShopItemSelected" DisplayMemberPath="Text" SelectedValuePath="Value" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Items in this shop"/>
         <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
-         <TextBlock x:Name="ShopItemNote" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+         <TextBlock x:Name="ShopItemNote" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
          <WrapPanel>
           <Button x:Name="ChangeShopItemButton" Content="Change item" Style="{StaticResource SmallButton}" Click="BeginChangeShopItem" Margin="0,0,6,6" IsEnabled="False"/>
           <Button x:Name="AddShopItemButton" Content="Add item" Style="{StaticResource SmallButton}" Click="BeginAddShopItem" Margin="0,0,6,6" IsEnabled="False"/>
           <Button x:Name="RemoveShopItemButton" Content="Remove item" Style="{StaticResource SmallButton}" Click="RemoveShopItem" Margin="0,0,6,6" IsEnabled="False"/>
          </WrapPanel>
          <StackPanel x:Name="ShopItemPicker" Visibility="Collapsed" Margin="0,4,0,0">
-          <TextBlock x:Name="ShopPickerLabel" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4"/>
-          <ComboBox x:Name="ShopItemChoice" IsEditable="True" IsTextSearchEnabled="True" DisplayMemberPath="Text" SelectedValuePath="Value" Margin="0,0,0,6" AutomationProperties.Name="Item"/>
-          <TextBlock x:Name="ShopPickerError" Foreground="#9A3B2E" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
+          <TextBlock x:Name="ShopPickerLabel" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
+          <DockPanel Margin="0,0,0,6"><Button DockPanel.Dock="Right" Content="Find..." Style="{StaticResource SmallButton}" Click="FindShopItem" AutomationProperties.Name="Find shop item"/><ComboBox x:Name="ShopItemChoice" IsEditable="True" IsTextSearchEnabled="True" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Item"/></DockPanel>
+          <TextBlock x:Name="ShopPickerError" Foreground="{DynamicResource ErrorInk}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
            <Button Content="Cancel" Style="{StaticResource SmallButton}" Click="CancelShopPicker" Margin="0,0,6,0"/>
-           <Button Content="Apply" Style="{StaticResource SmallButton}" Click="ApplyShopPicker" Background="{StaticResource Accent}" Foreground="White" BorderBrush="{StaticResource Accent}"/>
+           <Button Content="Apply" Style="{StaticResource SmallButton}" Click="ApplyShopPicker" Background="{DynamicResource ActionFill}" Foreground="{DynamicResource ActionInk}" BorderBrush="{DynamicResource ActionFill}"/>
           </StackPanel>
          </StackPanel>
          <StackPanel x:Name="ShopNotes" Margin="0,6,0,0"/>
@@ -461,10 +485,10 @@
     </Grid>
     <Grid x:Name="FurniturePage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The pieces the furniture shop sells and what each one costs. The price is set by the shop's own script, separately from item prices. The shop charges the price set here, and the export also writes it into the shop's list of pieces, which keeps the order of the original prices."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The pieces the furniture shop sells and what each one costs. The price is set by the shop's own script, separately from item prices. The shop charges the price set here, and the export also writes it into the shop's list of pieces, which keeps the order of the original prices."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DataGrid x:Name="FurnitureGrid" SelectionChanged="FurnitureSelected" AutomationProperties.Name="Furniture">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Piece" Binding="{Binding Name}" Width="*" MinWidth="160"/>
@@ -473,7 +497,7 @@
         </DataGrid.Columns>
        </DataGrid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditFurnitureButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginFurnitureEdit" ToolTip="Edit this price (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="FURNITURE" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="FurnitureName" Text="Select a piece" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
@@ -486,14 +510,14 @@
     </Grid>
     <Grid x:Name="TextsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The game's texts: names, skill explanations, quest titles and summaries, chapter and town texts, status and menu words, mission and quest descriptions, event items, guide messages and dialogue. A text can use only characters the game's font has; others are pointed out before anything changes. Changed texts are written into every copy on export."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The game's texts: names, skill explanations, quest titles and summaries, chapter and town texts, status and menu words, mission and quest descriptions, event items, guide messages and dialogue. A text can use only characters the game's font has; others are pointed out before anything changes. Changed texts are written into every copy on export."/></Border>
      <DockPanel Grid.Row="1" Margin="0,0,0,10">
       <ComboBox x:Name="TextKindBox" DockPanel.Dock="Right" Width="220" Margin="10,0,0,0" SelectionChanged="TextFilterChanged" AutomationProperties.Name="Kind of text"/>
       <TextBox x:Name="TextSearch" TextChanged="TextFilterChanged" AutomationProperties.Name="Search texts" ToolTip="Search by text or entry name"/>
      </DockPanel>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="380" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DataGrid x:Name="TextGrid" SelectionChanged="TextSelected" AutomationProperties.Name="Texts">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Text" Binding="{Binding Text}" Width="3*" MinWidth="200"/>
@@ -503,13 +527,13 @@
         </DataGrid.Columns>
        </DataGrid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <TextBlock Text="TEXT" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,10"/>
         <TextBlock x:Name="GameTextName" Text="Select a text" FontFamily="Georgia" FontSize="18" TextWrapping="Wrap"/>
         <StackPanel x:Name="GameTextFields" Margin="0,8,0,0"/>
         <TextBox x:Name="GameTextEditor" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="60" Margin="0,8,0,6" TextChanged="GameTextChanged" Visibility="Collapsed" AutomationProperties.Name="Text"/>
-        <TextBlock x:Name="GameTextNote" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,0,8"/>
+        <TextBlock x:Name="GameTextNote" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/>
         <StackPanel Orientation="Horizontal">
          <Button x:Name="ApplyGameTextButton" Content="Apply" Style="{StaticResource SmallButton}" Click="ApplyGameText" Visibility="Collapsed" Margin="0,0,8,0"/>
          <Button x:Name="RestoreGameTextButton" Content="Restore original" Style="{StaticResource SmallButton}" Click="RestoreGameText" Visibility="Collapsed"/>
@@ -521,10 +545,10 @@
     </Grid>
     <Grid x:Name="DishesPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The dishes the Kingfisher Pavilion serves. Each dish has a price, a menu tier and three sets of effects: one for a unit that likes it, one for a unit that finds it neutral and one for a unit that dislikes it. The effects last into the next battle. Which dishes each character likes is edited on the Characters page under Dish tastes."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The dishes the Kingfisher Pavilion serves. Each dish has a price, a menu tier and three sets of effects: one for a unit that likes it, one for a unit that finds it neutral and one for a unit that dislikes it. The effects last into the next battle. Which dishes each character likes is edited on the Characters page under Dish tastes."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="360" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DataGrid x:Name="DishGrid" SelectionChanged="DishSelected" AutomationProperties.Name="Dishes">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Dish" Binding="{Binding Name}" Width="*" MinWidth="160"/>
@@ -535,7 +559,7 @@
         </DataGrid.Columns>
        </DataGrid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditDishButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginDishEdit" ToolTip="Edit this dish (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="DISH" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="DishName" Text="Select a dish" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
@@ -551,33 +575,33 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="230" MinWidth="200"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <GridSplitter Grid.Column="3" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-     <Border Grid.ColumnSpan="5" Background="#EAF0E5" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
-      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="The game's event scripts, shown as readable commands: story scenes, map events and base events. Values are numbers, text or local values (v0, v1 and so on); if and else show the branches. Commands carry the names the game itself gives them. The numbers in a script can be changed on the Numbers tab, its lines added, copied, removed or moved on the Lines tab, and the whole script edited as text with Edit text. Changes go into every copy of the event when you export a disc."/>
+     <Border Grid.ColumnSpan="5" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
+      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Browse story, map and base events. Use Numbers to edit arguments, Lines to edit commands, or Edit text to edit the script. Export updates every copy of the event."/>
      </Border>
      <DockPanel Grid.Row="1">
-      <TextBlock DockPanel.Dock="Top" Text="Event number or text to find, then Enter" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4"/>
+      <TextBlock DockPanel.Dock="Top" Text="Find event (press Enter)" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
       <TextBox x:Name="EventSearch" DockPanel.Dock="Top" Padding="8,6,8,6" Margin="0,0,0,8" KeyDown="EventSearchKey" ToolTip="Type an event number, or text to find in every event, then press Enter" AutomationProperties.Name="Find an event"/>
-      <ListBox x:Name="EventList" SelectionChanged="EventSelected" BorderBrush="{StaticResource Line}"/>
+      <ListBox x:Name="EventList" SelectionChanged="EventSelected" BorderBrush="{DynamicResource Line}"/>
      </DockPanel>
      <DockPanel Grid.Row="1" Grid.Column="2">
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
         <Button x:Name="EditTextButton" Content="Edit text" Style="{StaticResource SmallButton}" Click="BeginTextEdit" ToolTip="Change the script as text" IsEnabled="False"/>
         <Button x:Name="CancelTextButton" Content="Cancel" Style="{StaticResource SmallButton}" Click="CancelTextEdit" Margin="6,0,0,0" Visibility="Collapsed"/>
-        <Button x:Name="ApplyTextButton" Content="Apply text" Style="{StaticResource SmallButton}" Click="ApplyTextEdit" Margin="6,0,0,0" Visibility="Collapsed" Background="{StaticResource Accent}" Foreground="White" BorderBrush="{StaticResource Accent}"/>
+        <Button x:Name="ApplyTextButton" Content="Apply text" Style="{StaticResource SmallButton}" Click="ApplyTextEdit" Margin="6,0,0,0" Visibility="Collapsed" Background="{DynamicResource ActionFill}" Foreground="{DynamicResource ActionInk}" BorderBrush="{DynamicResource ActionFill}"/>
        </StackPanel>
-       <TextBlock x:Name="EventTextNote" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+       <TextBlock x:Name="EventTextNote" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,12,0"/>
       </DockPanel>
-      <TextBox x:Name="EventText" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Background="White" BorderBrush="{StaticResource Line}" Padding="10,8,10,8"
+      <TextBox x:Name="EventText" VerticalContentAlignment="Top" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" Padding="10,8,10,8"
                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" AutomationProperties.Name="Event script"/>
      </DockPanel>
-     <Border Grid.Row="1" Grid.Column="4" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="10">
+     <Border Grid.Row="1" Grid.Column="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="10">
       <TabControl x:Name="ScriptTabs" BorderThickness="0" Padding="4,8,4,4" SelectionChanged="EventTabChanged">
        <TabItem Header="Numbers">
         <Grid>
          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
          <DockPanel Margin="0,0,0,8"><Button x:Name="EditScriptNumberButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginScriptNumberEdit" ToolTip="Change this number (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="NUMBERS IN THIS EVENT" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
-         <ListBox Grid.Row="1" x:Name="ScriptNumberList" SelectionChanged="ScriptNumberSelected" DisplayMemberPath="Text" SelectedValuePath="Value" BorderBrush="{StaticResource Line}" AutomationProperties.Name="Numbers in this event"/>
+         <ListBox Grid.Row="1" x:Name="ScriptNumberList" SelectionChanged="ScriptNumberSelected" DisplayMemberPath="Text" SelectedValuePath="Value" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Numbers in this event"/>
          <ScrollViewer Grid.Row="2" MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,10,0,0">
           <StackPanel Margin="0,0,8,0"><StackPanel x:Name="ScriptNumberFields"/><StackPanel x:Name="ScriptNumberEditor" Visibility="Collapsed"/></StackPanel>
          </ScrollViewer>
@@ -587,11 +611,11 @@
         <Grid>
          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
          <TextBlock Text="CALLS TO THIS EVENT" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,7"/>
-         <TextBlock Grid.Row="1" Text="Double-click an event to open it" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,7"/>
+         <TextBlock Grid.Row="1" Text="Double-click an event to open it" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,7"/>
          <ListBox Grid.Row="2" x:Name="EventCallersList" DisplayMemberPath="Text" SelectedValuePath="Value" MouseDoubleClick="EventReferenceNavigate" AutomationProperties.Name="Events calling this event"/>
          <TextBlock Grid.Row="3" Text="DIRECT EVENTS CALLED" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,10,0,7"/>
          <ListBox Grid.Row="4" x:Name="EventCalleesList" DisplayMemberPath="Text" SelectedValuePath="Value" MouseDoubleClick="EventReferenceNavigate" AutomationProperties.Name="Direct events called"/>
-         <TextBlock Grid.Row="5" x:Name="EventReferencesStatus" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0" Text="Select References to index exact event calls."/>
+         <TextBlock Grid.Row="5" x:Name="EventReferencesStatus" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,8,0,0" Text="Select References to index exact event calls."/>
         </Grid>
        </TabItem>
        <TabItem Header="Commands">
@@ -601,14 +625,14 @@
          <ListBox Grid.Row="1" x:Name="EventCommandList" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="EventCommandChanged"/>
          <TextBlock Grid.Row="2" Text="EVENTS USING THIS COMMAND" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,10,0,7"/>
          <ListBox Grid.Row="3" x:Name="EventCommandSiteList" DisplayMemberPath="Text" SelectedValuePath="Value" MouseDoubleClick="EventReferenceNavigate"/>
-         <TextBlock Grid.Row="4" x:Name="EventCommandStatus" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" Text="Observed source commands, not gameplay-validated effects."/>
+         <TextBlock Grid.Row="4" x:Name="EventCommandStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" Text="Commands found in scripts. Their effects may not be tested in game."/>
         </Grid>
        </TabItem>
        <TabItem Header="Dependencies">
         <Grid>
-         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-         <ComboBox x:Name="EventDependencyKind" SelectionChanged="EventDependencyCategoryChanged" SelectedIndex="0" Margin="0,0,0,6" AutomationProperties.Name="Source dependency category">
-          <ComboBoxItem Content="All source operations"/>
+         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+         <ComboBox x:Name="EventDependencyKind" SelectionChanged="EventDependencyCategoryChanged" SelectedIndex="0" Margin="0,0,0,6" AutomationProperties.Name="Reference type">
+          <ComboBoxItem Content="All references"/>
           <ComboBoxItem Content="Event flags"/>
           <ComboBoxItem Content="Quests"/>
           <ComboBoxItem Content="Class changes"/>
@@ -619,18 +643,17 @@
           <ComboBoxItem Content="Horses and stable"/>
           <ComboBoxItem Content="Unit references"/>
          </ComboBox>
-         <TextBox Grid.Row="1" x:Name="EventDependencySearch" Margin="0,0,0,6" Padding="6" TextChanged="EventDependencySearchChanged" ToolTip="Filter by event number, command name, or literal argument" AutomationProperties.Name="Filter source dependencies"/>
-         <CheckBox Grid.Row="2" x:Name="EventDependencyVerifiedOnly" Content="Verified only" IsChecked="False" Margin="0,0,0,7" Checked="EventDependencyVerifiedChanged" Unchecked="EventDependencyVerifiedChanged" ToolTip="Unverified source observations are shown by default"/>
-         <ListBox Grid.Row="3" x:Name="EventDependencyList" DisplayMemberPath="Text" MouseDoubleClick="EventDependencyNavigate" SelectionChanged="EventDependencySelected" BorderBrush="{StaticResource Line}" ToolTip="Double-click to open the source event and select its first direct number" AutomationProperties.Name="Scripted dependency sites"/>
-         <TextBlock Grid.Row="4" x:Name="EventDependencyStatus" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,7" Text="Select Dependencies to index flags, quests, skills, grants, shops and stock."/>
-         <Button Grid.Row="5" Content="Export source index" Click="ExportEventDependencyIndex" Style="{StaticResource SmallButton}" HorizontalAlignment="Right" ToolTip="Create a read-only JSON research/randomizer dependency index; no game or project changes"/>
+         <TextBox Grid.Row="1" x:Name="EventDependencySearch" Margin="0,0,0,6" Padding="6" TextChanged="EventDependencySearchChanged" ToolTip="Search by event number, command or argument" AutomationProperties.Name="Search references"/>
+         <ListBox Grid.Row="2" x:Name="EventDependencyList" DisplayMemberPath="Text" MouseDoubleClick="EventDependencyNavigate" SelectionChanged="EventDependencySelected" BorderBrush="{DynamicResource Line}" ToolTip="Double-click to open the source event and select its first direct number" AutomationProperties.Name="Event references"/>
+         <TextBlock Grid.Row="3" x:Name="EventDependencyStatus" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,7" Text="Search for flags, quests, items and other references."/>
+         <Button Grid.Row="4" Content="Export index" Click="ExportEventDependencyIndex" Style="{StaticResource SmallButton}" HorizontalAlignment="Right" ToolTip="Save the reference index as JSON without changing the project"/>
         </Grid>
        </TabItem>
        <TabItem Header="Lines">
         <Grid>
          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
          <TextBlock Text="LINES OF THIS EVENT" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,8"/>
-         <ListBox Grid.Row="1" x:Name="ScriptLineList" SelectionChanged="ScriptLineSelected" DisplayMemberPath="Text" SelectedValuePath="Value" FontFamily="Consolas" FontSize="12" BorderBrush="{StaticResource Line}" AutomationProperties.Name="Lines of this event"/>
+         <ListBox Grid.Row="1" x:Name="ScriptLineList" SelectionChanged="ScriptLineSelected" DisplayMemberPath="Text" SelectedValuePath="Value" FontFamily="Consolas" FontSize="12" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Lines of this event"/>
          <WrapPanel Grid.Row="2" Margin="0,8,0,0">
           <Button x:Name="AddLineButton" Content="Add after" Style="{StaticResource SmallButton}" Click="BeginAddLine" Margin="0,0,6,6" ToolTip="Add a command after the selected line"/>
           <Button x:Name="DuplicateLineButton" Content="Duplicate" Style="{StaticResource SmallButton}" Click="DuplicateLine" Margin="0,0,6,6" ToolTip="Add a copy of the selected line after it"/>
@@ -640,15 +663,15 @@
          </WrapPanel>
          <StackPanel Grid.Row="3">
           <StackPanel x:Name="AddLinePanel" Visibility="Collapsed" Margin="0,4,0,0">
-           <TextBlock Text="Command" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4"/>
+           <TextBlock Text="Command" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
            <ComboBox x:Name="AddLineCommand" IsEditable="True" IsTextSearchEnabled="True" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="AddLineCommandChanged" Margin="0,0,0,4" AutomationProperties.Name="Command to add"/>
-           <TextBlock x:Name="AddLineHint" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
-           <TextBlock Text="Arguments, separated by commas" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4"/>
+           <TextBlock x:Name="AddLineHint" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+           <TextBlock Text="Arguments, separated by commas" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
            <TextBox x:Name="AddLineArguments" Padding="6,4,6,4" FontFamily="Consolas" Margin="0,0,0,4" ToolTip="Numbers, text in double quotes, or local values such as v0" AutomationProperties.Name="Arguments of the command"/>
-           <TextBlock x:Name="AddLineError" Foreground="#9A3B2E" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
+           <TextBlock x:Name="AddLineError" Foreground="{DynamicResource ErrorInk}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Cancel" Style="{StaticResource SmallButton}" Click="CancelAddLine" Margin="0,0,6,0"/>
-            <Button Content="Add" Style="{StaticResource SmallButton}" Click="ApplyAddLine" Background="{StaticResource Accent}" Foreground="White" BorderBrush="{StaticResource Accent}"/>
+            <Button Content="Add" Style="{StaticResource SmallButton}" Click="ApplyAddLine" Background="{DynamicResource ActionFill}" Foreground="{DynamicResource ActionInk}" BorderBrush="{DynamicResource ActionFill}"/>
            </StackPanel>
           </StackPanel>
           <StackPanel x:Name="ScriptLineNotes" Margin="0,6,0,0"/>
@@ -670,35 +693,50 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="250" MinWidth="200"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <GridSplitter Grid.Column="3" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-     <Border Grid.ColumnSpan="5" Background="#EAF0E5" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
-      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="The animation each class shows in battle, and the colors each character wears in it. A class can have one set of animations for any weapon and others for certain weapon types; a character can have their own colors, or rarely a set of their own. Sets on the disc that no class uses are listed at the end. Choose Change beside a row to give it another set or other colors, or the class another map sprite."/>
+     <Border Grid.ColumnSpan="5" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
+      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Preview class animations by weapon, motion and palette. Choose Change to edit an assignment or map sprite. Unused animation sets appear at the end of the list."/>
      </Border>
-     <ListBox Grid.Row="1" x:Name="AnimationList" SelectionChanged="AnimationClassSelected" BorderBrush="{StaticResource Line}" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Classes"/>
-     <Border Grid.Row="1" Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5">
+     <ListBox Grid.Row="1" x:Name="AnimationList" SelectionChanged="AnimationClassSelected" BorderBrush="{DynamicResource Line}" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Classes"/>
+     <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5">
       <DockPanel>
        <WrapPanel DockPanel.Dock="Top" Margin="12,10,12,0">
         <StackPanel Margin="0,0,12,8"><TextBlock Text="Set" FontSize="12" Margin="0,0,0,3"/><ComboBox x:Name="AnimationSetBox" Width="200" SelectionChanged="AnimationViewChanged" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Animation set"/></StackPanel>
         <StackPanel Margin="0,0,12,8"><TextBlock Text="Motion" FontSize="12" Margin="0,0,0,3"/><ComboBox x:Name="AnimationMotionBox" Width="120" SelectionChanged="AnimationMotionChanged" AutomationProperties.Name="Motion"/></StackPanel>
         <StackPanel Margin="0,0,12,8"><TextBlock Text="Colors" FontSize="12" Margin="0,0,0,3"/><ComboBox x:Name="AnimationPaletteBox" Width="190" SelectionChanged="AnimationPaletteChanged" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Colors"/></StackPanel>
-        <StackPanel Margin="0,0,12,8"><TextBlock Text="Size" FontSize="12" Margin="0,0,0,3"/><ComboBox x:Name="AnimationSizeBox" Width="80" SelectedIndex="1" SelectionChanged="AnimationSizeChanged" AutomationProperties.Name="Size"><ComboBoxItem Content="1x"/><ComboBoxItem Content="2x"/><ComboBoxItem Content="3x"/></ComboBox></StackPanel>
+        <StackPanel Margin="0,0,12,8"><TextBlock Text="Size" FontSize="12" Margin="0,0,0,3"/><ComboBox x:Name="AnimationSizeBox" Width="80" SelectedIndex="1" SelectionChanged="AnimationSizeChanged" AutomationProperties.Name="Size"><ComboBoxItem Content="1x"/><ComboBoxItem Content="2x"/><ComboBoxItem Content="3x"/><ComboBoxItem Content="4x"/><ComboBoxItem Content="5x"/></ComboBox></StackPanel>
         <Button x:Name="AnimationPlayButton" Content="Pause" Click="ToggleAnimation" VerticalAlignment="Bottom" Margin="0,0,8,8" MinWidth="70" ToolTip="Play or pause the motion"/>
         <Button Content="Export" Click="ExportAnimation" VerticalAlignment="Bottom" Margin="0,0,8,8" ToolTip="Export PNG frames and sprite sheets"/>
-        <Button x:Name="AnimationStepButton" Content="Next frame" Click="StepAnimation" VerticalAlignment="Bottom" Margin="0,0,0,8" ToolTip="Show the next frame"/>
+        <Button Content="Previous frame" Click="PreviousAnimationFrame" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
+        <Button x:Name="AnimationStepButton" Content="Next frame" Click="StepAnimation" VerticalAlignment="Bottom" Margin="0,0,8,8" ToolTip="Show the next frame"/>
+        <CheckBox x:Name="AnimationFullCanvas" Content="Full canvas" Checked="AnimationCropChanged" Unchecked="AnimationCropChanged" VerticalAlignment="Bottom" Margin="0,0,8,14" ToolTip="Show the entire rendered canvas without preview cropping"/>
        </WrapPanel>
        <TextBlock DockPanel.Dock="Bottom" x:Name="AnimationFrameText" Style="{StaticResource Caption}" Margin="12,0,12,10"/>
-       <ScrollViewer x:Name="AnimationFrameScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"><Border Background="#3A3D4A" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"><Image x:Name="AnimationImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Animation frame"/></Border></ScrollViewer>
+       <ScrollViewer x:Name="AnimationFrameScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"><Border Background="#3A3D4A" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"><Image x:Name="AnimationImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Animation frame"/></Border></ScrollViewer>
       </DockPanel>
      </Border>
-     <Border Grid.Row="1" Grid.Column="4" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="16">
+     <Border Grid.Row="1" Grid.Column="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="16">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,8,0"><StackPanel x:Name="AnimationDetails"/><StackPanel x:Name="AnimationEditorPanel" Visibility="Collapsed"/><Button x:Name="AnimationEditButton" Visibility="Collapsed" Focusable="False"/></StackPanel></ScrollViewer>
      </Border>
      <TextBlock Grid.Row="2" Grid.ColumnSpan="5" x:Name="AnimationCount" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
     </Grid>
-    <ScrollViewer x:Name="MechanicsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="MechanicsList" Margin="0,0,8,0" MaxWidth="860" HorizontalAlignment="Left"/></ScrollViewer>
-    <ScrollViewer x:Name="SkillsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="SkillsList" Margin="0,0,8,0" MaxWidth="820" HorizontalAlignment="Left"/></ScrollViewer>
+    <ScrollViewer x:Name="MechanicsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="MechanicsList" Margin="0,0,8,0"/></ScrollViewer>
+    <DockPanel x:Name="SkillsPage" Visibility="Collapsed">
+     <StackPanel x:Name="SkillsSearchBar" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+     <Grid x:Name="SkillsSplit" maps:ResponsiveSplit.Enabled="True">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="680"/></Grid.ColumnDefinitions>
+      <ListBox x:Name="SkillPicker" DisplayMemberPath="Name" SelectionChanged="SkillPicked" BorderBrush="{DynamicResource Line}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" AutomationProperties.Name="Skills">
+       <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="8,5"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Row" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectedSurface}"/><Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource FocusLine}"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource ControlLine}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+       </Style></ListBox.ItemContainerStyle>
+      </ListBox>
+      <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="{DynamicResource Line}"/>
+      <ScrollViewer Grid.Column="2" x:Name="SkillsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="SkillsList" Margin="0,0,8,0"/></ScrollViewer>
+     </Grid>
+    </DockPanel>
     <Grid x:Name="LivePage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="#EAF0E5" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,12">
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,12">
       <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Change the game while it runs in PCSX2: the units on the current map, their class, level, HP, bonuses, weapon levels, skills and items, this project's rules, and which battle the next sortie loads. Changes last until you undo them or load a save; nothing on the disc or in your saves is changed. Berwick Workshop connects only to PCSX2 on this computer, through PINE, and only after you choose Connect. Turn PINE on in PCSX2 (Settings, Advanced) and keep the default slot 28011."/>
      </Border>
      <DockPanel Grid.Row="1" Margin="0,0,0,12" LastChildFill="True">
@@ -706,18 +744,18 @@
       <Button x:Name="LiveRefreshButton" DockPanel.Dock="Left" Content="Refresh units" Style="{StaticResource SmallButton}" Click="LiveRefresh" Margin="0,0,8,0" IsEnabled="False"/>
       <Button x:Name="LiveRulesButton" DockPanel.Dock="Left" Content="Try this project's rules" Style="{StaticResource SmallButton}" Click="LiveTryRules" Margin="0,0,8,0" IsEnabled="False" ToolTip="Write every rule changed in this project into the running game"/>
       <Button x:Name="LiveUndoButton" DockPanel.Dock="Left" Content="Undo all changes" Style="{StaticResource SmallButton}" Click="LiveUndo" Margin="0,0,12,0" IsEnabled="False" ToolTip="Put back everything Berwick Workshop changed in the running game"/>
-      <TextBlock x:Name="LiveStatus" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}" Text="Not connected."/>
+      <TextBlock x:Name="LiveStatus" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Muted}" Text="Not connected."/>
      </DockPanel>
      <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="True">
       <TextBlock DockPanel.Dock="Left" Text="Next sortie loads" VerticalAlignment="Center" FontSize="12" Margin="0,0,8,0"/>
       <ComboBox x:Name="LiveBattleBox" DockPanel.Dock="Left" Width="320" Margin="0,0,8,0" IsEnabled="False" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Battle for the next sortie"/>
       <Button x:Name="LiveSendButton" DockPanel.Dock="Left" Content="Send sorties there" Style="{StaticResource SmallButton}" Click="LiveSendSorties" Margin="0,0,8,0" IsEnabled="False" ToolTip="Every story mission and quest started from the base loads this battle"/>
       <Button x:Name="LiveOwnBattlesButton" DockPanel.Dock="Left" Content="Use each sortie's own battle" Style="{StaticResource SmallButton}" Click="LiveOwnBattles" Margin="0,0,12,0" IsEnabled="False"/>
-      <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Muted}" Text="Choose at the base, then start any mission or quest: its map, units and events are those of the chosen battle."/>
+      <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Muted}" Text="Choose at the base, then start any mission or quest: its map, units and events are those of the chosen battle."/>
      </DockPanel>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="3"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="340" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <Grid>
         <DataGrid x:Name="LiveGrid" SelectionChanged="LiveUnitSelected" AutomationProperties.Name="Units on the map">
          <DataGrid.Columns>
@@ -729,10 +767,10 @@
           <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="76" MinWidth="70"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock x:Name="NoLiveUnits" Text="Connect to see the units on the current map." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+        <TextBlock x:Name="NoLiveUnits" Text="Connect to see the units on the current map." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
        </Grid>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <TextBlock Text="UNIT IN THE GAME" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,14"/>
         <TextBlock x:Name="LiveUnitName" Text="Select a unit" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
@@ -742,18 +780,21 @@
      </Grid>
      <TextBlock Grid.Row="4" x:Name="LiveCount" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
     </Grid>
-    <ScrollViewer x:Name="RulesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="RulesList" Margin="0,0,8,0" MaxWidth="820" HorizontalAlignment="Left"/></ScrollViewer>
+    <DockPanel x:Name="RulesPage" Visibility="Collapsed">
+     <StackPanel x:Name="RulesSearchBar" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+     <ScrollViewer x:Name="RulesScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="RulesList" Margin="0,0,8,0"/></ScrollViewer>
+    </DockPanel>
     <ScrollViewer x:Name="DiscPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
      <StackPanel>
       <TextBlock Text="Disc information" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
-      <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="20"><StackPanel x:Name="DiscFields"/></Border>
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="20"><StackPanel x:Name="DiscFields"/></Border>
       <TextBlock Text="Disc files" FontSize="20" FontWeight="SemiBold" Margin="0,24,0,12"/>
       <DataGrid x:Name="FilesGrid" Height="350" AutomationProperties.Name="Disc files"><DataGrid.Columns><DataGridTextColumn Header="File" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Size in bytes" Binding="{Binding Length, StringFormat=N0}" Width="180"/></DataGrid.Columns></DataGrid>
      </StackPanel>
     </ScrollViewer>
    </Grid>
    <Grid Grid.Row="4" Margin="0,14,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <ProgressBar x:Name="Progress" Visibility="Collapsed" Height="4" Minimum="0" Maximum="100" Foreground="{StaticResource Accent}" Background="#E1E7DC" Margin="0,0,0,10"/>
+    <ProgressBar x:Name="Progress" Visibility="Collapsed" Height="4" Minimum="0" Maximum="100" Foreground="{DynamicResource Accent}" Background="{DynamicResource Line}" Margin="0,0,0,10"/>
     <DockPanel Grid.Row="1"><Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Visibility="Collapsed" Padding="12,4" Click="CancelLoad"/><TextBlock x:Name="Status" Text="Ready" Style="{StaticResource Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
    </Grid>
   </Grid>

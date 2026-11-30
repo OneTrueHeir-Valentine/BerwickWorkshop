@@ -1,17 +1,17 @@
 namespace Berwick.Core;
 
-/// <summary>What is known about the meaning of a source field, independent of patch safety.</summary>
+/// <summary>Evidence for a source field's meaning, independent of write safety.</summary>
 public enum EvidenceLevel { Verified, SourceObserved, Inferred, Unresolved, Conflicting }
 
-/// <summary>Whether a write can be made reliably, independent of gameplay acceptance.</summary>
+/// <summary>Write safety, independent of gameplay acceptance.</summary>
 public enum EvidenceBinding { Bound, ExperimentalBound, Unbound, Conflicting }
 
-/// <summary>Do not infer game acceptance from the existence of parsed commands or C# test success.</summary>
+/// <summary>Gameplay verification status; parsing and fixture tests do not establish runtime behavior.</summary>
 public enum EvidenceAcceptance { Untested, EnglishObserved, JapaneseObserved, BothObserved, Failed }
 
 /// <summary>
-/// Immutable change provenance. Never automatically upgrade an experimental change to Verified.
-/// A saved project and its exported manifest must retain the same labels.
+/// Change provenance retained in projects and manifests. Experimental changes must not be promoted to
+/// Verified automatically.
 /// </summary>
 public sealed record ChangeEvidence(
     EvidenceLevel Interpretation,
@@ -33,9 +33,10 @@ public sealed record ChangeEvidence(
         && Interpretation != EvidenceLevel.Conflicting;
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Experimental => Interpretation != EvidenceLevel.Verified
-        || Binding != EvidenceBinding.Bound || Gameplay == EvidenceAcceptance.Untested;
+        || Binding != EvidenceBinding.Bound
+        || Gameplay is not (EvidenceAcceptance.EnglishObserved or EvidenceAcceptance.JapaneseObserved or EvidenceAcceptance.BothObserved);
 
-    /// <summary>Conservative default for edits. 'Source observed' is not a gameplay test.</summary>
+    /// <summary>Default edit evidence: source-observed, not gameplay-verified.</summary>
     public static ChangeEvidence ForEdit(string table, string kind) =>
         new(EvidenceLevel.SourceObserved,
             table is EditSession.Scripts or EditSession.ScriptValues

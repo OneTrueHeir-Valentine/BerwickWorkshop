@@ -3,6 +3,8 @@ using System.Buffers.Binary;
 using System.Text;
 
 int passed = 0, failed = 0;
+if (args is ["--animation-disc-sweep", var animationDisc, var animationReport])
+    return AnimationDiscSweep.Run(animationDisc, animationReport);
 if (args is ["--unit-placement-integration", var fixtureFolder])
     return UnitPlacementIntegration.Run(fixtureFolder);
 if (args is ["--english-help-real", var englishHelpDisc])
@@ -127,6 +129,7 @@ if (args is ["--maps"])
     EventCallFactsTests.Run(Test);
 #if WINDOWS
     StartingPlacementWindowTests.Run(Test);
+    TabLayoutTests.Run(Test);
 #endif
     Console.WriteLine($"{passed} passed, {failed} failed");
     return failed == 0 ? 0 : 1;
@@ -216,6 +219,7 @@ EmblemTests.Run(Test);
 ResponsiveLayoutXamlTests.Run(Test);
 #if WINDOWS
 ResponsiveSplitTests.Run(Test);
+TabLayoutTests.Run(Test);
 #endif
 
 Test("Every skill has an explanation in plain text",()=>{
@@ -228,6 +232,7 @@ Test("Every skill has an explanation in plain text",()=>{
         string text=s.Summary+s.Details+s.Source+s.Kind;
         Equal(false,text.Contains('—')||text.Contains('–'));
         Equal(true,s.Summary.Length>0 && s.Source.Length>0 && s.Kind.Length>0);
+        Equal(true,s.Kind is "Command" or "Always on" or "Chance" or "Status");
     }
     // Every skill with changeable numbers on the Skills page has an explanation too.
     Equal(true,GameRules.All.Where(r=>r.Section==GameRules.SkillsSection).Select(r=>r.Group).Distinct().All(g=>SkillCatalog.Find(g) is not null));
@@ -487,6 +492,32 @@ Test("Archive replacement preserves neighbors and rejects growth or ambiguous st
     Throws<EditException>(()=>ArchiveEditing.Replace(archive,"a.dat",Enumerable.Range(0,80).Select(i=>(byte)i).ToArray()));
     Put(28,68*2);Throws<EditException>(()=>ArchiveEditing.Replace(archive,"a.dat",[1]));Put(28,85*2);
     archive[46]=(byte)'a';Throws<EditException>(()=>ArchiveEditing.Replace(archive,"a.dat",[1]));
+});
+Test("Archive fallback repacks only when the replacement exceeds its recorded space",()=>{
+    var archive = new byte[60];
+    Encoding.ASCII.GetBytes("TARC").CopyTo(archive, 0);
+    void Put(int at, int value) => BinaryPrimitives.WriteInt32LittleEndian(archive.AsSpan(at), value);
+    Put(4, 2); Put(8, 48); Put(16, 40 * 2); Put(20, 3); Put(28, 44 * 2); Put(32, 3);
+    new byte[] { 1, 2, 3 }.CopyTo(archive, 40);
+    new byte[] { 4, 5, 6 }.CopyTo(archive, 44);
+    Encoding.ASCII.GetBytes("a.dat\0b.dat\0").CopyTo(archive, 48);
+    var original = archive.ToArray();
+    Equal(true, ArchiveEditing.ReplaceOrRepack(archive, "a.dat", [1, 2, 3]).SequenceEqual(archive));
+    Equal(true, ArchiveEditing.ReplaceOrRepack(archive, "a.dat", [7, 8])
+        .SequenceEqual(ArchiveEditing.Replace(archive, "a.dat", [7, 8])));
+    byte[] larger = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+    Throws<EditException>(() => ArchiveEditing.Replace(archive, "a.dat", larger));
+    var repacked = ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger);
+    var entries = Tarc.Parse(repacked);
+    Equal(true, Tarc.Extract(repacked, entries[0]).SequenceEqual(larger));
+    Equal(true, Tarc.Extract(repacked, entries[1]).SequenceEqual(new byte[] { 4, 5, 6 }));
+    Equal(true, archive.SequenceEqual(original));
+    Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "missing", larger));
+    Put(28, 41 * 2);
+    Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger));
+    Put(28, 44 * 2);
+    archive[54] = (byte)'a';
+    Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger));
 });
 Test("Item encoder rejects out of range values",()=>{
     Throws<EditException>(()=>ItemEncoder.Write(new byte[56],ItemEncoder.Field("might"),64));
@@ -1132,7 +1163,7 @@ foreach(var exportDisc in new[]{jp!,en!})
             var top=archives.Top(copies[0].Top);long at=archives.TopOffset(copies[0].Top);
             foreach(var p in patches){Equal(true,p.Offset>=at && p.Offset+p.Bytes.Length<=at+top.Length);p.Bytes.CopyTo(top,(int)(p.Offset-at));}
             Equal(true,EventCopies.Extract(top,3276,copies[0]).AsSpan().SequenceEqual(edited));
-            // A value that makes the script larger than its space now moves the files after it instead of being refused.
+            // A script that outgrows its allocation moves the subsequent files instead of failing.
             var big=ScriptValues.Apply(bytes,numbers.ToDictionary(n=>n.Index,n=>unchecked(n.Value*0x3D2E1A9 ^ 0x5A5A5A5)));
             EventCopies.CheckFits(archives,3276,big,ArchiveEditing.FixedTops(archives,disc.Profile));
             // Event 602 (stable prices) has three copies; a number there goes to all of them.
@@ -1189,7 +1220,7 @@ foreach(var exportDisc in new[]{jp!,en!})
         var quoted=new ScriptNode{Command=ScriptParser.Event,Locals=0,Args=[[new ScriptNode{Command=0x77,Args=[[new ScriptNode{Command=ScriptParser.TextValue,Text="a \"b\"\r\nc\\d"}],[new ScriptNode{Command=0x15,Args=[[new ScriptNode{Command=1,Value=5}]]}],[new ScriptNode{Command=1,Value=-5}]]}]]};
         var quotedBytes=ScriptWriter.Write([quoted]);
         Equal(true,ScriptWriter.Write(ScriptCompiler.Compile(ScriptText.Format(ScriptParser.Parse(quotedBytes),names),names)).AsSpan().SequenceEqual(quotedBytes));
-        // Mistakes name their line.
+        // Parser diagnostics include the line number.
         string Problem(string t){try{ScriptCompiler.Compile(t,names);return "";}catch(EditException e){return e.Message;}}
         Equal(true,Problem("event (0 local values)\r\n   SetEventFlag(1, 1)").StartsWith("Line 2:"));
         Equal(true,Problem("event (0 local values)\r\n    NoSuchCommand(1)").Contains("no command named NoSuchCommand"));

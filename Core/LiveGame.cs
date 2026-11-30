@@ -4,14 +4,13 @@ using System.Text;
 
 namespace Berwick.Core;
 
-/// <summary>A unit on the current map in the running game: where its record is in memory, and what it is.</summary>
+/// <summary>Live map unit and its memory location.</summary>
 public sealed record LiveUnit(uint Address, int NameId, string Name, int Army, int X, int Y, int Level, int ClassId, int Hp);
 
 /// <summary>An item slot of a unit in the running game.</summary>
 public sealed record LiveItem(int Slot, int ItemId, int Uses);
 
-/// <summary>A battle a sortie from the base can load: a story mission or a quest, with the battle number the game gives it,
-/// and its title where the disc has one.</summary>
+/// <summary>Story mission or quest battle, identified by battle number and title when available.</summary>
 public sealed record LiveBattle(string Name, int Battle, string Title = "")
 {
     public string Text => Title.Length > 0 ? $"{Name}: {Title}" : Name;
@@ -38,7 +37,7 @@ public sealed class LiveGame : IDisposable
 
     private LiveGame(TcpClient client) { this.client = client; stream = client.GetStream(); }
 
-    /// <summary>Connects to PCSX2 on this computer. Throws IOException when PCSX2 is not running or PINE is off.</summary>
+    /// <summary>Connects to local PCSX2 over PINE. Throws IOException if unavailable.</summary>
     public static LiveGame Connect(int port = DefaultPort)
     {
         var client = new TcpClient { ReceiveTimeout = 3000, SendTimeout = 3000, NoDelay = true };
@@ -128,7 +127,7 @@ public sealed class LiveGame : IDisposable
         Call(payload);
     }
 
-    /// <summary>Writes one word, remembering the word that was there first so it can be put back.</summary>
+    /// <summary>Writes a word and records its original value for undo.</summary>
     public void WriteWord(uint address, uint value)
     {
         if (address % 4 != 0) throw new ArgumentException("Words are written at multiples of 4.");
@@ -138,8 +137,8 @@ public sealed class LiveGame : IDisposable
     }
 
     /// <summary>
-    /// Puts back what was changed through this connection. A word the game has changed since is left as it is, and so is an
-    /// item slot whose contents changed; returns how many changes were left that way.
+    /// Restores connection edits only if the current word or item slot still matches the written value.
+    /// Returns the number skipped.
     /// </summary>
     public int UndoAll()
     {
@@ -322,7 +321,9 @@ public sealed class LiveGame : IDisposable
         return count;
     }
 
-    /// <summary>Gives every sortie its own battle again. Returns how many records were left because the game changed them since.</summary>
+    /// <summary>
+    /// Restores original sortie targets. Returns the number skipped because their values changed.
+    /// </summary>
     public int RestoreSorties()
     {
         int left = 0;
@@ -335,7 +336,7 @@ public sealed class LiveGame : IDisposable
         return left;
     }
 
-    /// <summary>Whether any sortie loads a battle other than its own because of this connection.</summary>
+    /// <summary>True if this connection has redirected any sortie.</summary>
     public bool SortiesChanged => originals.Keys.Any(IsSortieRecord);
 
     private static bool IsSortieRecord(uint address) =>

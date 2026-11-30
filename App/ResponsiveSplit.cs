@@ -7,8 +7,7 @@ using System.Windows.Input;
 namespace Berwick.Workshop;
 
 /// <summary>
-/// Responsive layout for the list, splitter and details pages. Wide pages keep the list beside the details;
-/// narrow pages stack the list above the details. The splitter position is kept as a share of the space.
+/// Responsive list/detail layout. Stacks the panels at narrow widths and preserves the splitter proportion.
 /// </summary>
 public static class ResponsiveSplit
 {
@@ -34,8 +33,8 @@ public static class ResponsiveSplit
     internal static bool IsStacked(Grid grid) => Layouts.TryGetValue(grid, out var layout) && layout.Stacked;
 
     /// <summary>
-    /// Checks that a grid has the expected shape: three columns, no rows, and exactly a list in column 0,
-    /// a splitter in column 1 and details in column 2. Returns null when it does, or the reason it does not.
+    /// Validates the three-column layout (list, splitter, details) with no rows. Returns null on success or a
+    /// diagnostic on failure.
     /// </summary>
     internal static string? StructureProblem(Grid grid)
     {
@@ -72,6 +71,7 @@ public static class ResponsiveSplit
         private double rowShare = .44;
 
         public bool Stacked { get; private set; }
+        private string preferenceKey = "";
 
         public void Start()
         {
@@ -108,6 +108,15 @@ public static class ResponsiveSplit
 
                 // The column minimums would stop the list and details from stacking. The breakpoint and the
                 // clamps below keep both readable instead.
+                preferenceKey = grid.Name;
+                for (DependencyObject? parent = grid; preferenceKey.Length == 0 && parent is not null;
+                    parent = LogicalTreeHelper.GetParent(parent))
+                    if (parent is FrameworkElement element && element.Name.EndsWith("Page", StringComparison.Ordinal))
+                        preferenceKey = element.Name;
+                if (ViewPreferences.Current.SplitShares.TryGetValue(preferenceKey + ":columns", out double saved) && double.IsFinite(saved))
+                    columnShare = Math.Clamp(saved, .2, .8);
+                if (ViewPreferences.Current.SplitShares.TryGetValue(preferenceKey + ":rows", out double rows) && double.IsFinite(rows))
+                    rowShare = Math.Clamp(rows, .2, .8);
                 foreach (var column in grid.ColumnDefinitions) column.MinWidth = 0;
                 grid.RowDefinitions.Add(new RowDefinition());
                 grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
@@ -161,7 +170,7 @@ public static class ResponsiveSplit
         {
             double available = width - splitterWidth;
             // Until the splitter is moved, the details keep the width the page was designed with.
-            columnShare ??= Math.Clamp((available - originalDetailsWidth) / available, .2, .8);
+            columnShare ??= Math.Clamp(grid.Name == "SkillsSplit" ? 320 / available : (available - originalDetailsWidth) / available, .2, .8);
             double listWidth = Math.Clamp(available * columnShare.Value, MinimumList,
                 Math.Max(MinimumList, available - MinimumDetails));
             grid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
@@ -192,13 +201,19 @@ public static class ResponsiveSplit
             {
                 double available = grid.ActualHeight - StackedSplitter;
                 if (available > 0)
+                {
                     rowShare = Math.Clamp(grid.RowDefinitions[0].ActualHeight / available, .2, .8);
+                    if (preferenceKey.Length > 0) ViewPreferences.Current.SaveSplit(preferenceKey + ":rows", rowShare);
+                }
             }
             else
             {
                 double available = grid.ActualWidth - splitterWidth;
                 if (available > 0)
+                {
                     columnShare = Math.Clamp(grid.ColumnDefinitions[0].ActualWidth / available, .2, .8);
+                    if (preferenceKey.Length > 0) ViewPreferences.Current.SaveSplit(preferenceKey + ":columns", columnShare.Value);
+                }
             }
             Adjust(grid.ActualWidth, grid.ActualHeight);
         }

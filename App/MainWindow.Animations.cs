@@ -128,7 +128,7 @@ public partial class MainWindow
         RefreshAnimationClass();
     }
 
-    /// <summary>A row's set or palette number as the project has it.</summary>
+    /// <summary>Current project value for the animation set or palette.</summary>
     private int AnimationValue(bool palette,int classId,int row,int disc)
     {
         int id=AnimationTable.RowId(palette,classId,row);
@@ -144,9 +144,9 @@ public partial class MainWindow
         if(animationTable is not { } table || AnimationList.SelectedValue is not int value)return;
         int? keepSet=AnimationSetBox.SelectedValue as int?;
         AnimationDetails.Children.Clear();
-        var muted=(Brush)FindResource("Muted");
+        var muted=ThemePalette.Brush("Muted");
         void Heading(string text)=>AnimationDetails.Children.Add(new TextBlock{Text=text,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,12,0,4)});
-        void Line(string text,bool dim=false)=>AnimationDetails.Children.Add(new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,3),Foreground=dim?muted:Brushes.Black});
+        void Line(string text,bool dim=false)=>AnimationDetails.Children.Add(new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,3),Foreground=dim?muted:ThemePalette.Brush("Ink")});
         void Row(string text,bool edited,Action change)
         {
             var line=new DockPanel{Margin=new Thickness(0,0,0,4)};
@@ -260,9 +260,9 @@ public partial class MainWindow
         if(selected==0)selected=rows.Keys.Order().FirstOrDefault(c=>Row(c).SequenceEqual(current));
         var panel=AnimationEditorPanel;panel.Children.Clear();
         panel.Children.Add(new TextBlock{Text=$"Map sprite of {ClassTitle(classId)}",FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)});
-        panel.Children.Add(new Border{Background=new SolidColorBrush(Color.FromRgb(255,241,217)),BorderBrush=new SolidColorBrush(Color.FromRgb(223,204,158)),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
-            Child=new TextBlock{Text="Every unit of this class shows the chosen class's map sprite, with that class's frame count and size. Battle animations are set separately in the rows above.",TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=new SolidColorBrush(Color.FromRgb(114,82,33))}});
-        panel.Children.Add(new TextBlock{Text="Use the map sprite of",Foreground=(Brush)FindResource("Muted"),FontSize=13,Margin=new Thickness(0,0,0,4)});
+        panel.Children.Add(new Border{Background=ThemePalette.Brush("WarningSurface"),BorderBrush=ThemePalette.Brush("WarningLine"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
+            Child=new TextBlock{Text="Every unit of this class shows the chosen class's map sprite, with that class's frame count and size. Battle animations are set separately in the rows above.",TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("WarningInk")}});
+        panel.Children.Add(new TextBlock{Text="Use the map sprite of",Foreground=ThemePalette.Brush("Muted"),FontSize=13,Margin=new Thickness(0,0,0,4)});
         var picker=new ComboBox{ItemsSource=choices,DisplayMemberPath="Text",SelectedValuePath="Value",IsTextSearchEnabled=true,Padding=new Thickness(6,4,6,4),Margin=new Thickness(0,0,0,10)};
         picker.ItemsPanel=new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
         if(selected!=0)picker.SelectedValue=selected;
@@ -270,7 +270,7 @@ public partial class MainWindow
         panel.Children.Add(picker);
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
         var cancel=new Button{Content="Cancel",Style=(Style)FindResource("SmallButton"),IsCancel=true};
-        var apply=new Button{Content="Apply",Style=(Style)FindResource("SmallButton"),IsDefault=true,Background=(Brush)FindResource("Accent"),Foreground=Brushes.White,BorderBrush=(Brush)FindResource("Accent")};
+        var apply=new Button{Content="Apply",Style=(Style)FindResource("SmallButton"),IsDefault=true,Background=ThemePalette.Brush("ActionFill"),Foreground=ThemePalette.Brush("ActionInk"),BorderBrush=ThemePalette.Brush("ActionFill")};
         cancel.Click+=(_,_)=>{CloseMapSpriteEditor();Status.Text="Edit canceled.";};
         apply.Click+=(_,_)=>
         {
@@ -335,8 +335,8 @@ public partial class MainWindow
 
         // Set details go under the class rows, replacing any shown for the previous set.
         while(AnimationDetails.Children.Count>0 && AnimationDetails.Children[^1] is FrameworkElement { Tag: "set" })AnimationDetails.Children.RemoveAt(AnimationDetails.Children.Count-1);
-        var muted=(Brush)FindResource("Muted");
-        void Add(string text,bool bold=false)=>AnimationDetails.Children.Add(new TextBlock{Text=text,Tag="set",TextWrapping=TextWrapping.Wrap,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,Margin=new Thickness(0,bold?12:0,0,bold?4:3),Foreground=bold?Brushes.Black:muted});
+        var muted=ThemePalette.Brush("Muted");
+        void Add(string text,bool bold=false)=>AnimationDetails.Children.Add(new TextBlock{Text=text,Tag="set",TextWrapping=TextWrapping.Wrap,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,Margin=new Thickness(0,bold?12:0,0,bold?4:3),Foreground=bold?ThemePalette.Brush("Ink"):muted});
         Add(AnimationSet.FileName(number),true);
 
         if(set is null)
@@ -406,7 +406,7 @@ public partial class MainWindow
         animationFrames=[];
         try
         {
-            animationBounds=set.Bounds(motion);
+            UpdateAnimationBounds(set, motion);
             animationFrames=set.Frames(motion);
         }
         catch(EditException ex)
@@ -425,6 +425,24 @@ public partial class MainWindow
     {
         if(updatingAnimationSelectors)return;
         animationPalette=AnimationPaletteBox.SelectedValue is int p?p:0;
+        if(shownAnimationSet is { } set && animationFrames.Count>0) UpdateAnimationBounds(set, animationMotion);
+        DrawAnimationFrame();
+    }
+
+    private void UpdateAnimationBounds(AnimationSet set,string motion)
+    {
+        if(AnimationFullCanvas?.IsChecked==true)
+        {
+            var canvas=set.CanvasFor(motion);
+            animationBounds=(0,0,canvas.Width,canvas.Height);
+        }
+        else animationBounds=set.Bounds(motion,animationPalette);
+    }
+
+    private void AnimationCropChanged(object sender,RoutedEventArgs e)
+    {
+        if(shownAnimationSet is not { } set || animationFrames.Count==0)return;
+        UpdateAnimationBounds(set,animationMotion);
         DrawAnimationFrame();
     }
 
@@ -466,11 +484,15 @@ public partial class MainWindow
         if(animationPlaying && animationFrames.Count>1)animationTimer.Start();else animationTimer.Stop();
     }
 
-    private void StepAnimation(object sender,RoutedEventArgs e)
+    private void PreviousAnimationFrame(object sender,RoutedEventArgs e)=>MoveAnimationFrame(-1);
+
+    private void StepAnimation(object sender,RoutedEventArgs e)=>MoveAnimationFrame(1);
+
+    private void MoveAnimationFrame(int step)
     {
         if(animationFrames.Count==0)return;
         animationPlaying=false;AnimationPlayButton.Content="Play";animationTimer.Stop();
-        animationFrame=(animationFrame+1)%animationFrames.Count;animationTicksLeft=animationFrames[animationFrame].Time;
+        animationFrame=(animationFrame+step+animationFrames.Count)%animationFrames.Count;animationTicksLeft=animationFrames[animationFrame].Time;
         DrawAnimationFrame();
     }
 

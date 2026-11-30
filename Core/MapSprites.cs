@@ -73,7 +73,7 @@ public static class MapSpriteData
         return end <= 0 || end > 32 ? null : System.Text.Encoding.ASCII.GetString(executable.Slice((int)at, end));
     }
 
-    /// <summary>Puts the disc's rows back, so a program with changed map sprites can be matched to its edition.</summary>
+    /// <summary>Restores original map sprite rows for executable edition matching if the layout matches.</summary>
     public static void Restore(Span<byte> executable)
     {
         if (!LayoutMatches(executable)) return;

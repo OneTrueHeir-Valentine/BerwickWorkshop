@@ -12,8 +12,8 @@ namespace Berwick.Workshop;
 public partial class MainWindow
 {
     /// <summary>
-    /// One window for a whole Randomizer plan: each part has its own switch, seed and settings, the plan has one roster, locked
-    /// characters and presets, and the preview is grouped by part and applies as one undo step.
+    /// Combined randomizer editor with per-module settings and seeds, a shared roster and locks, grouped
+    /// preview and single-step undo.
     /// </summary>
     private void OpenRandomizerPlan(object sender, RoutedEventArgs e)
     {
@@ -31,7 +31,7 @@ public partial class MainWindow
         }
         TextBlock Header(string s, double size = 14) => lastHeading = new TextBlock { Text = s, FontWeight = FontWeights.SemiBold, FontSize = size,
             Margin = new Thickness(0, 9, 0, 4), TextWrapping = TextWrapping.Wrap };
-        TextBlock Note(string s) => new() { Text = s, Foreground = Brushes.DimGray, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Box(string s, double width = 140) => Labeled(new TextBox { Text = s, Width = width, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) });
         ComboBox Method() => Labeled(new ComboBox { ItemsSource = new[] { "Change each value on its own", "Move points between values (keep the total)" },
             SelectedIndex = 0, Width = 340, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) });
@@ -60,7 +60,7 @@ public partial class MainWindow
         var rosters = new List<(string Part, RandomizerCharacterSelection Roster)>();
         (CheckBox Include, StackPanel Body, RandomizerCharacterSelection Roster) Part(string title, string help)
         {
-            var border = new Border { BorderBrush = Brushes.Gainsboro, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5),
+            var border = new Border { BorderBrush = ThemePalette.Brush("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 0, 10) };
             var stack = new StackPanel(); border.Child = stack;
             var include = new CheckBox { Content = title, FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 4, 0, 4) };
@@ -79,7 +79,7 @@ public partial class MainWindow
             return (include, body, roster);
         }
 
-        panel.Children.Add(Note("Turn on any parts you want and set each one on its own. Every part keeps its own seed, so it gives the same result here as in its own window. A preview does not change the project; applying is one undo step."));
+        panel.Children.Add(Note("Enable the modules you want to use. Each module has its own seed and settings. Preview changes before applying the plan as a single undo step."));
         panel.Children.Add(Header("Plan name"));
         var name = Labeled(new TextBox { Text = "My Randomizer plan", Margin = new Thickness(0, 0, 0, 6) }); panel.Children.Add(name);
 
@@ -94,7 +94,7 @@ public partial class MainWindow
         var usePreset = new Button { Content = "Use preset", Padding = new Thickness(9, 3, 9, 3) };
         presetRow.Children.Add(usePreset);
         panel.Children.Add(presetRow);
-        panel.Children.Add(Note("Light makes small changes and leaves items alone. Balanced keeps each character's totals and changes starting items within their level. Wild makes large changes. Every preset keeps trained weapon levels. Using a preset replaces the settings below; you can change any of them afterwards."));
+        panel.Children.Add(Note("Light makes small changes and leaves items alone. Balanced preserves each character's selected growth and proficiency totals, varies personal stat bonuses, and limits replacement item rank. Wild makes larger changes and removes the rank limit. All presets protect existing training. Applying a preset replaces the settings below."));
 
         var items = Part("Starting items", "Replace the items characters start with. Items that events give or take are listed before you apply.");
         items.Body.Children.Add(Header("Seed")); var itemSeed = Box("1729"); items.Body.Children.Add(itemSeed);
@@ -102,39 +102,39 @@ public partial class MainWindow
         var itemAmmo = new CheckBox { Content = "Arrows and bolts", Margin = new Thickness(0, 0, 0, 4) };
         var itemOther = new CheckBox { Content = "Accessories and consumables", Margin = new Thickness(0, 0, 0, 4) };
         var itemBags = new CheckBox { Content = "Include items in bags", Margin = new Thickness(0, 0, 0, 4) };
-        var itemExtended = new CheckBox { Content = "Include occupied starting slots 6–8 (empty slots stay empty)", Margin = new Thickness(0, 0, 0, 4) };
+        var itemExtended = new CheckBox { Content = "Include occupied starting slots 6 to 8 (empty slots stay empty)", Margin = new Thickness(0, 0, 0, 4) };
         var itemLevel = new CheckBox { Content = "Only pick items no higher in level than the one replaced", Margin = new Thickness(0, 0, 0, 6) };
         foreach (var c in new[] { itemWeapons, itemAmmo, itemOther, itemBags, itemExtended, itemLevel }) items.Body.Children.Add(c);
 
         var bonuses = Part("Stat bonuses", "Change each character's personal stat bonuses. Class base stats are not changed.");
         bonuses.Body.Children.Add(Header("Seed")); var bonusSeed = Box("1730"); bonuses.Body.Children.Add(bonusSeed);
-        bonuses.Body.Children.Add(Header("How to change them")); var bonusMethod = Method(); bonuses.Body.Children.Add(bonusMethod);
+        bonuses.Body.Children.Add(Header("Randomization method")); var bonusMethod = Method(); bonuses.Body.Children.Add(bonusMethod);
         bonuses.Body.Children.Add(Header("Largest change (1 to 63 points)")); var bonusMax = Box("2"); bonuses.Body.Children.Add(bonusMax);
         bonuses.Body.Children.Add(Header("Stats to change")); var bonusFields = Fields(R0StatProfile.BonusFieldKeys); bonuses.Body.Children.Add(bonusFields.View);
 
         var growths = Part("Growth rates", "Change each character's personal growth rates, in percentage points.");
         growths.Body.Children.Add(Header("Seed")); var growthSeed = Box("1731"); growths.Body.Children.Add(growthSeed);
-        growths.Body.Children.Add(Header("How to change them")); var growthMethod = Method(); growths.Body.Children.Add(growthMethod);
+        growths.Body.Children.Add(Header("Randomization method")); var growthMethod = Method(); growths.Body.Children.Add(growthMethod);
         var growthChangeHeading = Header("Largest change (1 to 63 percentage points)"); growths.Body.Children.Add(growthChangeHeading); var growthMax = Box("10"); growths.Body.Children.Add(growthMax);
         growths.Body.Children.Add(Header("Growth rates to change")); var growthFields = Fields(R0StatProfile.GrowthFieldKeys); growths.Body.Children.Add(growthFields.View);
 
         var levels = Part("Starting weapon levels", "Change the weapon and shield levels characters start with. Changes stay within class limits. The saved profile determines whether untrained types can change.");
         levels.Body.Children.Add(Header("Seed")); var levelSeed = Box("1732"); levels.Body.Children.Add(levelSeed);
-        levels.Body.Children.Add(Header("How to change them")); var levelMethod = Method(); levels.Body.Children.Add(levelMethod);
+        levels.Body.Children.Add(Header("Randomization method")); var levelMethod = Method(); levels.Body.Children.Add(levelMethod);
         levels.Body.Children.Add(Header("Largest change (1 to 50 levels)")); var levelMax = Box("5"); levels.Body.Children.Add(levelMax);
         levels.Body.Children.Add(Header("Keep trained levels at least (0 to 15, 0 = no minimum)")); var levelLowest = Box("1"); levels.Body.Children.Add(levelLowest);
-        levels.Body.Children.Add(Note("This keeps existing training; it is not a minimum for every level. A level the character already has never drops below this number, or below its own starting value if that is lower, and never goes above the class limit. Untrained types stay at zero when the profile preserves trained channels. 0 means the older behaviour, which can lower a level to zero: a preview that lowers training to zero requires confirmation before applying."));
+        levels.Body.Children.Add(Note("Existing training is protected up to this minimum, or the original value if lower, subject to class limits. Zero retains version 1 behavior: trained levels may fall to zero, but application requires confirmation. Untrained types stay unchanged when the profile preserves trained channels."));
         levels.Body.Children.Add(Header("Weapon and shield types")); var levelFields = Fields(R0ProficiencyProfile.StartingKeys); levels.Body.Children.Add(levelFields.View);
 
         var weaponGrowth = Part("Weapon growth", "Change how quickly weapon and shield levels improve, in steps of 10 percentage points.");
         weaponGrowth.Body.Children.Add(Header("Seed")); var wgSeed = Box("1733"); weaponGrowth.Body.Children.Add(wgSeed);
-        weaponGrowth.Body.Children.Add(Header("How to change them")); var wgMethod = Method(); weaponGrowth.Body.Children.Add(wgMethod);
+        weaponGrowth.Body.Children.Add(Header("Randomization method")); var wgMethod = Method(); weaponGrowth.Body.Children.Add(wgMethod);
         weaponGrowth.Body.Children.Add(Header("Largest change (1 to 50 steps)")); var wgMax = Box("2"); weaponGrowth.Body.Children.Add(wgMax);
         weaponGrowth.Body.Children.Add(Header("Keep trained rates at least (0 to 15 steps of 10 percentage points)")); var wgLowest = Box("1"); weaponGrowth.Body.Children.Add(wgLowest);
         weaponGrowth.Body.Children.Add(Header("Weapon and shield types")); var wgFields = Fields(R0ProficiencyProfile.GrowthKeys); weaponGrowth.Body.Children.Add(wgFields.View);
 
         panel.Children.Add(Header("Default characters", 15));
-        panel.Children.Add(Note("Each part above has its own characters. Choose a default here and copy it to every part in one step; parts that already differ are listed first so nothing changes without your say."));
+        panel.Children.Add(Note("Each module has its own character selection. Copy this selection to all modules; Workshop lists affected modules for confirmation first."));
         var defaults = new RandomizerCharacterSelection(session, window);
         panel.Children.Add(defaults.View);
         var copyDefaults = new Button { Content = "Use the default for every part…", HorizontalAlignment = HorizontalAlignment.Left,
@@ -157,7 +157,7 @@ public partial class MainWindow
         panel.Children.Add(locks.View);
         panel.Children.Add(Header("Warn when a character's best weapon level would end below (0 to 30, 0 = off)"));
         var weak = Box("2", 80); panel.Children.Add(weak);
-        panel.Children.Add(Note("A low level is a warning, not a block: a weak character can still fight. The plan stops if the loadout check finds that a character loses their last usable attack or healing item. Class permissions and ammunition are checked; animations and other restrictions need separate testing."));
+        panel.Children.Add(Note("Low proficiency produces a warning. Losing the last usable attack or healing item blocks application. The check covers class permissions and ammunition, not animations or every equipment restriction."));
 
         RandomizerPlan loaded = RandomizerPlans.Preset("Balanced", 1729);
         var replayNote = Note("");
@@ -238,7 +238,7 @@ public partial class MainWindow
             return plan;
         }
 
-        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 7) };
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 7) };
         usePreset.Click += (_, _) =>
         {
             try { Show(RandomizerPlans.Preset((string)preset.SelectedItem, Number(presetSeed, "The preset seed"))); error.Text = ""; }
@@ -326,7 +326,7 @@ public partial class MainWindow
 
     private enum PlanReview { Cancel, Apply, LockProblems }
 
-    /// <summary>Shows a plan preview grouped by part. Apply is offered only when nothing blocks the plan.</summary>
+    /// <summary>Displays a grouped preview and enables Apply only when validation succeeds.</summary>
     private PlanReview ShowPlanPreview(Window owner, RandomizerPlanPreview preview, IReadOnlyList<string> zeroed)
     {
         var dialog = new Window { Title = "Review the Randomizer plan (nothing applied yet)", Owner = owner, Width = 940, Height = 700,
@@ -334,27 +334,27 @@ public partial class MainWindow
         var layout = new DockPanel { Margin = new Thickness(14) };
         var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); layout.Children.Add(top);
         TextBlock Line(string text, Brush? colour = null) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6),
-            Foreground = colour ?? Brushes.Black };
+            Foreground = colour ?? ThemePalette.Brush("Ink") };
         int characters = preview.Rows.Select(r => r.CharacterId).Distinct().Count();
         top.Children.Add(Line($"“{preview.Plan.Name}”: {preview.Rows.Count} values for {characters} {(characters == 1 ? "character" : "characters")}. Nothing has been applied."));
         top.Children.Add(Line("Characters each part may change: " + string.Join("; ", RandomizerPlans.Scopes(session!, preview.Plan)
-            .Select(s => $"{s.Part} {s.Count} of {s.Total}{(s.Locked > 0 ? $" ({s.Locked} locked)" : "")}")) + ".", Brushes.DimGray));
+            .Select(s => $"{s.Part} {s.Count} of {s.Total}{(s.Locked > 0 ? $" ({s.Locked} locked)" : "")}")) + ".", ThemePalette.Brush("Muted")));
         if (preview.Plan.StartingItems is { } itemOptions)
-            top.Children.Add(Line(itemOptions.ExtendedInventory ? "Starting inventory: slots 1–8" : "Starting inventory: slots 1–5", Brushes.DimGray));
+            top.Children.Add(Line(itemOptions.ExtendedInventory ? "Starting inventory: slots 1 to 8" : "Starting inventory: slots 1 to 5", ThemePalette.Brush("Muted")));
         foreach (var p in preview.Problems)
-            top.Children.Add(Line($"Blocked: {p.Character}. {p.Reason}", Brushes.Firebrick));
+            top.Children.Add(Line($"Blocked: {p.Character}. {p.Reason}", ThemePalette.Brush("ErrorInk")));
         CheckBox? allowZero = null;
         if (zeroed.Count > 0)
         {
             top.Children.Add(Line("An older weapon level part lowers trained levels to zero (" + string.Join(", ", zeroed.Take(8)) + (zeroed.Count > 8 ? ", ..." : "") +
-                "). Those characters can still attack, with very low accuracy. To avoid it, set the part's “Keep trained levels at least” to 1 or more and preview again.", Brushes.DarkGoldenrod));
+                "). Those characters can still attack, with very low accuracy. To avoid it, set the part's “Keep trained levels at least” to 1 or more and preview again.", ThemePalette.Brush("WarningInk")));
             allowZero = new CheckBox { Content = "Let these trained levels become zero", Margin = new Thickness(0, 0, 0, 6) };
             top.Children.Add(allowZero);
         }
         CheckBox? acknowledge = null;
         if (preview.ScriptReferences.Count > 0)
         {
-            top.Children.Add(Line($"{preview.ScriptReferences.Count} new starting {(preview.ScriptReferences.Count == 1 ? "item is" : "items are")} also given, taken or checked by the game's events. Review them in the Starting items tab before applying.", Brushes.DarkGoldenrod));
+            top.Children.Add(Line($"{preview.ScriptReferences.Count} new starting {(preview.ScriptReferences.Count == 1 ? "item is" : "items are")} also given, taken or checked by the game's events. Review them in the Starting items tab before applying.", ThemePalette.Brush("WarningInk")));
             acknowledge = new CheckBox { Content = "I have reviewed the items that events also use", Margin = new Thickness(0, 0, 0, 6) };
             top.Children.Add(acknowledge);
         }
@@ -407,7 +407,7 @@ public partial class MainWindow
         return dialog.ShowDialog() == true ? result : PlanReview.Cancel;
     }
 
-    /// <summary>Characters every part leaves alone. Unlike the roster, an empty list means nobody is locked.</summary>
+    /// <summary>Characters excluded from every module. An empty lock list excludes nobody.</summary>
     private sealed class RandomizerLockSelection
     {
         private readonly (int Id, string Name)[] roster;

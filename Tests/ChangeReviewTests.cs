@@ -5,6 +5,24 @@ internal static class ChangeReviewTests
 {
     public static void Run(Action<string, Action> test)
     {
+        test("Only observed gameplay with verified interpretation and bound writes is non-experimental", () =>
+        {
+            var evidence = new ChangeEvidence(EvidenceLevel.Verified, EvidenceBinding.Bound,
+                EvidenceAcceptance.BothObserved, "Test fixture");
+            foreach (var gameplay in Enum.GetValues<EvidenceAcceptance>())
+            {
+                bool observed = gameplay is EvidenceAcceptance.EnglishObserved
+                    or EvidenceAcceptance.JapaneseObserved or EvidenceAcceptance.BothObserved;
+                Check((evidence with { Gameplay = gameplay }).Experimental == !observed,
+                    $"Unexpected experimental classification for {gameplay}.");
+            }
+            Check((evidence with { Gameplay = (EvidenceAcceptance)999 }).Experimental,
+                "Unknown gameplay status must remain experimental.");
+            Check((evidence with { Binding = EvidenceBinding.ExperimentalBound }).Experimental,
+                "Gameplay observation cannot establish write safety.");
+            Check((evidence with { Interpretation = EvidenceLevel.Inferred }).Experimental,
+                "Gameplay observation cannot establish interpretation.");
+        });
         test("Manifest compares copied fields with the original disc, and includes project labels", () =>
         {
             var session = new EditSession(Fixture());
@@ -46,8 +64,8 @@ internal static class ChangeReviewTests
         {
             var session = new EditSession(Fixture());
             session.Apply(EditSession.Items, 1, new Dictionary<string, int> { ["might"] = 11 });
-            // The current serializer omits reconstructible evidence. Build an actual
-            // legacy-v5 fixture with canonical source-generated evidence before forging it.
+            // The current serializer omits reconstructible evidence. Use a canonical legacy-v5 fixture before
+            // testing evidence tampering.
             var legacy = System.Text.Json.Nodes.JsonNode.Parse(session.ToJson())!;
             legacy["formatVersion"] = 5;
             legacy["evidence"] = System.Text.Json.JsonSerializer.SerializeToNode(

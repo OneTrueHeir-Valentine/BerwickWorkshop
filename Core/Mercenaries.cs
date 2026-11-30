@@ -47,7 +47,7 @@ public static class MercenaryData
         return rows;
     }
 
-    /// <summary>Puts the disc's fees back, so a program with edited fees can be matched to its edition.</summary>
+    /// <summary>Restores original mercenary fees for executable edition matching if the layout matches.</summary>
     public static void Restore(Span<byte> executable)
     {
         if (!LayoutMatches(executable)) return;

@@ -7,8 +7,8 @@ using System.Windows.Media;
 namespace Berwick.Workshop;
 
 /// <summary>
-/// Read-only Formula Editor: each formula's parts, what kind of part each is, the rule that holds each editable part (with its original
-/// and current setting), and a calculator comparing the original disc with the project. Changes are made on the Game rules or Skills page.
+/// Read-only formula catalog and calculator comparing original and project values. Edit linked rules on the
+/// Rules or Skills page.
 /// </summary>
 public sealed class FormulaWindow : Window
 {
@@ -28,7 +28,7 @@ public sealed class FormulaWindow : Window
         foreach (var formula in Formulas.All) list.Items.Add(new ListBoxItem { Content = formula.Name, Tag = formula });
         list.SelectionChanged += (_, _) => { if (list.SelectedItem is ListBoxItem { Tag: Formula f }) Show(f); };
         var layout = new DockPanel { Margin = new(16) };
-        var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12), Foreground = Brushes.DimGray,
+        var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12), Foreground = ThemePalette.Brush("Muted"),
             Text = "How the game works out these values, using the same settings as the Game rules and Skills pages. Nothing here changes the project: open an editable part using its rule link, change it, then reopen the calculator. The calculator is a guide, not a replacement for testing in the game." };
         DockPanel.SetDock(intro, Dock.Top); layout.Children.Add(intro);
         DockPanel.SetDock(list, Dock.Left); layout.Children.Add(list);
@@ -40,7 +40,7 @@ public sealed class FormulaWindow : Window
     private static TextBlock Text(string text, double size = 13, bool bold = false, Brush? colour = null) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        Margin = new(0, 0, 0, 6), Foreground = colour ?? Brushes.Black,
+        Margin = new(0, 0, 0, 6), Foreground = colour ?? ThemePalette.Brush("Ink"),
     };
 
     private static string KindText(FormulaTermKind kind) => kind switch
@@ -84,8 +84,8 @@ public sealed class FormulaWindow : Window
             }
         }
         details.Children.Add(Text("Limits of what is known", 15, true));
-        foreach (string limit in formula.Limits) details.Children.Add(Text(limit, 13, false, Brushes.DimGray));
-        details.Children.Add(Text("Evidence: " + formula.Evidence, 12, false, Brushes.DimGray));
+        foreach (string limit in formula.Limits) details.Children.Add(Text(limit, 13, false, ThemePalette.Brush("Muted")));
+        details.Children.Add(Text("Evidence: " + formula.Evidence, 12, false, ThemePalette.Brush("Muted")));
         var records = new Button { Content = "Compare selected records", HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 8) };
         records.Click += (_, _) =>
         {
@@ -134,7 +134,7 @@ public sealed class FormulaWindow : Window
                 break;
         }
         var result = Text("", 14, true);
-        var steps = Text("", 13, false, Brushes.DimGray);
+        var steps = Text("", 13, false, ThemePalette.Brush("Muted"));
         var calc = new Button { Content = "Calculate", HorizontalAlignment = HorizontalAlignment.Left, Padding = new(12, 4, 12, 4), Margin = new(0, 4, 0, 8) };
         calc.Click += (_, _) =>
         {

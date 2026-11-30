@@ -1,4 +1,4 @@
-# ID, executable address, expected original word; Pass27 catalogue plus reviewed Pass31 and Pass35 additions.
+# Rule ID, executable address and expected original instruction word.
 1	002274EC	1020000C
 9	0022A638	10200019
 10	0022A63C	00000000

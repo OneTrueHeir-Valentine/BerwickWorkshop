@@ -14,7 +14,7 @@ namespace Berwick.Workshop;
 
 public partial class MainWindow
 {
-    // Live game: the running game in PCSX2, reached through PINE on this computer.
+    // Live PCSX2 connection over local PINE.
     private LiveGame? live;
     private List<LiveUnitRow> liveRows=[];
     private static readonly TableField LiveHp=new("currentHp","Current HP",20,6,7,0,127);
@@ -85,13 +85,13 @@ public partial class MainWindow
         try{record=live.ReadRecord(row.Unit);items=live.Items(row.Unit);}
         catch(IOException ex){SetLiveStatus(ex.Message);return;}
         var panel=LiveEditor;
-        panel.Children.Add(new TextBlock {Text=$"{row.Side} unit at {row.Position}",Foreground=(Brush)FindResource("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
+        panel.Children.Add(new TextBlock {Text=$"{row.Side} unit at {row.Position}",Foreground=ThemePalette.Brush("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
         var inputs=new List<(TableField Field,Control Input)>();
-        TextBlock Label(string t)=>new() {Text=t,Foreground=(Brush)FindResource("Muted"),FontSize=13,Margin=new Thickness(0,0,0,4)};
+        TextBlock Label(string t)=>new() {Text=t,Foreground=ThemePalette.Brush("Muted"),FontSize=13,Margin=new Thickness(0,0,0,4)};
         void Number(TableField field)
         {
             var grid=new Grid {Margin=new Thickness(0,0,0,6)};grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(72)});
-            grid.Children.Add(new TextBlock {Text=field.Label,Foreground=(Brush)FindResource("Muted"),FontSize=13,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
+            grid.Children.Add(new TextBlock {Text=field.Label,Foreground=ThemePalette.Brush("Muted"),FontSize=13,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
             var box=new TextBox {Text=FieldCodec.Format(field,FieldCodec.Read(record,field)),Padding=new Thickness(6,3,6,3),HorizontalContentAlignment=HorizontalAlignment.Right,ToolTip=FieldCodec.RangeText(field)};
             System.Windows.Automation.AutomationProperties.SetName(box,field.Label);
             Grid.SetColumn(box,1);grid.Children.Add(box);panel.Children.Add(grid);inputs.Add((field,box));
@@ -127,7 +127,7 @@ public partial class MainWindow
         TextBox HorseNumber(string label,int value)
         {
             var grid=new Grid {Margin=new Thickness(0,0,0,6)};grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(72)});
-            grid.Children.Add(new TextBlock {Text=label,Foreground=(Brush)FindResource("Muted"),FontSize=13,VerticalAlignment=VerticalAlignment.Center});
+            grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted"),FontSize=13,VerticalAlignment=VerticalAlignment.Center});
             var box=new TextBox {Text=value.ToString(),Padding=new Thickness(6,3,6,3),HorizontalContentAlignment=HorizontalAlignment.Right,ToolTip="0 to 1023"};
             System.Windows.Automation.AutomationProperties.SetName(box,label);
             Grid.SetColumn(box,1);grid.Children.Add(box);panel.Children.Add(grid);return box;
@@ -140,7 +140,7 @@ public partial class MainWindow
             horseMax.Text=max.ToString();horseHp.Text=max.ToString();
         };
         bool mounted=(session?.EditedClasses().FirstOrDefault(c=>c.Id==currentClass)?.Mount??0)==1;
-        panel.Children.Add(new TextBlock {Text=mounted?"Riding now. A different horse can be given; to take the horse away, choose Dismount in the game first.":"On foot. After a horse is given, the unit can choose Mount in the game.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=11,Margin=new Thickness(0,0,0,8)});
+        panel.Children.Add(new TextBlock {Text=mounted?"Riding now. A different horse can be given; to take the horse away, choose Dismount in the game first.":"On foot. After a horse is given, the unit can choose Mount in the game.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=11,Margin=new Thickness(0,0,0,8)});
         AddSection(panel,"Items");
         var itemChoices=ItemChoices();
         var itemInputs=new List<(int Slot,ComboBox Item,TextBox Uses,LiveItem Old)>();
@@ -154,9 +154,9 @@ public partial class MainWindow
             var line=new DockPanel {Margin=new Thickness(0,0,0,6)};DockPanel.SetDock(uses,Dock.Right);line.Children.Add(uses);line.Children.Add(pick);
             panel.Children.Add(line);itemInputs.Add((item.Slot,pick,uses,item));
         }
-        var error=new TextBlock {Foreground=new SolidColorBrush(Color.FromRgb(154,59,46)),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,4,0,4)};
+        var error=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,4,0,4)};
         panel.Children.Add(error);
-        var apply=new Button {Content="Apply to the game",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Background=(Brush)FindResource("Accent"),Foreground=Brushes.White,BorderBrush=(Brush)FindResource("Accent")};
+        var apply=new Button {Content="Apply to the game",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Background=ThemePalette.Brush("ActionFill"),Foreground=ThemePalette.Brush("ActionInk"),BorderBrush=ThemePalette.Brush("ActionFill")};
         apply.Click+=(_,_)=>
         {
             error.Text="";
@@ -193,7 +193,7 @@ public partial class MainWindow
             catch(IOException ex){error.Text=ex.Message;}
         };
         panel.Children.Add(apply);
-        panel.Children.Add(new TextBlock {Text="Some changes show at once; class and stats show the next time the game recalculates them, for example when you open the unit's screen again or start a fight.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("Muted"),FontSize=11,Margin=new Thickness(0,8,0,0)});
+        panel.Children.Add(new TextBlock {Text="Some changes show at once; class and stats show the next time the game recalculates them, for example when you open the unit's screen again or start a fight.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=11,Margin=new Thickness(0,8,0,0)});
     }
     private void LiveTryRules(object sender,RoutedEventArgs e)
     {

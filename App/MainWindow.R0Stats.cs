@@ -22,8 +22,8 @@ public partial class MainWindow
         var scroll = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var settingsLayout = new DockPanel(); window.Content = settingsLayout;
         TextBlock Explanation(string message) => new() { Text = message, TextWrapping = TextWrapping.Wrap,
-            FontSize = 12, Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 9) };
-        // Each field is announced by the heading above it, so screen readers do not read it as blank.
+            FontSize = 12, Foreground = ThemePalette.Brush("Muted"), Margin = new Thickness(0, 0, 0, 9) };
+        // Use the column heading as the accessible field name.
         TextBlock? lastHeading = null;
         T Labeled<T>(T control) where T : FrameworkElement
         {
@@ -84,7 +84,9 @@ public partial class MainWindow
             interpretation.Text = !growth ? "A personal bonus is the character's contribution to a stat, added to the class base. Changing it is not the same as directly setting the final displayed stat."
                 : legacy ? "Growth rates determine how stats improve on level-up. This loaded profile changes Mind in stored points: the game halves the stored Mind value, so two stored points make one percentage point."
                 : "Growth rates determine how stats improve on level-up. Changing a 25% growth to 35% adds 10 percentage points. Mind is shown and changed as the percentage the game uses.";
-            limitHeading.Text = growth ? "Maximum growth change (1 to 63 points)" : "Maximum bonus change (1 to 63 points)";
+            limitHeading.Text = growth
+                ? (legacy ? "Maximum growth change (1 to 63 stored points)" : "Maximum growth change (1 to 63 percentage points)")
+                : "Maximum bonus change (1 to 63 points)";
             limitHelp.Text = !growth ? "With a limit of 3, a personal bonus of 5 may become 2 to 8, within the game's limits."
                 : legacy ? "With a limit of 10, a 25% growth may become 15% to 35%, within the game's limits. For Mind the limit counts stored points, so 10 is at most 5 percentage points."
                 : "With a limit of 10, a 25% growth may become 15% to 35%, within the game's limits.";
@@ -95,14 +97,14 @@ public partial class MainWindow
         storedPoints.Checked += (_, _) => ExplainSettings();
         storedPoints.Unchecked += (_, _) => ExplainSettings();
         ExplainSettings();
-        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap,
+        var error = new TextBlock { Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 6, 0, 8) };
 
         R0StatProfile CurrentProfile()
         {
             if (!int.TryParse(seed.Text.Trim(), out int s) || !int.TryParse(maxDelta.Text.Trim(), out int delta)
                 || !int.TryParse(attempts.Text.Trim(), out int count))
-                throw new EditException("Seed, maximum change and transfer attempts must be whole numbers.");
+                throw new EditException("Enter whole numbers for the seed, maximum change and redistribution attempts.");
             string[] keys = target.SelectedIndex == 0 ? R0StatProfile.GrowthFieldKeys : R0StatProfile.BonusFieldKeys;
             string[] selected = fields.Select((pair, i) => (pair, i))
                 .Where(x => x.pair.Value.IsChecked == true).Select(x => keys[x.i]).ToArray();

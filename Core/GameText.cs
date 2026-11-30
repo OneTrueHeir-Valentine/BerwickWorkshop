@@ -124,7 +124,7 @@ public sealed partial class TextFont
         return parts;
     }
 
-    /// <summary>The characters of the text this font has no glyph for.</summary>
+    /// <summary>Characters in the input that cannot be represented by the font.</summary>
     public IReadOnlyList<string> Missing(string text)
     {
         try { return Split(text).Where(p => p.Character is { } c && !lookup.ContainsKey(c)).Select(p => p.Character!).Distinct().ToList(); }
@@ -289,7 +289,7 @@ public static class GameTexts
         return (texts, fonts, help.Status);
     }
 
-    /// <summary>What a text is, from its archive and entry name.</summary>
+    /// <summary>Classifies a text entry by archive and entry name.</summary>
     public static string Kind(TextEntry text)
     {
         if (!text.Archive.Nested) return text.Archive.Kind;

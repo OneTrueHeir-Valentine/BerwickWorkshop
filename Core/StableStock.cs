@@ -46,7 +46,7 @@ public static class StableStock
         (2, 1) => 0, (2, 0) => 1, (1, 0) => 2, (1, 1) => 3, _ => null,
     };
 
-    /// <summary>True when the event's numbers are the ones this description expects.</summary>
+    /// <summary>Checks whether stock operands match the original values.</summary>
     public static bool Matches(IReadOnlyList<ScriptNumber> numbers) =>
         numbers.Count > 63 && Numbers.All(n => numbers[n.Index].Value == n.Original)
         && numbers[DivisorIndex].Value == 2 && numbers[RemainderIndex].Value == 1;
