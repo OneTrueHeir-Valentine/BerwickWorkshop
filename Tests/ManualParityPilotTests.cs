@@ -126,7 +126,34 @@ public static class ManualParityPilotTests
                 && reopened.Value(EditSession.Growths, 1, "learned1Level") == 9,
                 "Valid learned skill did not survive the project round trip.");
         });
-        test("Oversized project save preserves the previous file and unsaved edits", () =>
+        test("Projects larger than four MiB save and reopen", () =>
+        {
+            var session = new EditSession(BulkEditTests.Fixture());
+            string dir = Path.Combine(Path.GetTempPath(), $"bw-project-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string path = Path.Combine(dir, "project.bwproj");
+                session.Save(path);
+                session.Apply(EditSession.Items, 1, new Dictionary<string, int> { ["might"] = 9 });
+                session.Save(path, new string('x', 5 * 1024 * 1024));
+                Assert(new FileInfo(path).Length > 4 * 1024 * 1024, "Project did not exceed the old limit.");
+                Assert(!session.IsDirty && EditSession.Load(session.Disc, path).Value(EditSession.Items, 1, "might") == 9,
+                    "Large project did not survive the round trip.");
+                Assert(Directory.GetFiles(dir).Length == 1, "Save left a temporary file.");
+                foreach (var encoding in new System.Text.Encoding[]
+                    { new System.Text.UTF8Encoding(true), System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode, System.Text.Encoding.UTF32 })
+                {
+                    File.WriteAllText(path, session.ToJson(), encoding);
+                    Assert(EditSession.Load(session.Disc, path).Value(EditSession.Items, 1, "might") == 9,
+                        $"Project with {encoding.EncodingName} encoding did not reopen.");
+                }
+                File.WriteAllText(path, session.ToJson() + " invalid");
+                Throws(() => EditSession.Load(session.Disc, path));
+            }
+            finally { Directory.Delete(dir, true); }
+        });
+        test("Failed project save retains unsaved edits and removes temporary file", () =>
         {
             var session = new EditSession(BulkEditTests.Fixture());
             string dir = Path.Combine(Path.GetTempPath(), $"bw-project-{Guid.NewGuid():N}");
@@ -137,13 +164,18 @@ public static class ManualParityPilotTests
                 session.Save(path);
                 byte[] previous = File.ReadAllBytes(path);
                 session.Apply(EditSession.Items, 1, new Dictionary<string, int> { ["might"] = 9 });
-                Throws(() => session.Save(path, new string('x', 4 * 1024 * 1024)));
-                Assert(session.IsDirty, "A failed save marked the project as saved.");
-                Assert(File.ReadAllBytes(path).AsSpan().SequenceEqual(previous), "A failed save replaced the previous project.");
+                string blocked = Path.Combine(dir, "blocked.bwproj");
+                Directory.CreateDirectory(blocked);
+                bool failed = false;
+                try { session.Save(blocked); }
+                catch (IOException) { failed = true; }
+                catch (UnauthorizedAccessException) { failed = true; }
+                Assert(failed && session.IsDirty, "A failed save marked the project as saved.");
+                Assert(File.ReadAllBytes(path).AsSpan().SequenceEqual(previous), "A failed save changed the previous project.");
                 Assert(Directory.GetFiles(dir).Length == 1, "A failed save left a temporary file.");
                 session.Save(path);
                 Assert(!session.IsDirty && EditSession.Load(session.Disc, path).Value(EditSession.Items, 1, "might") == 9,
-                    "A normal save after rejection failed.");
+                    "A normal save after failure did not work.");
             }
             finally { Directory.Delete(dir, true); }
         });

@@ -826,7 +826,6 @@ public sealed class EditSession
 
     private const string FormatName = "Berwick Workshop project";
     private const int FormatVersion = 5;
-    private const long MaxProjectSize = 4 * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     private sealed record ProjectChange(string Table, int Id, string? Name, string Field, int Original, int Value);
@@ -870,21 +869,23 @@ public sealed class EditSession
         return $"{cls}, {(palette ? "color" : "animation")} row {row + 1}";
     }
 
-    public string ToJson(string? appVersion = null)
+    public string ToJson(string? appVersion = null) => JsonSerializer.Serialize(BuildProjectFile(appVersion), Json);
+
+    private ProjectFile BuildProjectFile(string? appVersion)
     {
         bool extended = copies.Count > 0 || names.Count > 0;
         // Projects with changed scripts need this version; others stay readable by older ones.
         // Source-derived evidence is reconstructed when opened. Only user notes require format 5.
         int version = researchNotes.Count > 0 ? FormatVersion
             : texts.Count > 0 ? 4 : scripts.Count > 0 ? 3 : extended ? 2 : 1;
-        return JsonSerializer.Serialize(new ProjectFile(FormatName, version, disc.Edition, disc.Sha256, appVersion,
+        return new ProjectFile(FormatName, version, disc.Edition, disc.Sha256, appVersion,
             values.OrderBy(v => Array.IndexOf(TableOrder, v.Key.Table)).ThenBy(v => v.Key.Id).ThenBy(v => v.Key.Field, StringComparer.Ordinal)
                   .Select(v => new ProjectChange(v.Key.Table, v.Key.Id, RecordName(v.Key.Table, v.Key.Id), v.Key.Field, OriginalValue(v.Key.Table, v.Key.Id, v.Key.Field), v.Value)).ToList(),
             extended ? copies.OrderBy(c => c.Key.Id).Select(c => new ProjectCopy(c.Key.Table, c.Key.Id, c.Value)).ToList() : null,
             extended ? names.OrderBy(n => n.Key.Id).Select(n => new ProjectName(n.Key.Table, n.Key.Id, n.Value)).ToList() : null,
             scripts.Count > 0 ? scripts.OrderBy(s => s.Key).Select(s => new ProjectScript(s.Key, Sha(scriptRecords.Bytes(s.Key)!), Convert.ToBase64String(s.Value))).ToList() : null,
             texts.Count > 0 ? texts.OrderBy(t => t.Key).Select(t => new ProjectText(TextName(t.Key), Sha(OriginalTextBytes(t.Key)), Convert.ToBase64String(t.Value))).ToList() : null,
-            null, researchNotes.Count > 0 ? ResearchNotes : null), Json);
+            null, researchNotes.Count > 0 ? ResearchNotes : null);
     }
 
     public void Save(string path, string? appVersion = null)
@@ -901,11 +902,7 @@ public sealed class EditSession
             using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 ownsTemp = true;
-                using var writer = new StreamWriter(file, leaveOpen: true);
-                writer.Write(ToJson(appVersion));
-                writer.Flush();
-                if (file.Length > MaxProjectSize)
-                    throw new EditException("This project is too large to save and reopen. The previous project file has not been changed.");
+                JsonSerializer.Serialize(file, BuildProjectFile(appVersion), Json);
                 file.Flush(true);
             }
             File.Move(temp, path, overwrite: true);
@@ -922,9 +919,29 @@ public sealed class EditSession
 
     public static EditSession Load(InspectionResult disc, string path)
     {
-        var info = new FileInfo(path);
-        if (info.Length > MaxProjectSize) throw new EditException("This file is too large to be a Berwick Workshop project.");
-        var session = FromJson(disc, File.ReadAllText(path));
+        using var stream = File.OpenRead(path);
+        Span<byte> prefix = stackalloc byte[4];
+        int count = stream.ReadAtLeast(prefix, prefix.Length, throwIfEndOfStream: false);
+        var header = prefix[..count];
+        bool utf8Bom = header.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF });
+        bool otherBom = header.StartsWith(new byte[] { 0xFF, 0xFE })
+            || header.StartsWith(new byte[] { 0xFE, 0xFF })
+            || header.StartsWith(new byte[] { 0, 0, 0xFE, 0xFF });
+        stream.Position = utf8Bom ? 3 : 0;
+        EditSession session;
+        if (otherBom)
+        {
+            // Preserve support for projects saved with UTF-16 or UTF-32 encoding.
+            using var reader = new StreamReader(stream);
+            session = FromJson(disc, reader.ReadToEnd());
+        }
+        else
+        {
+            ProjectFile? file;
+            try { file = JsonSerializer.Deserialize<ProjectFile>(stream, Json); }
+            catch (JsonException) { throw new EditException("This file is not a Berwick Workshop project."); }
+            session = FromProjectFile(disc, file);
+        }
         session.FilePath = path;
         return session;
     }
@@ -934,6 +951,11 @@ public sealed class EditSession
         ProjectFile? file;
         try { file = JsonSerializer.Deserialize<ProjectFile>(json, Json); }
         catch (JsonException) { throw new EditException("This file is not a Berwick Workshop project."); }
+        return FromProjectFile(disc, file);
+    }
+
+    private static EditSession FromProjectFile(InspectionResult disc, ProjectFile? file)
+    {
         if (file is null || file.Format != FormatName || file.Changes is null) throw new EditException("This file is not a Berwick Workshop project.");
         if (file.FormatVersion < 1 || file.FormatVersion > FormatVersion) throw new EditException("This project was saved by a newer version of Berwick Workshop.");
         if (!string.Equals(file.EditionSha256, disc.Sha256, StringComparison.OrdinalIgnoreCase))
