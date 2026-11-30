@@ -24,7 +24,7 @@ public partial class MainWindow
 
     private StackPanel[] BuildCharacterEditTabs()
     {
-        var tabs = new TabControl { Margin = new Thickness(0, 8, 0, 0) };
+        var tabs = new TabControl { Margin = new Thickness(0, 8, 0, 0), Style = (Style)FindResource("CharacterTabs") };
         var panels = CharacterTabNames.Take(7).Select(name =>
         {
             var panel = new StackPanel { Margin = new Thickness(8, 2, 8, 8) };
@@ -53,7 +53,7 @@ public partial class MainWindow
     private StackPanel[] BuildCharacterTabs()
     {
         CharacterFields.Children.Clear();
-        var tabs = new TabControl { Margin = new Thickness(0, 8, 0, 0) };
+        var tabs = new TabControl { Margin = new Thickness(0, 8, 0, 0), Style = (Style)FindResource("CharacterTabs") };
         var panels = CharacterTabNames.Select(name =>
         {
             var panel = new StackPanel { Margin = new Thickness(8, 2, 8, 8) };

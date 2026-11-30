@@ -72,7 +72,7 @@ public partial class MainWindow
                 {
                     int id = path.UnitId;
                     AddRecordLink($"Promotion: character {id}", "Original route; may differ from current scripts", () => {
-                        view = View.Promotions; UpdatePage(); PromotionTabs.SelectedIndex = 0; PromotionVerifiedOnly.IsChecked = false;
+                        view = View.Promotions; UpdatePage(); PromotionTabs.SelectedIndex = 0;
                         PromotionGrid.SelectedItem = PromotionGrid.Items.Cast<PromotionPath>().FirstOrDefault(p => p.UnitId == id);
                         return Task.CompletedTask;
                     });

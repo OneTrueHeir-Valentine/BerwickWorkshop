@@ -40,6 +40,30 @@
   <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="{DynamicResource ActionFill}"/><Setter Property="Foreground" Value="{DynamicResource ActionInk}"/><Setter Property="BorderBrush" Value="{DynamicResource ActionFill}"/></Style>
   <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="10,5"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="6,0,0,0"/></Style>
   <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource NavInk}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Margin" Value="0,3"/></Style>
+  <Style x:Key="CharacterTabs" TargetType="TabControl">
+   <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel KeyboardNavigation.TabNavigation="Once"/></ItemsPanelTemplate></Setter.Value></Setter>
+   <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="TabItem">
+    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    <Setter Property="Background" Value="{DynamicResource Surface}"/>
+    <Setter Property="Padding" Value="10,7"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+     <Border x:Name="HeaderBorder" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="3">
+      <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource FocusLine}"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectedSurface}"/><Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource FocusLine}"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style></Setter.Value></Setter>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl">
+    <DockPanel KeyboardNavigation.TabNavigation="Local">
+     <ItemsPresenter DockPanel.Dock="Top" Margin="0,0,0,6"/>
+     <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+    </DockPanel>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style TargetType="TextBox"><Setter Property="Padding" Value="10,8"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderBrush" Value="{DynamicResource ControlLine}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
   <Style TargetType="ComboBoxItem">
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Padding" Value="8,5"/>

@@ -139,7 +139,7 @@ public partial class MainWindow
                     break;
                 case View.Promotions:
                     if (!promotionRows.Any(r => r.UnitId == id)) return false;
-                    PromotionTabs.SelectedIndex = 0; PromotionVerifiedOnly.IsChecked = false;
+                    PromotionTabs.SelectedIndex = 0;
                     PromotionGrid.SelectedItem = PromotionGrid.ItemsSource.Cast<PromotionPath>().FirstOrDefault(r => r.UnitId == id);
                     if (PromotionGrid.SelectedItem is not null) PromotionGrid.ScrollIntoView(PromotionGrid.SelectedItem);
                     break;

@@ -127,8 +127,7 @@ public partial class MainWindow
                 ? " Editable fields show project values. Listed requirements are from the original game."
                 : "");
         int? prior = (PromotionGrid.SelectedItem as PromotionPath)?.UnitId;
-        PromotionGrid.ItemsSource = EvidenceVisibility.Filter(promotionRows, p => p.Evidence,
-            PromotionVerifiedOnly.IsChecked == true).ToList();
+        PromotionGrid.ItemsSource = promotionRows;
         PromotionCount.Text = catalogue.OriginalSourceVerified
             ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
             : "Original promotion requirements are unavailable for this disc.";
@@ -139,16 +138,6 @@ public partial class MainWindow
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
             ?? shown.FirstOrDefault();
         if (promotionRows.Count == 0) ClearPromotion();
-    }
-
-    private void PromotionEvidenceFilterChanged(object sender, RoutedEventArgs e)
-    {
-        if (PromotionGrid is null || promotionRows is null || PromotionVerifiedOnly is null) return;
-        int? selected = (PromotionGrid.SelectedItem as PromotionPath)?.UnitId;
-        var visible = EvidenceVisibility.Filter(promotionRows, p => p.Evidence,
-            PromotionVerifiedOnly.IsChecked == true).ToList();
-        PromotionGrid.ItemsSource = visible;
-        PromotionGrid.SelectedItem = visible.FirstOrDefault(p => p.UnitId == selected) ?? visible.FirstOrDefault();
     }
 
     private void ShowPromotions(object sender, RoutedEventArgs e)
@@ -198,55 +187,71 @@ public partial class MainWindow
         AddPromotionLevelEditor(path);
         AddPromotionThresholdEditors(path);
         AddPromotionWindowEditor(path);
-        AddSection(PromotionDetails, "Original requirements");
-        AddText(PromotionDetails, "Meet every group of requirements. Within an OR group, only one condition is needed.");
+        AddSection(PromotionDetails, "Original requirements at a glance");
+        AddText(PromotionDetails, $"Level {path.MinimumLevel} or higher. The character must be in the main team and not already in the destination class.");
+        if (path.UnitId == 124)
+        {
+            AddText(PromotionDetails, "Bow 20 and Crossbow 20 or higher. Chapter 10 must be complete and event flag 214 must be set.");
+            AddText(PromotionDetails, "Changing the campaign window alone will not remove the Chapter 10 requirement.");
+        }
+        else
+        {
+            var proficiency = path.KnownConditions.FirstOrDefault(c => c.Scope == "Shared destination, event 237");
+            if (proficiency is not null)
+                AddText(PromotionDetails, proficiency.Expression.Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or "));
+        }
+        AddText(PromotionDetails, "Other story and recruitment checks may apply. See the full requirements below.");
+        var details = new StackPanel();
+        PromotionDetails.Children.Add(new Expander { Header = "Original requirements and event details", Content = details, Margin = new Thickness(0, 10, 0, 0) });
+        AddSection(details, "Original requirements");
+        AddText(details, "All groups must pass. For an OR group, any one condition is enough.");
         foreach (var condition in path.KnownConditions)
         {
-            AddText(PromotionDetails, condition.Scope);
-            AddText(PromotionDetails, condition.Expression);
+            AddText(details, condition.Scope);
+            AddText(details, condition.Expression);
         }
-        AddSection(PromotionDetails, "Original event route");
-        foreach (var link in RelatedEvents.Promotion(path)) AddRelatedEventButton(PromotionDetails, link.Event, link.Reason);
-        AddPair(PromotionDetails, "Caller", $"Event {path.CallerEvent}");
-        AddPair(PromotionDetails, "Quest", path.QuestText);
-        AddPair(PromotionDetails, "Check", path.CheckEvent is int check ? $"Event {check}" : "Not traced");
-        AddPair(PromotionDetails, "Application", path.ApplicationEvent is int apply ? $"Event {apply}" : "Not traced");
-        AddPair(PromotionDetails, "Town entry", path.RootText);
+        AddSection(details, "Original event route");
+        foreach (var link in RelatedEvents.Promotion(path)) AddRelatedEventButton(details, link.Event, link.Reason);
+        AddPair(details, "Caller", $"Event {path.CallerEvent}");
+        AddPair(details, "Quest", path.QuestText);
+        AddPair(details, "Check", path.CheckEvent is int check ? $"Event {check}" : "Not traced");
+        AddPair(details, "Application", path.ApplicationEvent is int apply ? $"Event {apply}" : "Not traced");
+        AddPair(details, "Town entry", path.RootText);
         if (path.UnitId is 87 or 88)
         {
-            AddPair(PromotionDetails, "Promotion ceremony", path.UnitId == 87 ? "Event 1354" : "Event 1368");
-            AddPair(PromotionDetails, "Iron Lance request", path.UnitId == 87 ? "Event 168" : "Event 170");
-            AddPair(PromotionDetails, "Item delivery", "Events 129 and 131");
+            AddPair(details, "Promotion ceremony", path.UnitId == 87 ? "Event 1354" : "Event 1368");
+            AddPair(details, "Iron Lance request", path.UnitId == 87 ? "Event 168" : "Event 170");
+            AddPair(details, "Item delivery", "Events 129 and 131");
         }
         // Preserve town entry metadata: it may identify an upstream dispatcher. The new graph describes the
         // post-application stage.
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
-            AddSection(PromotionDetails, "Quest and ceremony data");
-            AddText(PromotionDetails, "Quest table checked on both original editions. Scripts, quest refresh and gameplay still need comparison.");
-            AddPair(PromotionDetails, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
-            AddPair(PromotionDetails, "Promotion event", $"{native.ApplicationText} / {native.ApplicationHash}");
+            AddSection(details, "Quest and ceremony data");
+            AddText(details, "Quest table checked on both original editions. Scripts, quest refresh and gameplay still need comparison.");
+            AddPair(details, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
+            AddPair(details, "Promotion event", $"{native.ApplicationText} / {native.ApplicationHash}");
             if (native.IntroEvent is int intro)
-                AddPair(PromotionDetails, "Quest introduction", $"Event {intro} (not the application event)");
-            AddPair(PromotionDetails, "Class change event", $"Event {native.ConversionEvent}");
-            AddPair(PromotionDetails, "Town scene setup", native.SceneSetup);
-            AddPair(PromotionDetails, "Ceremony events", string.Join(", ", native.SceneEvents.Select(e => $"Event {e}")));
+                AddPair(details, "Quest introduction", $"Event {intro} (not the application event)");
+            AddPair(details, "Class change event", $"Event {native.ConversionEvent}");
+            AddPair(details, "Town scene setup", native.SceneSetup);
+            AddPair(details, "Ceremony events", string.Join(", ", native.SceneEvents.Select(e => $"Event {e}")));
             if (native.RelatedItemEvents.Count > 0)
-                AddPair(PromotionDetails, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
-            AddText(PromotionDetails, native.ResearchNote);
+                AddPair(details, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
+            AddText(details, native.ResearchNote);
             if (!native.ResolvedApplication)
-                AddText(PromotionDetails, "The application event could not be identified. Its address cannot be edited.");
+                AddText(details, "The application event could not be identified. Its address cannot be edited.");
         }
-        AddSection(PromotionDetails, "Shared destination");
-        AddText(PromotionDetails, "Units known to use this destination: " + string.Join(", ", path.ConfirmedDestinationUsers
+        AddSection(details, "Shared destination");
+        AddText(details, "Units known to use this destination: " + string.Join(", ", path.ConfirmedDestinationUsers
             .Select(id => CharacterDecoder.LoadRoster().FirstOrDefault(c => c.Id == id)?.Name ?? $"Unit 0x{id:X3}")) + ".");
-        AddText(PromotionDetails, "Other units may use this route.");
-        AddSection(PromotionDetails, "Effects on later events");
-        if (path.KnownConsequences.Count == 0) AddText(PromotionDetails, "Not fully traced.");
-        else foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
-        AddSection(PromotionDetails, "Unresolved conditions");
-        foreach (var unknown in path.UnresolvedConditions) AddText(PromotionDetails, unknown);
-        AddSection(PromotionDetails, "Live eligibility");
-        AddText(PromotionDetails, "This page does not check whether a character can promote in your current save.");
+        AddText(details, "Other units may use this route.");
+        AddSection(details, "Effects on later events");
+        if (path.KnownConsequences.Count == 0) AddText(details, "Not fully traced.");
+        else foreach (var detail in path.KnownConsequences) AddText(details, detail);
+        AddSection(details, "Unresolved conditions");
+        foreach (var unknown in path.UnresolvedConditions) AddText(details, unknown);
+        AddSection(details, "Live eligibility");
+        AddText(details, "This page does not check whether a character can promote in your current save.");
     }
 }

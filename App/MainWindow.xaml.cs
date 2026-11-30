@@ -1794,11 +1794,21 @@ public partial class MainWindow : Window
             foreach(var panel in characterPanels.Where(p=>p.Children.Count==0))
                 panel.Children.Add(new TextBlock {Text="No fields to edit for this character.",TextWrapping=TextWrapping.Wrap});
         }
-        if(editors.Count>12) outer.Children.Insert(1,Buttons(false));
-        outer.Children.Add(Buttons(true));
+        if(characterPanels is null)
+        {
+            if(editors.Count>12) outer.Children.Insert(1,Buttons(false));
+            outer.Children.Add(Buttons(true));
+        }
         target.ViewPanel.Visibility=Visibility.Collapsed;outer.Visibility=Visibility.Visible;target.EditButton.Visibility=Visibility.Collapsed;
         if(characterPanels is null && editors.Select(x=>x.Input).OfType<TextBox>().FirstOrDefault() is { } first){first.Focus();first.SelectAll();}
     }
+    private void CancelCharacterEdit(object sender, RoutedEventArgs e)
+    {
+        if (editing?.Page != View.Characters) return;
+        EndEdit();
+        Status.Text = "Edit canceled.";
+    }
+
     private void ApplyEdit(object sender,RoutedEventArgs e)
     {
         if(session is null || editing is null || editorError is null)return;

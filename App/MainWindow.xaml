@@ -251,14 +251,23 @@
        </Grid>
       </Border>
       <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
-       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
+       <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Visibility="{Binding Visibility, ElementName=CharacterEditorPanel}" Margin="0,8,0,0">
+         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="Cancel" Style="{StaticResource SmallButton}" Click="CancelCharacterEdit"/>
+          <Button Content="Apply all" Style="{StaticResource SmallButton}" Click="ApplyEdit" Margin="6,0,0,0" Background="{DynamicResource ActionFill}" Foreground="{DynamicResource ActionInk}"/>
+         </StackPanel>
+         <TextBlock Text="Editing character" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,0,14,0">
         <DockPanel Margin="0,0,0,14"><Button x:Name="EditCharacterButton" DockPanel.Dock="Right" Content="Edit" Style="{StaticResource SmallButton}" Click="BeginCharacterEdit" ToolTip="Edit this character (Ctrl+E)" Visibility="Collapsed"/><TextBlock Text="CHARACTER DETAILS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
         <TextBlock x:Name="CharacterName" Text="Select a character" FontFamily="Georgia" FontSize="22" TextWrapping="Wrap"/>
         <TextBlock x:Name="CharacterIdentity" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,6" TextWrapping="Wrap"/>
         <StackPanel x:Name="CharacterFields"/>
         <StackPanel x:Name="CharacterEditorPanel" Visibility="Collapsed"/>
         <TextBlock x:Name="CharacterComparisonDetail" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,10,0,0"/>
-       </StackPanel></ScrollViewer>
+        </StackPanel></ScrollViewer>
+       </DockPanel>
       </Border>
      </Grid>
      <TextBlock Grid.Row="3" x:Name="CharacterCount" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
@@ -325,9 +334,6 @@
       <GridSplitter x:Name="PromotionSplitter" Grid.Column="1" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" DragCompleted="PromotionSplitter_DragCompleted" Background="Transparent" Cursor="SizeWE" ToolTip="Drag to resize the promotion list" Focusable="False"/>
       <Border x:Name="PromotionListPane" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
        <DockPanel>
-        <CheckBox x:Name="PromotionVerifiedOnly" DockPanel.Dock="Top" Content="Fully traced scripts only" IsChecked="False"
-                  Padding="12,9,12,9" Checked="PromotionEvidenceFilterChanged" Unchecked="PromotionEvidenceFilterChanged"
-                  ToolTip="Show partially traced routes unless this box is checked." />
        <DataGrid x:Name="PromotionGrid" SelectionChanged="PromotionSelected" AutomationProperties.Name="Original promotion paths" IsReadOnly="True">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Unit" Binding="{Binding UnitText}" Width="76" MinWidth="76"/>
@@ -573,7 +579,7 @@
       <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Browse story, map and base events. Use Numbers to edit arguments, Lines to edit commands, or Edit text to edit the script. Export updates every copy of the event."/>
      </Border>
      <DockPanel Grid.Row="1">
-      <TextBlock DockPanel.Dock="Top" Text="Search by event number or text, then press Enter" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
+      <TextBlock DockPanel.Dock="Top" Text="Find event (press Enter)" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
       <TextBox x:Name="EventSearch" DockPanel.Dock="Top" Padding="8,6,8,6" Margin="0,0,0,8" KeyDown="EventSearchKey" ToolTip="Type an event number, or text to find in every event, then press Enter" AutomationProperties.Name="Find an event"/>
       <ListBox x:Name="EventList" SelectionChanged="EventSelected" BorderBrush="{DynamicResource Line}"/>
      </DockPanel>
@@ -586,7 +592,7 @@
        </StackPanel>
        <TextBlock x:Name="EventTextNote" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,12,0"/>
       </DockPanel>
-      <TextBox x:Name="EventText" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" Padding="10,8,10,8"
+      <TextBox x:Name="EventText" VerticalContentAlignment="Top" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" Padding="10,8,10,8"
                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" AutomationProperties.Name="Event script"/>
      </DockPanel>
      <Border Grid.Row="1" Grid.Column="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="10">

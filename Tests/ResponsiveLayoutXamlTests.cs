@@ -81,6 +81,13 @@ internal static class ResponsiveLayoutXamlTests
             Check(editor.Contains("host=characterPanels[tab]") && editor.Contains("outer.Children.Add(Buttons(true))"), "Character fields must use the shared editor and apply action.");
             Check(editor.Contains("ShowCharacterField(table,field.Key)"), "Validation must reveal the tab with the invalid field.");
             Check(editor.Contains("characterFieldTabs.Clear()"), "Closing an editor must clear its field index.");
+            var main = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
+            var apply = main.Descendants(Wpf + "Button").Single(e => (string?)e.Attribute("Content") == "Apply all");
+            Check((string?)apply.Attribute("Click") == "ApplyEdit" && !apply.Ancestors(Wpf + "ScrollViewer").Any(), "Character Apply all must stay outside the scrolling form.");
+            var app = XDocument.Load(AccessKeyTests.SourceFile("App", "App.xaml")).Root!;
+            var style = app.Descendants(Wpf + "Style").Single(e => (string?)e.Attribute(Xaml + "Key") == "CharacterTabs");
+            Check(style.Descendants(Wpf + "WrapPanel").Any() && !style.Descendants(Wpf + "TabPanel").Any(), "Character tab rows must not reorder on selection.");
+            Check(!main.Descendants().Any(e => (string?)e.Attribute(Xaml + "Name") == "PromotionVerifiedOnly"), "Promotion list must not hide partially traced routes.");
         });
         test("Responsive layout is enabled on the list and details pages", () =>
         {
