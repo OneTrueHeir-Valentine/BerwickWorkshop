@@ -108,13 +108,13 @@ public static class PromotionCatalogue
         Array.AsReadOnly(new[]
         {
             new OtherClassChange("Owen", "Convert", "Class toggle, not promotion",
-                "Published gameplay reference; original native mechanism not yet traced",
+                "Reported in a gameplay reference. The game code has not yet been traced.",
                 "Activation, destination classes, duration, save persistence and script identity remain unverified"),
-            new OtherClassChange("Unknown", "UnitChangeClass (event 189)", "Source-observed class transition",
-                "Archived event 189 contains command 0x3C2 (UnitChangeClass). This is not established as a normal promotion.",
+            new OtherClassChange("Unknown", "UnitChangeClass (event 189)", "Scripted class change",
+                "Event 189 uses UnitChangeClass (0x3C2). Its purpose is not yet confirmed.",
                 "Resolve battle-context arguments, caller conditions and save persistence before allowing a structured writer."),
-            new OtherClassChange("Unknown", "ChangeUnitClass (event 419)", "Source-observed alternate class conversion",
-                "Archived event 419 contains command 0x14A (ChangeUnitClass), separate from event 188.",
+            new OtherClassChange("Unknown", "ChangeUnitClass (event 419)", "Scripted class change",
+                "Event 419 uses ChangeUnitClass (0x14A), outside the usual event 188 route.",
                 "Trace event 419 callers, parameter semantics and applicability to original editions before an editor binding is asserted.")
         });
 
@@ -154,9 +154,9 @@ public static class PromotionCatalogue
             var consequences = new List<string>();
             var unknown = new List<string>
             {
-                "The current unit level, class, flags, team and quest availability are not available from an ISO.",
-                "Other native or computed callers may exist; the destination user set is not complete.",
-                "Whether the restored QUEST list was refreshed at the current moment is unknown."
+                "Current level, class, team, flags and quest availability require a running game.",
+                "Other units may use this class through scripts or game code not yet traced.",
+                "Quest list refresh timing is unknown."
             };
             int? quest = PromotionQuestWindows.QuestFor(unit), check = null, application = null, root = null;
             // Original outer caller logic from the verified 16-row event 236 source table.
@@ -191,14 +191,14 @@ public static class PromotionCatalogue
                     (quest,check,application,root) = (164,370,167,1353);
                     consequences.Add("Application event 167 changes unit 87 to class 28 through helper 188, then enters town setup 1353 and scene 1354.");
                     consequences.Add("Scene 1354 requests an Iron Lance (item 106) for Adel via event 168 and shared delivery events 129 and 131.");
-                    unknown.Add("Full town scheduling and event dispatch timing remain unverified.");
-                    unknown.Add("Japanese scene content and in-game acceptance remain separate checks; only executable quest hashes were compared here.");
+                    unknown.Add("Town event timing still needs testing.");
+                    unknown.Add("Japanese quest hashes match. Scene content and gameplay still need checking.");
                     break;
                 case 88: // Leon: native quest 165 application and English gameplay observed.
                     (quest,check,application,root) = (165,371,169,1367);
                     consequences.Add("Application event 169 changes unit 88 to class 28 through helper 188, then enters town setup 1367 and scene 1368.");
                     consequences.Add("Scene 1368 requests an Iron Lance (item 106) for Leon via event 170 and shared delivery events 129 and 131.");
-                    unknown.Add("Japanese promotion-scene content and gameplay acceptance remain separate checks.");
+                    unknown.Add("Japanese promotion scenes and gameplay still need checking.");
                     break;
                 case 134: // Ruby
                     (quest,check,application,root) = (169,375,175,953);
@@ -206,13 +206,13 @@ public static class PromotionCatalogue
                     facts.Add(new("Offer order", "Other candidates can take priority before quest 169 is applied"));
                     consequences.Add("Ruby's event clears flags 236 and 369 and records status key 207; Clifford-related quest 121 reads related state.");
                     consequences.Add("An alternative town route can introduce Clifford's recruitment without being the same as Ruby's class-change operation.");
-                    unknown.Add("Complete live town scheduling, optional events and reload refresh timing have not been accepted.");
+                    unknown.Add("Town scheduling, optional events and quest refresh after loading still need testing.");
                     break;
                 case 83: // Reese
                     (quest,check,application,root) = (162,368,163,1083);
                     facts.Add(new("Quest", "Normal executable quest window T from 1 through 9; phase and quest-history filters also apply"));
                     consequences.Add("The class-change event adjusts team mercenary favor and branches into Larentia's recruitment sequence.");
-                    unknown.Add("Additional destination-class eligibility and the complete normal-entry sequence are not a live result.");
+                    unknown.Add("Additional class requirements and the normal town entry sequence still need gameplay tests.");
                     break;
                 case 132: // Enid: event 876 is native QUEST INTRO, not a resolved clear/application hash.
                     (quest,check,application,root) = (158,364,null,1129);
@@ -221,11 +221,11 @@ public static class PromotionCatalogue
                     facts.Add(new("Quest", "Campaign counter T from 7 through 12; internal phase filter 1 and quest history also apply"));
                     facts.Add(new("Offer order", "Quest 140 can take priority before Enid's promotion offer"));
                     consequences.Add("Original event includes a town battle, item 256 delivery and flag 297 changes, with downstream Derrick-related conditions.");
-                    unknown.Add("Town battle, item recipient, alternate dispatch and reload effects are not fully accepted.");
+                    unknown.Add("Town battle, item recipient, alternate event paths and reload behavior still need testing.");
                     break;
                 default:
-                    unknown.Add("Additional story, phase and quest availability outside this caller have not been fully traced.");
-                    unknown.Add("The complete original application event and town entry have not been confirmed for this caller.");
+                    unknown.Add("Other story and quest requirements have not been fully traced.");
+                    unknown.Add("The promotion event and town entry have not been fully traced.");
                     break;
             }
             var name = roster.TryGetValue(unit, out var displayed) ? displayed : $"Unit 0x{unit:X3}";

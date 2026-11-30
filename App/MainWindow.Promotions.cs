@@ -223,14 +223,14 @@ public partial class MainWindow
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
             AddSection(PromotionDetails, "Quest and ceremony data");
-            AddText(PromotionDetails, "Quest table checked on both original editions. Script equivalence, quest refresh and gameplay still need testing.");
+            AddText(PromotionDetails, "Quest table checked on both original editions. Scripts, quest refresh and gameplay still need comparison.");
             AddPair(PromotionDetails, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
-            AddPair(PromotionDetails, "Native application", $"{native.ApplicationText} / {native.ApplicationHash}");
+            AddPair(PromotionDetails, "Promotion event", $"{native.ApplicationText} / {native.ApplicationHash}");
             if (native.IntroEvent is int intro)
                 AddPair(PromotionDetails, "Quest introduction", $"Event {intro} (not the application event)");
-            AddPair(PromotionDetails, "Conversion request event", $"Event {native.ConversionEvent}");
-            AddPair(PromotionDetails, "Scene setup after application", native.SceneSetup);
-            AddPair(PromotionDetails, "Ceremony branches", string.Join(", ", native.SceneEvents.Select(e => $"Event {e}")));
+            AddPair(PromotionDetails, "Class change event", $"Event {native.ConversionEvent}");
+            AddPair(PromotionDetails, "Town scene setup", native.SceneSetup);
+            AddPair(PromotionDetails, "Ceremony events", string.Join(", ", native.SceneEvents.Select(e => $"Event {e}")));
             if (native.RelatedItemEvents.Count > 0)
                 AddPair(PromotionDetails, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
             AddText(PromotionDetails, native.ResearchNote);
@@ -247,6 +247,6 @@ public partial class MainWindow
         AddSection(PromotionDetails, "Unresolved conditions");
         foreach (var unknown in path.UnresolvedConditions) AddText(PromotionDetails, unknown);
         AddSection(PromotionDetails, "Live eligibility");
-        AddText(PromotionDetails, "Unknown. An ISO contains original scripts, not a timestamped snapshot of the current game.");
+        AddText(PromotionDetails, "This page does not check whether a character can promote in your current save.");
     }
 }

@@ -348,7 +348,7 @@ public partial class MainWindow
         grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted"),FontSize=13,TextWrapping=TextWrapping.Wrap});
         var v=new TextBlock {Text=value,FontWeight=FontWeights.SemiBold,Margin=new Thickness(12,0,0,0)};Grid.SetColumn(v,1);grid.Children.Add(v);panel.Children.Add(grid);
     }
-    private static readonly string[] CharacterTables=[EditSession.Characters,EditSession.Growths,EditSession.Partners,EditSession.Bags,EditSession.Mercenaries];
+    private static readonly string[] CharacterTables=[EditSession.Characters,EditSession.Growths,EditSession.Partners,EditSession.Bags,EditSession.Mercenaries,EditSession.Tastes];
     private int CharacterValue(string table,int id,string key)
     {
         if(session is not null)return session.Value(table,id,key);
@@ -356,6 +356,7 @@ public partial class MainWindow
         {
             EditSession.Partners=>(primary!.PartnerBytes,PartnerData.Fields),
             EditSession.Mercenaries=>(primary!.MercenaryBytes,MercenaryData.Fields),
+            EditSession.Tastes=>(primary!.TasteBytes,TasteData.Fields),
             _=>(primary!.BagBytes,BagData.Fields),
         };
         return FieldCodec.Read(records[id].Span,fields.First(f=>f.Key==key));

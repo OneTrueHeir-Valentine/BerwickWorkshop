@@ -1223,7 +1223,7 @@ public partial class MainWindow : Window
     private void CharacterOptionChanged(object sender,RoutedEventArgs e)=>ApplyCharacterFilter();
     private void ClearCharacter()
     {
-        if(CharacterName is null)return;CharacterName.Text="Select a character";CharacterIdentity.Text="";CharacterFields.Children.Clear();characterDetailPanel=null;CharacterComparisonDetail.Text="";
+        if(CharacterName is null)return;if(editing?.Page==View.Characters)EndEdit();CharacterName.Text="Select a character";CharacterIdentity.Text="";CharacterFields.Children.Clear();characterDetailPanel=null;CharacterComparisonDetail.Text="";
     }
     private void CharacterSelected(object sender,SelectionChangedEventArgs e)
     {
@@ -1248,9 +1248,12 @@ public partial class MainWindow : Window
         foreach(var (label,value) in new[]{("HP",c.HpGrowth),("Strength",c.StrengthGrowth),("Defense",c.DefenseGrowth),("Agility",c.AgilityGrowth)}) Pair(label,$"{value}%");
         Pair("Mind",c.MindGrowthUnsupported?"Unsupported stored form":$"{c.MindGrowthPercent}%");
         Pair("Growth bracket",c.BracketText);
-        if(c.WeaponGrowths.Count>0){Section("Weapon growth");foreach(var w in c.WeaponGrowths)Pair(w.Weapon,$"{w.Value}%");}
         if(classLookup.TryGetValue(c.ClassId,out var cls))ExpectedStats(c,cls);
         characterDetailPanel=tabs[2];
+        Section("Starting proficiency");
+        foreach(var w in c.WeaponLevels)Pair(w.Weapon,CharacterRecord.WeaponLevel(w.Value));
+        if(c.WeaponGrowths.Count>0){Section("Proficiency growth");foreach(var w in c.WeaponGrowths)Pair(w.Weapon,$"{w.Value}%");}
+        characterDetailPanel=tabs[3];
         Section("Personal skills");Text(c.Skills.Count==0?"None":string.Join(", ",c.Skills));
         Section("Learned on level up");
         if(c.Learned.Count==0)Text("None");else foreach(var l in c.Learned)Pair(l.Skill,$"Level {l.Level}");
@@ -1260,7 +1263,7 @@ public partial class MainWindow : Window
             inspectSkills.Click+=(_,_)=>new SkillSourcesWindow(activeSession,c.Id){Owner=this}.ShowDialog();
             characterDetailPanel.Children.Add(inspectSkills);
         }
-        characterDetailPanel=tabs[3];
+        characterDetailPanel=tabs[4];
         Section("Starting items");
         if(c.Items.Count==0)Text("None");else foreach(var i in c.Items)Pair(i.Name,i.Durability.ToString());
         if(primary?.BagBytes.TryGetValue(c.Id,out var bag)==true)
@@ -1274,7 +1277,14 @@ public partial class MainWindow : Window
             }
             if(!any)Text("Empty");
         }
-        characterDetailPanel=tabs[4];
+        characterDetailPanel=tabs[5];
+        if(primary?.TasteBytes.ContainsKey(c.Id)==true)
+        {
+            foreach(var field in TasteData.Fields.Take(47))
+                Pair(field.Label,FieldCodec.Format(field,CharacterValue(EditSession.Tastes,c.Id,field.Key)));
+        }
+        else Text("No food preferences recorded.");
+        characterDetailPanel=tabs[6];
         if(primary?.PartnerBytes.ContainsKey(c.Id)==true)
         {
             Section("Partners");bool any=false;
@@ -1295,7 +1305,7 @@ public partial class MainWindow : Window
             else Pair($"At level {c.Level}",MercenaryData.Fee(baseFee,perLevel,c.Level).ToString("N0"));
         }
         if(characterDetailPanel.Children.Count==0) Text("No partner or mercenary records.");
-        characterDetailPanel=tabs[5];
+        characterDetailPanel=tabs[7];
         AddRecordEvents(characterDetailPanel, View.Characters, RelatedRecord.Character, c.Id);
         AddChangeList(characterDetailPanel,ch=>ch.Id==c.Id && CharacterTables.Contains(ch.Table),()=>session!.Revert(CharacterTables.Where(t=>session.IsEdited(t,c.Id)).Select(t=>(t,c.Id)).ToArray()));
         characterDetailPanel=null;
@@ -1660,7 +1670,7 @@ public partial class MainWindow : Window
             new("Partners",EditSession.Partners,session?.Disc.PartnerBytes.ContainsKey(row.Character.Id)==true?PartnerData.Editable:[]),
             new("Mercenary fee",EditSession.Mercenaries,session?.Disc.MercenaryBytes.ContainsKey(row.Character.Id)==true?MercenaryData.Fields:[]),
             new("Dish tastes",EditSession.Tastes,session?.Disc.TasteBytes.ContainsKey(row.Character.Id)==true?TasteData.Fields.Take(47).ToList():[]),
-        ],"Changing a character's class changes their base stats, movement and allowed weapons to the new class's. Weapon levels above the new class's caps stay as they are. Experimental learned skills, equipped slots and item flags have source-level mappings but require Japanese/English export and PCSX2 acceptance; the game may impose further conditions."));
+        ],"Changing class changes base stats, movement and weapon access. Existing proficiency above the new class caps is retained. Learned skills, equipped slots and item flags still need gameplay tests on both editions."));
     }
     private void BeginClassEdit(object sender,RoutedEventArgs e)
     {
@@ -1693,14 +1703,27 @@ public partial class MainWindow : Window
     {
         if(session is null || loading is not null)return;
         EndEdit();editing=target;editors.Clear();
-        var host=target.Host;host.Children.Clear();
+        var outer=target.Host;outer.Children.Clear();
+        var host=outer;
         editorError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,8)};
         host.Children.Add(editorError);
         if(target.Warning is { } warning)
             host.Children.Add(new Border {Background=ThemePalette.Brush("WarningSurface"),BorderBrush=ThemePalette.Brush("WarningLine"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
                 Child=new TextBlock {Text=warning,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("WarningInk")}});
+        StackPanel[]? characterPanels = null;
+        if(target.Page==View.Characters)
+        {
+            characterPanels=BuildCharacterEditTabs();
+            outer.Children.Add(characterEditTabs!);
+        }
         foreach(var section in target.Sections.Where(s=>s.Fields.Count>0))
         {
+            if(characterPanels is not null)
+            {
+                int tab=CharacterEditTab(section);
+                host=characterPanels[tab];
+                foreach(var field in section.Fields)characterFieldTabs[(section.Table,field.Key)]=tab;
+            }
             if(section.Title.Length>0) host.Children.Add(new TextBlock {Text=section.Title,Style=(Style)FindResource("Caption"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,8,0,8)});
             if(section.Fields.Count>0 && section.Fields.All(f=>f.IsFlag))
             {
@@ -1766,10 +1789,15 @@ public partial class MainWindow : Window
             var apply=new Button {Content="Apply",Style=(Style)FindResource("SmallButton"),IsDefault=primary,Background=ThemePalette.Brush("ActionFill"),Foreground=ThemePalette.Brush("ActionInk"),BorderBrush=ThemePalette.Brush("ActionFill")};apply.Click+=ApplyEdit;
             row.Children.Add(cancel);row.Children.Add(apply);return row;
         }
-        if(editors.Count>12) host.Children.Insert(1,Buttons(false));
-        host.Children.Add(Buttons(true));
-        target.ViewPanel.Visibility=Visibility.Collapsed;host.Visibility=Visibility.Visible;target.EditButton.Visibility=Visibility.Collapsed;
-        if(editors.Select(x=>x.Input).OfType<TextBox>().FirstOrDefault() is { } first){first.Focus();first.SelectAll();}
+        if(characterPanels is not null)
+        {
+            foreach(var panel in characterPanels.Where(p=>p.Children.Count==0))
+                panel.Children.Add(new TextBlock {Text="No fields to edit for this character.",TextWrapping=TextWrapping.Wrap});
+        }
+        if(editors.Count>12) outer.Children.Insert(1,Buttons(false));
+        outer.Children.Add(Buttons(true));
+        target.ViewPanel.Visibility=Visibility.Collapsed;outer.Visibility=Visibility.Visible;target.EditButton.Visibility=Visibility.Collapsed;
+        if(characterPanels is null && editors.Select(x=>x.Input).OfType<TextBox>().FirstOrDefault() is { } first){first.Focus();first.SelectAll();}
     }
     private void ApplyEdit(object sender,RoutedEventArgs e)
     {
@@ -1783,11 +1811,12 @@ public partial class MainWindow : Window
             if(input is CheckBox box) value=box.IsChecked==true?1:0;
             else if(input is ComboBox combo)
             {
-                if(combo.SelectedValue is not int chosen){fieldError.Text=$"Choose a value for {field.Label}.";fieldError.Visibility=Visibility.Visible;fieldError.BringIntoView();return;}
+                if(combo.SelectedValue is not int chosen){ShowCharacterField(table,field.Key);fieldError.Text=$"Choose a value for {field.Label}.";fieldError.Visibility=Visibility.Visible;fieldError.BringIntoView();return;}
                 value=chosen;
             }
             else if(!FieldCodec.TryParse(field,((TextBox)input).Text,out value,out string error))
             {
+                ShowCharacterField(table,field.Key);
                 fieldError.Text=error;fieldError.Visibility=Visibility.Visible;
                 input.Focus();((TextBox)input).SelectAll();fieldError.BringIntoView();return;
             }
@@ -1819,7 +1848,7 @@ public partial class MainWindow : Window
     {
         if(editing is { } target)
         {
-            editing=null;editors.Clear();target.Host.Children.Clear();target.Host.Visibility=Visibility.Collapsed;target.ViewPanel.Visibility=Visibility.Visible;
+            editing=null;editors.Clear();characterEditTabs=null;characterFieldTabs.Clear();target.Host.Children.Clear();target.Host.Visibility=Visibility.Collapsed;target.ViewPanel.Visibility=Visibility.Visible;
             if(target.Page==View.Maps)MapsPage.RefreshSelectedUnit();
         }
         UpdateEditButtons();

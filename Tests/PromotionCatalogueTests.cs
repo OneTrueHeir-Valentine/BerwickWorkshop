@@ -220,7 +220,7 @@ public static class PromotionCatalogueTests
                 var toggle = original.OtherClassChanges[0];
                 if (toggle.Character != "Owen" || toggle.Mechanism != "Convert"
                     || toggle.WriteAllowed
-                    || !toggle.Evidence.Contains("not yet traced"))
+                    || !toggle.Evidence.Contains("not yet been traced"))
                     throw new Exception("Owen's reference-only class toggle was misclassified or exposed for editing.");
                 if (original.OtherClassChanges.Count(x => x.EvidenceLabel == "Partially traced") != 2
                     || original.OtherClassChanges.Skip(1).Any(x => x.WriteAllowed))

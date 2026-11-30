@@ -327,14 +327,14 @@
        <DockPanel>
         <CheckBox x:Name="PromotionVerifiedOnly" DockPanel.Dock="Top" Content="Fully traced scripts only" IsChecked="False"
                   Padding="12,9,12,9" Checked="PromotionEvidenceFilterChanged" Unchecked="PromotionEvidenceFilterChanged"
-                  ToolTip="Unverified source observations are visible by default." />
+                  ToolTip="Show partially traced routes unless this box is checked." />
        <DataGrid x:Name="PromotionGrid" SelectionChanged="PromotionSelected" AutomationProperties.Name="Original promotion paths" IsReadOnly="True">
         <DataGrid.Columns>
-         <DataGridTextColumn Header="Unit" Binding="{Binding UnitText}" Width="62"/>
+         <DataGridTextColumn Header="Unit" Binding="{Binding UnitText}" Width="76" MinWidth="76"/>
          <DataGridTextColumn Header="Character" Binding="{Binding CharacterName}" Width="*" MinWidth="90"/>
          <DataGridTextColumn Header="Destination" Binding="{Binding DestinationDisplay}" Width="180"/>
          <DataGridTextColumn Header="Minimum" Binding="{Binding MinimumLevelText}" Width="84"/>
-         <DataGridTextColumn Header="Quest" Binding="{Binding QuestText}" Width="80"/>
+         <DataGridTextColumn Header="Quest" Binding="{Binding QuestText}" Width="102" MinWidth="90"/>
          <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceLabel}" Width="150"/>
         </DataGrid.Columns>
        </DataGrid>
@@ -365,7 +365,7 @@
           <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="The native UnitChangeClass battle-context operation and other scripted class transitions still require classification. No edit controls are available here."/>
+        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="These class changes cannot be edited yet."/>
        </Grid>
       </TabItem>
      </TabControl>

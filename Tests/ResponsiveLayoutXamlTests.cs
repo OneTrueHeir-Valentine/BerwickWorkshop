@@ -73,6 +73,15 @@ internal static class ResponsiveLayoutXamlTests
                 Check(cards.Attribute("MaxWidth") is null && (string?)cards.Attribute("HorizontalAlignment") != "Left", name + " cards must use the available width.");
             }
         });
+        test("Character edit tabs retain the shared apply and field validation path", () =>
+        {
+            var tabs = File.ReadAllText(AccessKeyTests.SourceFile("App", "MainWindow.CharacterTabs.cs"));
+            var editor = File.ReadAllText(AccessKeyTests.SourceFile("App", "MainWindow.xaml.cs"));
+            Check(tabs.Contains("\"Proficiency\"") && tabs.Contains("\"Food\""), "Missing character tabs.");
+            Check(editor.Contains("host=characterPanels[tab]") && editor.Contains("outer.Children.Add(Buttons(true))"), "Character fields must use the shared editor and apply action.");
+            Check(editor.Contains("ShowCharacterField(table,field.Key)"), "Validation must reveal the tab with the invalid field.");
+            Check(editor.Contains("characterFieldTabs.Clear()"), "Closing an editor must clear its field index.");
+        });
         test("Responsive layout is enabled on the list and details pages", () =>
         {
             var root = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml")).Root!;
