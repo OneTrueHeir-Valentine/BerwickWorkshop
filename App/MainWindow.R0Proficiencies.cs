@@ -31,9 +31,9 @@ public partial class MainWindow
         TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"),
             FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Field(string s) => Labeled(new TextBox { Text = s, Margin = new Thickness(0, 0, 0, 6) });
-        panel.Children.Add(Note("Change characters' starting weapon proficiency or proficiency growth rates. A preview does not change the project. Class limits apply, but they do not necessarily mean a character can equip that weapon."));
+        panel.Children.Add(Note("Randomize starting weapon and shield levels or their growth rates. Preview before applying. Class limits do not grant weapon permission."));
         panel.Children.Add(Header("Profile name"));
-        panel.Children.Add(Note("Give these settings a name so you can save and reuse them later."));
+        panel.Children.Add(Note("Name these settings to reuse them later."));
         var name = Field("Weapon proficiency variation"); panel.Children.Add(name);
         panel.Children.Add(Header("How to randomize"));
         var algorithm = Labeled(new ComboBox { ItemsSource = new[] { "Change each proficiency independently", "Move points between proficiencies (keep total)" }, SelectedIndex = 0 });
@@ -43,12 +43,12 @@ public partial class MainWindow
         var target = Labeled(new ComboBox { ItemsSource = new[] { "Starting weapon and shield levels", "Weapon and shield improvement rates" }, SelectedIndex = 0 });
         panel.Children.Add(target);
         var targetHelp = Note(""); panel.Children.Add(targetHelp);
-        panel.Children.Add(Header("Advanced: include previously untrained weapon types"));
+        panel.Children.Add(Header("Include untrained weapon types"));
         var compatibility = Labeled(new ComboBox { ItemsSource = new[] {
             "No, leave previously untrained types unchanged (recommended)",
             "Yes, if current class limits allow them (experimental)" }, SelectedIndex = 0 });
         panel.Children.Add(compatibility);
-        panel.Children.Add(Note("By default, only proficiencies with a nonzero stored value are changed. Allowing new proficiencies is experimental: a class limit does not guarantee the character can equip that weapon. Shield improvement is shared across all shield sizes."));
+        panel.Children.Add(Note("By default, only existing proficiencies change. Adding new ones is experimental and does not grant weapon permission. All shield sizes share one growth rate."));
         panel.Children.Add(Header("Keep trained weapon levels"));
         var keepTrained = Labeled(new CheckBox { Content = "Never lower a level the character already has to zero (recommended)",
             IsChecked = true, Margin = new Thickness(0, 0, 0, 6) });
@@ -57,7 +57,7 @@ public partial class MainWindow
         var trainedMinimum = Field("1"); panel.Children.Add(trainedMinimum);
         var keepHelp = Note(""); panel.Children.Add(keepHelp);
         panel.Children.Add(Header("Proficiencies to change"));
-        panel.Children.Add(Note("Tick the weapon or shield types you want to change. Unticked types stay as they are."));
+        panel.Children.Add(Note("Select the types to randomize."));
         var options = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
         panel.Children.Add(options);
         var chosen = new Dictionary<string, CheckBox>(StringComparer.Ordinal);
@@ -75,7 +75,7 @@ public partial class MainWindow
         RebuildFields(R0ProficiencyProfile.StartingKeys);
         target.SelectionChanged += (_, _) => RebuildFields(target.SelectedIndex == 0
             ? R0ProficiencyProfile.StartingKeys : R0ProficiencyProfile.GrowthKeys);
-        panel.Children.Add(Header("Random seed (repeatable with the same settings)"));
+        panel.Children.Add(Header("Random seed (reuse for the same results)"));
         var seed = Field("1729"); panel.Children.Add(seed);
         var limitHeading = Header(""); panel.Children.Add(limitHeading);
         var maximum = Field("5"); panel.Children.Add(maximum);
@@ -93,9 +93,9 @@ public partial class MainWindow
         {
             bool starting = target.SelectedIndex == 0;
             bool budget = algorithm.SelectedIndex == 1;
-            methodHelp.Text = budget ? "Moves points between eligible selected proficiencies for each character. Their combined stored total stays the same."
-                : "Each eligible selected proficiency can increase or decrease independently within the limit you set.";
-            targetHelp.Text = starting ? "Changes the weapon and shield levels a character starts with. Class limits apply."
+            methodHelp.Text = budget ? "Redistributes points among the selected proficiencies without changing their total."
+                : "Raises or lowers each selected proficiency within your chosen limit.";
+            targetHelp.Text = starting ? "Starting levels cannot exceed class limits."
                 : "Changes how quickly weapon and shield proficiency improves. The game stores these rates in steps of 10 percentage points.";
             limitHeading.Text = starting ? "Maximum level change (1 to 50 points)" : "Maximum improvement-rate change (1 to 50 steps of 10 percentage points)";
             limitHelp.Text = starting ? "With a limit of 5, a level of 20.3 may become 15.3 to 25.3, subject to class limits."
@@ -106,8 +106,8 @@ public partial class MainWindow
                 : "Keep trained improvement rates at least (1 to 15 steps of 10 percentage points)";
             minimumHeading.Visibility = trainedMinimum.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
             keepHelp.Text = keep
-                ? "Existing training is protected up to the selected minimum, or the original value if lower, subject to class limits. Untrained types stay unchanged only when the option to include them is off."
-                : "Version 1 profiles retain their original results. A trained level can fall to zero; confirm that change in the preview before applying.";
+                ? "Keeps trained values at or above the minimum, or their original value if lower. Class limits still apply. Untrained types change only if enabled above."
+                : "Trained levels may fall to zero. Confirm any such changes in the preview. Version 1 profiles keep their original results.";
         }
         keepTrained.Checked += (_, _) => ExplainSettings();
         keepTrained.Unchecked += (_, _) => ExplainSettings();

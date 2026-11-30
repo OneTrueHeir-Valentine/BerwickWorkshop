@@ -1540,8 +1540,8 @@ public partial class MainWindow : Window
             IsChecked = on, Margin = new Thickness(0, 0, 0, 8), FontSize = 13
         };
         panel.Children.Add(new TextBlock {
-            Text = "Choose which starting items to change and review the results before applying them. "
-                + "The same seed and settings produce the same selections. Scripted rewards stay unchanged, and horse records are excluded.",
+            Text = "Select which starting items to randomize. "
+                + "Reuse the seed and settings for the same results. Horses and scripted rewards stay unchanged.",
             TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("Muted"), FontSize = 12,
             Margin = new Thickness(0, 0, 0, 14)
         });
@@ -1549,8 +1549,8 @@ public partial class MainWindow : Window
         var ammunition = Option("Arrows and bolts", true);
         var other = Option("Accessories and consumables", false);
         var bags = Option("Bag contents too", true);
-        var extended = Option("Include occupied starting slots 6 to 8 (empty slots stay empty)", false);
-        var level = Option("Do not select an item with a higher level than its original", true);
+        var extended = Option("Randomize occupied slots 6 to 8", false);
+        var level = Option("Keep replacement item levels at or below the original", true);
         foreach (var box in new[] { weapons, ammunition, other, bags, extended, level }) panel.Children.Add(box);
         panel.Children.Add(new TextBlock { Text = "Seed", Foreground = ThemePalette.Brush("Muted"), FontSize = 13,
             Margin = new Thickness(0, 5, 0, 5) });
@@ -1579,7 +1579,7 @@ public partial class MainWindow : Window
             go.IsEnabled = false; cancel.IsEnabled = false;
             try
             {
-                error.Text = "Auditing event references and generating a read-only preview...";
+                error.Text = "Checking event references and preparing the preview...";
                 ScriptDependencyIndex? index = null;
                 string? auditError = null;
                 try { index = await DependencyIndexForRandomizerAsync(); }

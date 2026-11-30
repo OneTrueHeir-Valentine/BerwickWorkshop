@@ -28,7 +28,7 @@
      <TextBlock Text="Edits are saved to a project file. Your game files stay untouched." Foreground="{DynamicResource NavMuted}" TextWrapping="Wrap" FontSize="12" Margin="0,7,0,18"/>
      <Button Content="Appearance" Style="{StaticResource NavButton}" Click="ShowAppearance"/>
      <Button Content="Help" Style="{StaticResource NavButton}" Click="ShowHelp" ToolTip="Show help (F1)"/>
-     <TextBlock Text="Version 0.124.0" Foreground="{DynamicResource NavMuted}" FontSize="11" Margin="0,10,0,0"/>
+     <TextBlock Text="Version 0.125.0" Foreground="{DynamicResource NavMuted}" FontSize="11" Margin="0,10,0,0"/>
     </StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,12" Focusable="False">
      <ScrollViewer.Resources>
@@ -625,14 +625,14 @@
          <ListBox Grid.Row="1" x:Name="EventCommandList" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="EventCommandChanged"/>
          <TextBlock Grid.Row="2" Text="EVENTS USING THIS COMMAND" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,10,0,7"/>
          <ListBox Grid.Row="3" x:Name="EventCommandSiteList" DisplayMemberPath="Text" SelectedValuePath="Value" MouseDoubleClick="EventReferenceNavigate"/>
-         <TextBlock Grid.Row="4" x:Name="EventCommandStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" Text="Observed source commands, not gameplay-validated effects."/>
+         <TextBlock Grid.Row="4" x:Name="EventCommandStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" Text="Commands found in scripts. Their effects may not be tested in game."/>
         </Grid>
        </TabItem>
        <TabItem Header="Dependencies">
         <Grid>
-         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-         <ComboBox x:Name="EventDependencyKind" SelectionChanged="EventDependencyCategoryChanged" SelectedIndex="0" Margin="0,0,0,6" AutomationProperties.Name="Source dependency category">
-          <ComboBoxItem Content="All source operations"/>
+         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+         <ComboBox x:Name="EventDependencyKind" SelectionChanged="EventDependencyCategoryChanged" SelectedIndex="0" Margin="0,0,0,6" AutomationProperties.Name="Reference type">
+          <ComboBoxItem Content="All references"/>
           <ComboBoxItem Content="Event flags"/>
           <ComboBoxItem Content="Quests"/>
           <ComboBoxItem Content="Class changes"/>
@@ -643,11 +643,10 @@
           <ComboBoxItem Content="Horses and stable"/>
           <ComboBoxItem Content="Unit references"/>
          </ComboBox>
-         <TextBox Grid.Row="1" x:Name="EventDependencySearch" Margin="0,0,0,6" Padding="6" TextChanged="EventDependencySearchChanged" ToolTip="Filter by event number, command name, or literal argument" AutomationProperties.Name="Filter source dependencies"/>
-         <CheckBox Grid.Row="2" x:Name="EventDependencyVerifiedOnly" Content="Verified only" IsChecked="False" Margin="0,0,0,7" Checked="EventDependencyVerifiedChanged" Unchecked="EventDependencyVerifiedChanged" ToolTip="Unverified source observations are shown by default"/>
-         <ListBox Grid.Row="3" x:Name="EventDependencyList" DisplayMemberPath="Text" MouseDoubleClick="EventDependencyNavigate" SelectionChanged="EventDependencySelected" BorderBrush="{DynamicResource Line}" ToolTip="Double-click to open the source event and select its first direct number" AutomationProperties.Name="Scripted dependency sites"/>
-         <TextBlock Grid.Row="4" x:Name="EventDependencyStatus" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,7" Text="Select Dependencies to index flags, quests, skills, grants, shops and stock."/>
-         <Button Grid.Row="5" Content="Export source index" Click="ExportEventDependencyIndex" Style="{StaticResource SmallButton}" HorizontalAlignment="Right" ToolTip="Create a read-only JSON research/randomizer dependency index; no game or project changes"/>
+         <TextBox Grid.Row="1" x:Name="EventDependencySearch" Margin="0,0,0,6" Padding="6" TextChanged="EventDependencySearchChanged" ToolTip="Search by event number, command or argument" AutomationProperties.Name="Search references"/>
+         <ListBox Grid.Row="2" x:Name="EventDependencyList" DisplayMemberPath="Text" MouseDoubleClick="EventDependencyNavigate" SelectionChanged="EventDependencySelected" BorderBrush="{DynamicResource Line}" ToolTip="Double-click to open the source event and select its first direct number" AutomationProperties.Name="Event references"/>
+         <TextBlock Grid.Row="3" x:Name="EventDependencyStatus" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,7" Text="Search for flags, quests, items and other references."/>
+         <Button Grid.Row="4" Content="Export index" Click="ExportEventDependencyIndex" Style="{StaticResource SmallButton}" HorizontalAlignment="Right" ToolTip="Save the reference index as JSON without changing the project"/>
         </Grid>
        </TabItem>
        <TabItem Header="Lines">

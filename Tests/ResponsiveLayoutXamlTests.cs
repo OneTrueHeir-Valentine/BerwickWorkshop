@@ -86,6 +86,13 @@ internal static class ResponsiveLayoutXamlTests
             Check((string?)apply.Attribute("Click") == "ApplyEdit" && !apply.Ancestors(Wpf + "ScrollViewer").Any(), "Character Apply all must stay outside the scrolling form.");
             Check(!main.Descendants().Any(e => (string?)e.Attribute(Xaml + "Name") == "PromotionVerifiedOnly"), "Promotion list must not hide partially traced routes.");
         });
+        test("Event references are not hidden by a verification filter", () =>
+        {
+            var main = XDocument.Load(AccessKeyTests.SourceFile("App", "MainWindow.xaml"));
+            Check(!main.Descendants().Any(e => (string?)e.Attribute(Xaml + "Name") == "EventDependencyVerifiedOnly"), "All event references must remain visible.");
+            var code = File.ReadAllText(AccessKeyTests.SourceFile("App", "MainWindow.EventDependencies.cs"));
+            Check(code.Contains("index.Filter(family)"), "The reference list must include untested script references.");
+        });
         test("All tab controls share a fixed-order header layout", () =>
         {
             var app = XDocument.Load(AccessKeyTests.SourceFile("App", "App.xaml")).Root!;

@@ -16,7 +16,7 @@ public partial class MainWindow
     {
         if (eventDependencySource != library || eventDependencyIndex is null)
         {
-            EventDependencyStatus.Text = "Indexing source operations from this disc and project...";
+            EventDependencyStatus.Text = "Finding references in event scripts...";
             var overrides = new Dictionary<int, byte[]>();
             if (session is not null)
             {
@@ -39,7 +39,7 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException)
             {
-                EventDependencyStatus.Text = "Source dependency index unavailable: " + ex.Message;
+                EventDependencyStatus.Text = "Could not index event references: " + ex.Message;
                 return;
             }
             if (events != library) return;
@@ -92,34 +92,30 @@ public partial class MainWindow
 
     private void EventDependencyCategoryChanged(object sender, SelectionChangedEventArgs e) => RefreshEventDependencies();
     private void EventDependencySearchChanged(object sender, TextChangedEventArgs e) => RefreshEventDependencies();
-    private void EventDependencyVerifiedChanged(object sender, RoutedEventArgs e) => RefreshEventDependencies();
 
     private void RefreshEventDependencies()
     {
         if (EventDependencyList is null || EventDependencyStatus is null || EventDependencySearch is null
-            || EventDependencyKind is null || EventDependencyVerifiedOnly is null
+            || EventDependencyKind is null
             || eventDependencyIndex is not { } index) return;
         int selection = EventDependencyKind.SelectedIndex;
         ScriptDependencyKind? family = selection >= 0 && selection < DependencyFamilies.Length
             ? DependencyFamilies[selection] : null;
         string query = EventDependencySearch.Text.Trim();
-        bool verifiedOnly = EventDependencyVerifiedOnly.IsChecked == true;
-        var rows = index.Filter(family, verifiedOnly)
+        var rows = index.Filter(family)
             .Where(site => query.Length == 0 || site.Event.ToString().Contains(query, StringComparison.OrdinalIgnoreCase)
                 || site.Command.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || site.Arguments.Any(a => a.Value?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true))
             .Take(6000)
             .Select(site => new DependencyRow(site, $"Event {site.Event}: {site.Command} "
                 + $"({string.Join(", ", site.Arguments.Select(a => a.IsResolved ? a.Value!.Value.ToString() : "?"))})"
-                + (site.Conditional ? " [conditional]" : "")
-                + " · Source observed"))
+                + (site.Conditional ? " [conditional]" : "")))
             .ToArray();
         EventDependencyList.ItemsSource = rows;
-        EventDependencyStatus.Text = $"{rows.Length:N0} source operation sites displayed"
-            + (rows.Length == 6000 ? " (display limit 6,000; narrow the filter)" : "")
-            + $". {index.IndexedEvents:N0} events indexed; {index.UnreadableEvents.Count} unreadable. "
-            + "Visible by default, but execution and argument semantics remain unverified. "
-            + "Direct numeric literals can be reviewed in the existing Numbers editor; computed operands are not safely bound.";
+        EventDependencyStatus.Text = $"{rows.Length:N0} references shown"
+            + (rows.Length == 6000 ? " (limit 6,000; refine your search)" : "")
+            + $". Searched {index.IndexedEvents:N0} events. Unreadable: {index.UnreadableEvents.Count}.\n"
+            + "These references come from scripts, not gameplay tests. Double-click a result to open its event.";
     }
 
     private void EventDependencySelected(object sender, SelectionChangedEventArgs e)
@@ -127,9 +123,9 @@ public partial class MainWindow
         if (EventDependencyList?.SelectedItem is not DependencyRow row) return;
         var site = row.Site;
         EventDependencyStatus.Text = $"Event {site.Event}, {site.Command} (0x{site.Opcode:X}): "
-            + $"{site.Arguments.Count} argument(s), {site.EditableNumberIndices.Count} directly editable number(s); "
-            + (site.Conditional ? "inside a conditional branch; " : "")
-            + "source observed, untested. Double-click to inspect; changes need separate gameplay validation.";
+            + $"{site.Arguments.Count} arguments, {site.EditableNumberIndices.Count} editable numbers. "
+            + (site.Conditional ? "This command is conditional. " : "")
+            + "Not tested in game. Double-click to open the event.";
     }
 
     private async void EventDependencyNavigate(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -156,13 +152,13 @@ public partial class MainWindow
     {
         if (eventDependencyIndex is not { } index || primary is null)
         {
-            EventDependencyStatus.Text = "Open Dependencies first to build a source index before exporting.";
+            EventDependencyStatus.Text = "Open Dependencies before exporting the index.";
             return;
         }
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export source dependency index for research or randomizer",
-            Filter = "JSON source index (*.json)|*.json",
+            Title = "Export event reference index",
+            Filter = "JSON reference index (*.json)|*.json",
             DefaultExt = ".json",
             FileName = "berwick-source-dependencies.json",
             OverwritePrompt = true
@@ -185,7 +181,7 @@ public partial class MainWindow
             File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(snapshot,
                 new JsonSerializerOptions { WriteIndented = true, Converters =
                 { new System.Text.Json.Serialization.JsonStringEnumConverter() } }));
-            EventDependencyStatus.Text = "Dependency research index exported. Original game and project unchanged.";
+            EventDependencyStatus.Text = "Reference index saved. No project changes.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
