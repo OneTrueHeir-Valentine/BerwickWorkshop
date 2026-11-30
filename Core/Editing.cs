@@ -656,14 +656,19 @@ public sealed class EditSession
             // actually change. Unrelated edits must not reject unknown original data.
             var changed = group.Where(e => e.Value != Value(group.Key.Table, group.Key.Id, e.Field))
                 .Select(e => e.Field).ToHashSet(StringComparer.Ordinal);
-            if (group.Key.Table == Characters) ManualParityGuards.ValidateEquipment(merged, changed);
-            if (group.Key.Table == Growths) ManualParityGuards.ValidateLearned(merged, changed);
-            if (group.Key.Table == Growths && changed.Contains(MindGrowth.Field)
-                && MindGrowth.HasUnsupportedEncoding(EditedBytes(Growths, group.Key.Id)))
-                throw new EditException(MindGrowth.UnsupportedEncodingMessage(
-                    originalCharacters.TryGetValue(group.Key.Id, out var character) ? character.Name : $"Character {group.Key.Id}"));
+            ValidateChangedFields(group.Key.Table, group.Key.Id, merged, changed);
         }
         return Record(edits.Select(e => (e.Table, e.Id)), () => { foreach (var e in edits) Set(e.Table, e.Id, e.Field, e.Value); });
+    }
+
+    private void ValidateChangedFields(string table, int id, IReadOnlyDictionary<string, int> merged, IReadOnlySet<string> changed)
+    {
+        if (table == Characters) ManualParityGuards.ValidateEquipment(merged, changed);
+        if (table == Growths) ManualParityGuards.ValidateLearned(merged, changed);
+        if (table == Growths && changed.Contains(MindGrowth.Field)
+            && MindGrowth.HasUnsupportedEncoding(Record(Growths, id).Span))
+            throw new EditException(MindGrowth.UnsupportedEncodingMessage(
+                originalCharacters.TryGetValue(id, out var character) ? character.Name : $"Character {id}"));
     }
 
     public void Undo()
@@ -899,6 +904,8 @@ public sealed class EditSession
                 using var writer = new StreamWriter(file, leaveOpen: true);
                 writer.Write(ToJson(appVersion));
                 writer.Flush();
+                if (file.Length > MaxProjectSize)
+                    throw new EditException("This project is too large to save and reopen. The previous project file has not been changed.");
                 file.Flush(true);
             }
             File.Move(temp, path, overwrite: true);
@@ -1050,8 +1057,15 @@ public sealed class EditSession
         foreach (var (tableName, id) in session.EditedRecords.Where(r => r.Table != Scripts && r.Table != Texts))
         {
             var table = session.Table(tableName);
-            string problem = table.Validate(table.Fields.ToDictionary(f => f.Key, f => session.Value(tableName, id, f.Key)));
+            var merged = table.Fields.ToDictionary(f => f.Key, f => session.Value(tableName, id, f.Key));
+            string problem = table.Validate(merged);
             if (problem.Length > 0) throw new EditException($"{Capitalize(table.Noun)} 0x{id:X3}: {problem}");
+            if (tableName == Characters || tableName == Growths)
+            {
+                var changed = session.values.Keys.Where(k => k.Table == tableName && k.Id == id)
+                    .Select(k => k.Field).ToHashSet(StringComparer.Ordinal);
+                session.ValidateChangedFields(tableName, id, merged, changed);
+            }
         }
         return session;
     }
