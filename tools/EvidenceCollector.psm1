@@ -51,6 +51,41 @@ function Get-EvidenceInput {
     return [pscustomobject]@{ path = $full; name = $item.Name; kind = $Kind }
 }
 
+function Move-EvidenceDirectory {
+    param(
+        [string] $Source,
+        [string] $Destination,
+        [scriptblock] $MoveOperation = { param($From, $To) [IO.Directory]::Move($From, $To) }
+    )
+
+    # A scanner or indexer can briefly hold a newly written directory on Windows.
+    $delays = @(100, 200, 400, 800)
+    for ($attempt = 0; ; $attempt++) {
+        Assert-EvidencePath $Source
+        Assert-EvidencePath $Destination
+        if (-not [IO.Directory]::Exists($Source)) { throw "Evidence staging directory is missing: $Source" }
+        if (Test-Path -LiteralPath $Destination) { throw "Evidence destination already exists: $Destination" }
+        try {
+            & $MoveOperation $Source $Destination
+            return
+        }
+        catch {
+            $retry = $false
+            $cause = $_.Exception
+            while ($null -ne $cause) {
+                if ($cause -is [UnauthorizedAccessException] -or
+                    ($cause -is [IO.IOException] -and ($cause.HResult -band 0xffff) -in @(5, 32, 33))) {
+                    $retry = $true
+                    break
+                }
+                $cause = $cause.InnerException
+            }
+            if (-not $retry -or $attempt -ge $delays.Count) { throw }
+            Start-Sleep -Milliseconds $delays[$attempt]
+        }
+    }
+}
+
 function Export-TestEvidence {
     [CmdletBinding()]
     param(
@@ -156,7 +191,7 @@ function Export-TestEvidence {
         $text = Join-Path $staging 'manifest.txt'
         $ownedFiles.Add($text)
         [IO.File]::WriteAllLines($text, $lines, [Text.UTF8Encoding]::new($false))
-        [IO.Directory]::Move($staging, $destination)
+        Move-EvidenceDirectory -Source $staging -Destination $destination
     }
     catch {
         foreach ($file in $ownedFiles.ToArray()) { [IO.File]::Delete($file) }
