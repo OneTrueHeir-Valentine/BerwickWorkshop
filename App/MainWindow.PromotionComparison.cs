@@ -17,11 +17,11 @@ public partial class MainWindow
         var target = classes?.FirstOrDefault(c => c.Id == targetId);
         if (source is null || target is null)
         {
-            AddText(PromotionDetails, "Comparison unavailable: the starting or destination class record is missing.");
+            AddText(PromotionDetails, "Cannot compare classes: a class record is missing.");
             return;
         }
-        AddText(PromotionDetails, $"Project starting class: {source.Name} ({source.IdText}). Destination: {target.Name} ({target.IdText}).");
-        AddText(PromotionDetails, "Class base differences, not guaranteed promotion gains. Excludes personal growths, skills, equipment and event rewards.");
+        AddText(PromotionDetails, $"Starting class: {source.Name} ({source.IdText}). New class: {target.Name} ({target.IdText}).");
+        AddText(PromotionDetails, "Compares class bases only. Actual promotion gains may differ. Personal growths, skills, equipment and event rewards are not included.");
         var grid = new Grid { Margin = new Thickness(0, 4, 0, 8) };
         foreach (double weight in new[] { 2.2, 1.2, 1.2, 1.0 })
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(weight, GridUnitType.Star) });
@@ -41,14 +41,14 @@ public partial class MainWindow
         foreach (var (skill, id) in new[] { ("Pitchfork", 239), ("Lance", 240), ("Blade", 241) })
             grants[skill] = session is not null && session.IsRuleAvailable(id)
                 ? session.Value(EditSession.Rules, id, GameRules.ById(id).Key) : null;
-        AddText(PromotionDetails, "Weapon permissions include class skills. Personal skills, food, item restrictions, ammunition and animations can affect actual use.");
+        AddText(PromotionDetails, "Weapon permissions include class skills only. Personal skills, food, item restrictions, ammunition and animations may affect weapon use.");
         foreach (var item in PromotionClassComparison.Compare(source, target, grants))
             Row([item.Field, item.Source, item.Destination, item.Difference]);
         PromotionDetails.Children.Add(grid);
         if (character is not null)
         {
-            AddSection(PromotionDetails, "Starting equipment and destination class");
-            AddText(PromotionDetails, "Shows starting inventory, not equipment held at promotion. See the event route for original rewards.");
+            AddSection(PromotionDetails, "Starting equipment after promotion");
+            AddText(PromotionDetails, "Uses the starting inventory, not the inventory at promotion. See the promotion event for original rewards.");
             var items = session?.EditedItems() ?? primary?.Items;
             if (NativePromotionRoutes.ForUnit(path.UnitId)?.KnownItemRequest is { } request)
             {
@@ -72,10 +72,10 @@ public partial class MainWindow
                 var after = PromotionClassComparison.ClassAllows(target, equipment.Type, grants);
                 AddText(PromotionDetails, $"{equipment.DisplayName}: {PromotionClassComparison.PermissionText(before)} → {PromotionClassComparison.PermissionText(after)}.");
                 if (before == true && after == false)
-                    AddText(PromotionDetails, "Review: this equipment loses class permission. Unit-specific grants may still allow it.");
+                    AddText(PromotionDetails, "The new class does not grant permission to use this equipment. Personal skills may still allow it.");
             }
         }
         if (target.Move < source.Move)
-            AddText(PromotionDetails, "Movement decreases in the destination class. Review terrain costs and mount changes before altering the route.");
+            AddText(PromotionDetails, "The new class has less movement. Check terrain costs and mount changes before editing the promotion.");
     }
 }

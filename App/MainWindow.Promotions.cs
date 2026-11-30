@@ -120,20 +120,20 @@ public partial class MainWindow
         }
         OtherClassChangeGrid.ItemsSource = catalogue.OtherClassChanges;
         OtherClassChangeStatus.Text = catalogue.OriginalSourceVerified
-            ? "Other ways units change class. These entries are for reference only."
-            : "Open a verified original game image to view reference-only class changes.";
+            ? "Other class changes (read-only)."
+            : "Open a verified original ISO to view these class changes.";
         PromotionSourceText.Text = catalogue.SourceDescription
             + (session?.ChangeCount > 0 && catalogue.OriginalSourceVerified
-                ? " Editable fields show project values. Requirements below describe the original game."
+                ? " Editable fields show project values. Listed requirements are from the original game."
                 : "");
         int? prior = (PromotionGrid.SelectedItem as PromotionPath)?.UnitId;
         PromotionGrid.ItemsSource = EvidenceVisibility.Filter(promotionRows, p => p.Evidence,
             PromotionVerifiedOnly.IsChecked == true).ToList();
         PromotionCount.Text = catalogue.OriginalSourceVerified
             ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
-            : "Original promotion conditions are unavailable for this source.";
+            : "Original promotion requirements are unavailable for this disc.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? "Not yet traced: " + string.Join(", ", catalogue.CoverageGaps.Select(g => g.Category))
+            ? "Unverified routes: " + string.Join(", ", catalogue.CoverageGaps.Select(g => g.Category))
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)

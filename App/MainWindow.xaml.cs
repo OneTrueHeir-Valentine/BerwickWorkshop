@@ -1724,7 +1724,7 @@ public partial class MainWindow : Window
                     picker.ItemsPanel=new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
                     picker.SelectedValue=session.Value(section.Table,target.Id,field.Key);
                     System.Windows.Automation.AutomationProperties.SetName(picker,$"{section.Title}: {field.Label}");
-                    host.Children.Add(picker);
+                    host.Children.Add(WithChoiceSearch(picker, options, field.Label));
                     var pickerError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                     host.Children.Add(pickerError);editors.Add((section.Table,field,picker,pickerError));
                     continue;

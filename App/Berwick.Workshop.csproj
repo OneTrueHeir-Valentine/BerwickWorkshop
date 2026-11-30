@@ -11,7 +11,7 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Berwick Workshop</Product>
     <Copyright>Copyright © 2026 Berwick Workshop contributors</Copyright>
-    <Description>Berwick Saga disc and item browser</Description>
+    <Description>Berwick Saga game editor</Description>
     <ApplicationIcon>workshop.ico</ApplicationIcon>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>

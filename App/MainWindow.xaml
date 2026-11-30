@@ -463,7 +463,7 @@
          </WrapPanel>
          <StackPanel x:Name="ShopItemPicker" Visibility="Collapsed" Margin="0,4,0,0">
           <TextBlock x:Name="ShopPickerLabel" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
-          <ComboBox x:Name="ShopItemChoice" IsEditable="True" IsTextSearchEnabled="True" DisplayMemberPath="Text" SelectedValuePath="Value" Margin="0,0,0,6" AutomationProperties.Name="Item"/>
+          <DockPanel Margin="0,0,0,6"><Button DockPanel.Dock="Right" Content="Find..." Style="{StaticResource SmallButton}" Click="FindShopItem" AutomationProperties.Name="Find shop item"/><ComboBox x:Name="ShopItemChoice" IsEditable="True" IsTextSearchEnabled="True" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Item"/></DockPanel>
           <TextBlock x:Name="ShopPickerError" Foreground="{DynamicResource ErrorInk}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
            <Button Content="Cancel" Style="{StaticResource SmallButton}" Click="CancelShopPicker" Margin="0,0,6,0"/>

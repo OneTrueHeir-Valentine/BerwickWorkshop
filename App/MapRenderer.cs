@@ -96,11 +96,15 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 double shift = here is not null && standing is not null ? w * 0.24 : 0;
                 if (arriving is not null)
                 {
-                    double size = Math.Max(13,marker*0.72); var first = arriving[0];
+                    var first = arriving[0];
+                    string turn = TurnLabel(first.Place);
+                    double size = Math.Max(turn.Length > 1 ? 24 : 20, marker * 0.85);
                     var tag = new Border { Width = size, Height = size, CornerRadius = new(3), Background = Brushes.White, BorderBrush = new SolidColorBrush(TeamColor(first.Place.Team)), BorderThickness = new(2), ToolTip = tip,
-                        Child = new TextBlock { Text = TurnLabel(first.Place), Foreground = Brushes.Black, FontSize = size > 16 ? 10 : 8, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                        Child = MarkerText(turn, 11) };
+                    tag.SnapsToDevicePixels = true;
+                    tag.UseLayoutRounding = true;
                     bool crowded = standing is not null || here is not null;
-                    Canvas.SetLeft(tag,cx-size/2+(crowded?w*0.3:0)); Canvas.SetTop(tag,cy-size/2-(crowded?h*0.28:0)); Panel.SetZIndex(tag,3); canvas.Children.Add(tag);
+                    Canvas.SetLeft(tag,Math.Round(cx-size/2+(crowded?w*0.3:0))); Canvas.SetTop(tag,Math.Round(cy-size/2-(crowded?h*0.28:0))); Panel.SetZIndex(tag,3); canvas.Children.Add(tag);
                 }
                 if (standing is not null)
                 {
@@ -110,11 +114,10 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
                 }
                 if (here is not null)
                 {
-                    var mark = new Ellipse { Width = marker, Height = marker, Fill = Brushes.White, Stroke = Brushes.Black, StrokeThickness = 1.4, ToolTip = tip };
-                    Canvas.SetLeft(mark,cx+shift-marker/2); Canvas.SetTop(mark,cy-marker/2); Panel.SetZIndex(mark,1); canvas.Children.Add(mark);
-                    var label = new TextBlock { Text = (map.Spots.ToList().IndexOf(here[0])+1).ToString(), Foreground = Brushes.Black, FontSize = marker > 18 ? 11 : 9, FontWeight = FontWeights.SemiBold, IsHitTestVisible = false };
-                    label.Measure(new(double.PositiveInfinity,double.PositiveInfinity));
-                    Canvas.SetLeft(label,cx+shift-label.DesiredSize.Width/2); Canvas.SetTop(label,cy-label.DesiredSize.Height/2); Panel.SetZIndex(label,2); canvas.Children.Add(label);
+                    string number = (map.Spots.ToList().IndexOf(here[0])+1).ToString();
+                    double size = Math.Max(number.Length > 1 ? 24 : 20, marker);
+                    var mark = new Border { Width = size, Height = size, Background = Brushes.White, BorderBrush = Brushes.Black, BorderThickness = new(1.4), CornerRadius = new(size/2), ToolTip = tip, SnapsToDevicePixels = true, UseLayoutRounding = true, Child = MarkerText(number, 12) };
+                    Canvas.SetLeft(mark,Math.Round(cx+shift-size/2)); Canvas.SetTop(mark,Math.Round(cy-size/2)); Panel.SetZIndex(mark,2); canvas.Children.Add(mark);
                 }
             }
         if (selection.SelectedUnit is { } selected &&
@@ -124,11 +127,18 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
             DrawSelectionOutline(geometry, selected.X, selected.Y);
 
         details.Children.Add(new TextBlock { Text = $"{map.Width} by {map.Height} hexes, file {map.File}", Foreground = ThemePalette.Brush("Muted"), FontSize = 12, Margin = new(0,0,0,10) });
-        if (map.Battle == 0) MapText.Text(details, "No event in the game starts a battle on this map. Some belong to quests that are listed in the game's data but never offered.");
+        if (map.Battle == 0) MapText.Text(details, "No battle is linked to this map. Some unused maps belong to unavailable quests.");
         else DrawBattleDetails(map,document,selection,placed,arrivals,deployList,talkNames,actions);
         MapText.Section(details,"Terrain");
         foreach (string name in TerrainData.TerrainGroups.Distinct().Where(used.Contains))
             Legend(name, new SolidColorBrush(TerrainColors.GetValueOrDefault(name,Colors.LightGray)), new SolidColorBrush(Color.FromArgb(90,0,0,0)),0,1);
+    }
+
+    private static TextBlock MarkerText(string text, double size)
+    {
+        var label = new TextBlock { Text = text, Foreground = Brushes.Black, FontSize = size, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        TextOptions.SetTextFormattingMode(label, TextFormattingMode.Display);
+        return label;
     }
 
     private void DrawSelectionOutline(MapGeometry geometry, int x, int y)
@@ -157,10 +167,10 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
     private void DrawBattleDetails(BattleMap map, MapEditorDocument document, MapSelectionState selection, List<MapPlacedUnit> placed,
         List<MapArrivalUnit> arrivals, IReadOnlyList<(int X,int Y)> deployList, Func<int,string> talkNames, MapRenderActions actions)
     {
-        MapText.Section(details,"Event spots");
+        MapText.Section(details,"Map events");
         if (map.Spots.Count == 0) MapText.Text(details,"None");
         for (int i = 0; i < map.Spots.Count; i++) { var s = map.Spots[i]; MapText.Text(details,$"{i+1}. {s.Name} at {s.X}, {s.Y}{(s.Unit != 0 ? " (one character only)" : "")}"); }
-        MapText.Section(details,"Units at the start");
+        MapText.Section(details,"Starting units");
         if (deployList.Count > 0) MapText.Text(details,$"Deployment spaces: {deployList.Count}{(document.Session?.IsEdited(EditSession.Deployments,map.Top) == true ? " (edited)" : "")}");
         if (map.Battle > 0) actions.DeploymentControls(map,deployList.Count);
         var everyUnit = document.AllUnits(map);
@@ -185,7 +195,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
             var named = team.Where(p => p.Named).Select(p => p.Name).Distinct().ToList();
             MapText.Text(details,$"{TeamName(team.Key)}: {team.Count()} {(team.Count() == 1 ? "unit" : "units")}{(named.Count > 0 ? ", led by " + string.Join(", ",named) : "")}");
         }
-        if (placed.Count == 0) MapText.Text(details,"No starting army. Units arrive through events.");
+        if (placed.Count == 0) MapText.Text(details,"No units start on this map. Units arrive through events.");
         if (placed.Count > 0 || deployList.Count > 0)
             foreach (var (label,team,boxed) in new[] { ("Deployment space",0,false), ("Enemy unit",1,true), ("Unit of another army",2,true), ("Leader or boss (gold border)",1,true) })
             {
@@ -194,13 +204,14 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
             }
         if (arrivals.Count > 0)
         {
-            MapText.Section(details,"Later arrivals");
+            MapText.Section(details,"Reinforcements");
             foreach (var when in arrivals.GroupBy(a => When(a.Place,talkNames)).OrderBy(g => g.Min(a => a.Place.Turn ?? int.MaxValue)).ThenBy(g => g.Key))
             {
                 var names = when.GroupBy(a => a.Name).Select(g => g.Count() > 1 ? $"{g.Key} ({g.Count()})" : g.Key);
                 MapText.Text(details,$"{char.ToUpperInvariant(when.Key[0])}{when.Key[1..]}: {string.Join(", ",names)}");
             }
-            Legend("Reinforcement turn",Brushes.White,new SolidColorBrush(TeamColor(1)),3,2);
+            foreach (int team in arrivals.Select(a => a.Place.Team).Select(t => t >= 2 ? 2 : t).Distinct().Order())
+                Legend(team switch { 0 => "Allied reinforcements", 1 => "Enemy reinforcements", _ => "Other reinforcements" }, Brushes.White, new SolidColorBrush(TeamColor(team)), 3, 2);
         }
         MapText.Section(details,"Armies");
         var ids = document.BattleArmies.GetValueOrDefault(map.Battle) ?? [];

@@ -3,6 +3,8 @@ using System.Buffers.Binary;
 using System.Text;
 
 int passed = 0, failed = 0;
+if (args is ["--animation-disc-sweep", var animationDisc, var animationReport])
+    return AnimationDiscSweep.Run(animationDisc, animationReport);
 if (args is ["--unit-placement-integration", var fixtureFolder])
     return UnitPlacementIntegration.Run(fixtureFolder);
 if (args is ["--english-help-real", var englishHelpDisc])
