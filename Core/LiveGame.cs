@@ -27,7 +27,7 @@ public sealed record LiveBattle(string Name, int Battle, string Title = "")
 public sealed class LiveGame : IDisposable
 {
     public const int DefaultPort = 28011;
-    private const byte Read32 = 2, Read64 = 3, Write32 = 6, MsgId = 12, MsgStatus = 15;
+    private const byte Read8 = 0, Read16 = 1, Read32 = 2, Read64 = 3, Write32 = 6, MsgId = 12, MsgStatus = 15;
     private const uint PoolStart = 0x01D00000, PoolEnd = 0x02000000, RecordLength = 0xB0, ItemList = 0x7C;
     private const int Tag = 4, ChunkLength = 0x1000;
     private readonly TcpClient client;
@@ -62,7 +62,13 @@ public sealed class LiveGame : IDisposable
         {
             stream.Write(message);
             var head = ReadExactly(4);
-            var body = ReadExactly(BinaryPrimitives.ReadInt32LittleEndian(head) - 4);
+            int size = BinaryPrimitives.ReadInt32LittleEndian(head);
+            if (size is < 5 or > 450000)
+            {
+                Dispose();
+                throw new IOException("Invalid PINE reply length.");
+            }
+            var body = ReadExactly(size - 4);
             if (body.Length == 0 || body[0] != 0) throw new IOException("PCSX2 refused the request.");
             return body[1..];
         }
@@ -98,20 +104,39 @@ public sealed class LiveGame : IDisposable
     /// <summary>True while the game is running (not paused or shut down).</summary>
     public bool Running() => BinaryPrimitives.ReadInt32LittleEndian(Call([MsgStatus])) == 0;
 
-    /// <summary>Reads memory in batches of 64-bit reads.</summary>
+    // Use aligned reads without extending the requested range.
+    private static int ReadWidth(uint address, int remaining) =>
+        remaining >= 8 && address % 8 == 0 ? 8 :
+        remaining >= 4 && address % 4 == 0 ? 4 :
+        remaining >= 2 && address % 2 == 0 ? 2 : 1;
+
+    /// <summary>Reads exactly the requested memory range in batches.</summary>
     public byte[] ReadRange(uint address, int length)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        if ((ulong)address + (ulong)length > (1UL << 32))
+            throw new ArgumentOutOfRangeException(nameof(length));
         var result = new byte[length];
-        for (int at = 0; at < length; at += ChunkLength)
+        for (int at = 0; at < length;)
         {
-            int n = Math.Min(ChunkLength, length - at) & ~7;
-            var payload = new byte[n / 8 * 5];
-            for (int i = 0; i < n / 8; i++)
+            int n = Math.Min(ChunkLength, length - at);
+            // An unaligned start and a partial tail need at most six smaller reads.
+            bool wholeWords = (address + (uint)at) % 8 == 0 && n % 8 == 0;
+            var payload = new byte[(n / 8 + (wholeWords ? 0 : 6)) * 5];
+            int used = 0;
+            for (int offset = 0; offset < n;)
             {
-                payload[i * 5] = Read64;
-                BinaryPrimitives.WriteUInt32LittleEndian(payload.AsSpan(i * 5 + 1), (uint)(address + at + i * 8));
+                uint current = address + (uint)(at + offset);
+                int width = ReadWidth(current, n - offset);
+                payload[used] = width switch { 8 => Read64, 4 => Read32, 2 => Read16, _ => Read8 };
+                BinaryPrimitives.WriteUInt32LittleEndian(payload.AsSpan(used + 1), current);
+                used += 5;
+                offset += width;
             }
-            Call(payload).AsSpan(0, n).CopyTo(result.AsSpan(at));
+            var reply = Call(used == payload.Length ? payload : payload.AsSpan(0, used).ToArray());
+            if (reply.Length != n) throw new IOException("Unexpected PINE read length.");
+            reply.CopyTo(result, at);
+            at += n;
         }
         return result;
     }

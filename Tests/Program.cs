@@ -205,6 +205,7 @@ PromotionEditingTests.Run(Test);
 PromotionPredicateTests.Run(Test);
 PromotionQuestWindowTests.Run(Test);
 LiveRuleReportingTests.Run(Test);
+PineReadTests.Run(Test);
 MipsAssemblyTests.Run(Test);
 MapEditsTests.Run(Test);
 MapPresentationTests.Run(Test);
