@@ -128,7 +128,7 @@ public static class RandomizerPlanCheck
                         StatBonuses = swept.StatBonuses! with { UnitIds = ids.Where(_ => rng.Next(2) == 0).ToArray() } };
                     var p = RandomizerPlans.Preview(new EditSession(disc), swept, null);
                     plans++; problems += p.Problems.Count;
-                    lostSlots += p.Warnings.Count(w => w.Contains("could not be used", StringComparison.Ordinal));
+                    lostSlots += p.Warnings.Count(w => w.Contains("couldn't be used", StringComparison.Ordinal));
                     zeroWarnings += p.Warnings.Count(w => w.Contains("would become 0", StringComparison.Ordinal));
                     foreach (var problem in p.Problems) Console.WriteLine($"    sweep problem ({presetName} {seed}): {problem.Character}: {problem.Reason}");
                 }
