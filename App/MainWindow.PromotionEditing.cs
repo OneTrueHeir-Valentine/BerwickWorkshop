@@ -14,7 +14,7 @@ public partial class MainWindow
         AddSection(PromotionDetails, "Destination class (experimental)");
         if (!PromotionDestinations.Supports(path.UnitId))
         {
-            AddText(PromotionDetails, "This character's promotion events have not been verified for editing. The destination is read-only.");
+            AddText(PromotionDetails, "The promotion class is read-only until its events are verified for editing.");
             return;
         }
         PromotionDestinationBinding binding;
@@ -26,9 +26,9 @@ public partial class MainWindow
         }
         AddText(PromotionDetails, $"Original class: 0x{path.DestinationClassId:X2}. Project class: 0x{binding.Destination:X2}. "
             + $"Changes events {binding.CallerEvent} and {binding.ApplicationEvent} together. Undo restores both.");
-        AddText(PromotionDetails, "Only classes listed in original event 237 are available. "
-            + "Check class caps, item rewards, mounts, story flags, scenes and promotion requirements for compatibility. "
-            + "The ceremony, equipment and rewards do not change.");
+        AddText(PromotionDetails, "Only classes supported by the original promotion requirements are listed. "
+            + "Before testing, check the new class's proficiency caps, weapon access, mount and promotion requirements. Check the original rewards and story events too. "
+            + "Changing the destination does not change the ceremony, equipment or rewards.");
         var candidates = session.EditedClasses().Where(c =>
         {
             try { _ = PromotionPredicates.Read(c.Id, session.OriginalEventScript(237)!); return true; }
@@ -47,9 +47,9 @@ public partial class MainWindow
             var cls = session.EditedClasses().First(c => c.Id == target);
             var oldClass = session.EditedClasses().FirstOrDefault(c => c.Id == binding.Destination);
             string warning = $"Change {path.CharacterName}'s destination to {cls.Name} (0x{target:X2})?\n\n"
-                + $"Both the eligibility caller ({binding.CallerEvent}) and class-change application ({binding.ApplicationEvent}) "
+                + $"The requirement event ({binding.CallerEvent}) and class change event ({binding.ApplicationEvent}) "
                 + "will be updated together. One Undo restores both.\n\n"
-                + $"Original scripted reward remains Iron Lance, and the town ceremony remains character-specific. "
+                + $"The character still receives the original Iron Lance reward and town ceremony. "
                 + "The new class's weapon access, mounted status and effective skills may differ.\n"
                 + $"Mount: {oldClass?.MountText ?? "unknown"} → {cls.MountText}. "
                 + $"Spear cap: {cls.WeaponCaps.FirstOrDefault(v => v.Weapon == "Spear")?.Value ?? 0}.\n\n"
@@ -80,7 +80,7 @@ public partial class MainWindow
             return;
         }
 
-        AddText(PromotionDetails, "Minimum level for this character. Shared proficiency and story requirements still apply.");
+        AddText(PromotionDetails, "Changes this character's level requirement only. Proficiency and story requirements still apply.");
         AddText(PromotionDetails, $"Original minimum: {path.MinimumLevel}. Project minimum: {binding.Level}.");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 8) };
         row.Children.Add(new TextBlock { Text = "Minimum level", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
@@ -105,7 +105,7 @@ public partial class MainWindow
         };
         row.Children.Add(apply);
         PromotionDetails.Children.Add(row);
-        AddText(PromotionDetails, "Existing saves may retain an earlier promotion quest. Workshop cannot tell whether the game has updated it.");
+        AddText(PromotionDetails, "A saved game may still have a promotion quest based on the old requirements. Check quest availability in the game.");
     }
 
     private void AddPromotionThresholdEditors(PromotionPath path)
@@ -121,13 +121,13 @@ public partial class MainWindow
         }
         if (fields.Count == 0)
         {
-            AddText(PromotionDetails, "No additional proficiency requirement in this destination branch.");
+            AddText(PromotionDetails, "No additional proficiency requirement has been found for this class.");
             return;
         }
         int projectClass = PromotionDestinations.TryCurrentTarget(session, path.UnitId) ?? path.DestinationClassId;
         var original = PromotionPredicates.Read(projectClass, session.OriginalEventScript(237)!);
         var roster = CharacterDecoder.LoadRoster().ToDictionary(c => c.Id, c => c.Name);
-        AddText(PromotionDetails, "These thresholds can be shared by multiple destinations. Each change lists its known affected characters; other inherited or computed callers may also be affected.");
+        AddText(PromotionDetails, "Changing a shared requirement affects other characters who use it. The confirmation lists known affected characters. Unlisted characters may also be affected.");
         foreach (var group in fields.GroupBy(f => (f.SourceClasses, f.RequireAll)))
         {
             AddText(PromotionDetails, $"{group.Key.SourceClasses}: {(group.Key.RequireAll ? "all requirements must be met" : "at least one requirement must be met")}.");
@@ -138,7 +138,7 @@ public partial class MainWindow
                     .Select(id => roster.GetValueOrDefault(id, $"Unit {id}")));
                 if (!field.Editable)
                 {
-                    AddText(PromotionDetails, $"{field.Name} >= {field.Minimum}. Editing this derived-stat requirement is not verified.");
+                    AddText(PromotionDetails, $"{field.Name} >= {field.Minimum}. This stat requirement is read-only.");
                     continue;
                 }
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
@@ -154,7 +154,7 @@ public partial class MainWindow
                 var cls = session.EditedClasses().FirstOrDefault(c => c.Id == startingClass);
                 int cap = cls?.WeaponCaps.FirstOrDefault(c => string.Equals(c.Weapon, field.Name, StringComparison.OrdinalIgnoreCase))?.Value ?? 0;
                 if (cls is not null && field.Minimum > cap)
-                    AddText(PromotionDetails, $"This exceeds the starting class {cls.Name}'s {field.Name} cap of {cap}. The actual qualifying source class may differ.");
+                    AddText(PromotionDetails, $"This exceeds the starting class {cls.Name}'s {field.Name} cap of {cap}. The character may qualify from another class.");
             }
         }
     }
@@ -169,7 +169,7 @@ public partial class MainWindow
         }
         if (value == field.Minimum) { Status.Text = "The promotion requirement is unchanged."; return; }
         if (MessageBox.Show(this,
-            $"Change the shared {field.Name} requirement from {field.Minimum} to {value}?\n\nKnown affected characters: {users}. Other inherited or computed callers may also be affected.",
+            $"Change the shared {field.Name} requirement from {field.Minimum} to {value}?\n\nKnown affected characters: {users}. Other characters may also be affected.",
             "Shared promotion requirement", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
         try
         {
