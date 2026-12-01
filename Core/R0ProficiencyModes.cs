@@ -5,8 +5,8 @@ using System.Text.Json.Serialization;
 namespace Berwick.Core;
 
 /// <summary>
-/// Starting proficiency and growth use distinct fields. The shared shield growth field is not three separate
-/// growth fields; item IDs alone do not establish class permissions.
+/// Starting weapon levels and weapon growth are different fields. The shared shield growth field isn't three fields, and item IDs alone don't
+/// tell you what a class can use.
 /// </summary>
 public enum R0ProficiencyTarget { StartingProficiencies, ProficiencyGrowths }
 public enum R0ProficiencyCompatibility { PreserveTrainedChannels, AllowClassPermittedChannels }
@@ -47,22 +47,22 @@ public sealed record R0ProficiencyProfile(
         "fireGrowth", "thunderGrowth", "windGrowth", "holyGrowth", "darkGrowth", "shieldGrowth"
     ];
     public static R0ProficiencyProfile StartingVariance(int seed = 1729) =>
-        new("Starting proficiency variance", R0StatAlgorithm.BoundedVariance,
+        new("Starting weapon level variation", R0StatAlgorithm.BoundedVariance,
             R0ProficiencyTarget.StartingProficiencies, R0ProficiencyCompatibility.PreserveTrainedChannels,
             seed, 5, 32, [], (string[])StartingKeys.Clone());
     public static R0ProficiencyProfile StartingBudget(int seed = 1729) =>
-        StartingVariance(seed) with { Name = "Starting proficiency budget", Mode = R0StatAlgorithm.BudgetRedistribution };
+        StartingVariance(seed) with { Name = "Starting weapon level total", Mode = R0StatAlgorithm.BudgetRedistribution };
     public static R0ProficiencyProfile GrowthVariance(int seed = 1729) =>
-        new("Proficiency growth variance", R0StatAlgorithm.BoundedVariance,
+        new("Weapon growth variation", R0StatAlgorithm.BoundedVariance,
             R0ProficiencyTarget.ProficiencyGrowths, R0ProficiencyCompatibility.PreserveTrainedChannels,
             seed, 2, 32, [], (string[])GrowthKeys.Clone());
     public static R0ProficiencyProfile GrowthBudget(int seed = 1729) =>
-        GrowthVariance(seed) with { Name = "Proficiency growth budget", Mode = R0StatAlgorithm.BudgetRedistribution };
+        GrowthVariance(seed) with { Name = "Weapon growth total", Mode = R0StatAlgorithm.BudgetRedistribution };
 
     public void Validate()
     {
         if (SchemaVersion is not (1 or KeepTrainedSchema) || StreamAlgorithm != R0SeedStreams.Algorithm)
-            throw new EditException("Unsupported R0 proficiency profile format or stream algorithm.");
+            throw new EditException("This weapon level profile uses a format this version can't read.");
         if (SchemaVersion == 1 && TrainedMinimum != 0)
             throw new EditException("A trained-level minimum needs a version 2 profile.");
         if (SchemaVersion == KeepTrainedSchema && TrainedMinimum is < 1 or > 15)
@@ -71,14 +71,14 @@ public sealed record R0ProficiencyProfile(
             throw new EditException("Use a short profile name without control characters.");
         if (!Enum.IsDefined(Mode) || !Enum.IsDefined(Target) || !Enum.IsDefined(Compatibility) ||
             Seed < 0 || MaximumChange is < 1 or > 50 || TransferAttempts is < 1 or > 512)
-            throw new EditException("Invalid proficiency algorithm, compatibility, seed, change bound or transfer count.");
+            throw new EditException("The weapon level profile has a bad method, version, seed, change limit or transfer count.");
         string[] allowed = Target == R0ProficiencyTarget.StartingProficiencies ? StartingKeys : GrowthKeys;
         if (Fields is null || UnitIds is null || Fields.Length is < 1 or > 14 ||
             UnitIds.Length > 2048 || Fields.Any(x => x is null || !allowed.Contains(x, StringComparer.Ordinal)) ||
             Fields.Distinct(StringComparer.Ordinal).Count() != Fields.Length)
-            throw new EditException("Choose unique proficiency fields supported by this target.");
+            throw new EditException("Choose each weapon level once, from the ones this character has.");
         if (Mode == R0StatAlgorithm.BudgetRedistribution && Fields.Length < 2)
-            throw new EditException("A proficiency budget requires at least two fields.");
+            throw new EditException("Moving points between weapon levels needs at least two of them.");
         if (UnitIds.Any(id => id is < 1 or > 65535) || UnitIds.Distinct().Count() != UnitIds.Length)
             throw new EditException("Choose valid, unique character IDs.");
     }
@@ -99,15 +99,15 @@ public static class R0ProficiencyProfileFiles
     }
     public static R0ProficiencyProfile FromJson(string json)
     {
-        if (Encoding.UTF8.GetByteCount(json) > 65536) throw new EditException("Proficiency profile exceeds 64 KiB.");
+        if (Encoding.UTF8.GetByteCount(json) > 65536) throw new EditException("The weapon level profile is over 64 KiB.");
         try
         {
             var p = JsonSerializer.Deserialize<R0ProficiencyProfile>(json, Options)
-                ?? throw new EditException("Empty proficiency profile.");
+                ?? throw new EditException("The weapon level profile is empty.");
             p.Validate();
             return p;
         }
-        catch (JsonException ex) { throw new EditException("Invalid proficiency profile: " + ex.Message); }
+        catch (JsonException ex) { throw new EditException("The weapon level profile can't be read: " + ex.Message); }
     }
     public static void SaveNew(string path, R0ProficiencyProfile profile)
     {
@@ -120,7 +120,7 @@ public static class R0ProficiencyProfileFiles
     }
     public static R0ProficiencyProfile Load(string path)
     {
-        if (new FileInfo(path).Length > 65536) throw new EditException("Proficiency profile exceeds 64 KiB.");
+        if (new FileInfo(path).Length > 65536) throw new EditException("The weapon level profile is over 64 KiB.");
         return FromJson(File.ReadAllText(path, Encoding.UTF8));
     }
 }
@@ -205,8 +205,7 @@ public static class R0ProficiencyRandomizer
     public static IReadOnlyList<R0ProficiencyChange> ZeroedTrainedChannels(R0ProficiencyPreview preview) =>
         preview.Changes.Where(c => c.BeforeRaw > 0 && c.AfterRaw == 0).ToList();
 
-    // A class cap describes maximum permitted proficiency. It is not, by itself,
-    // evidence that a previously untrained character can equip every listed item.
+    // A class cap is the most a weapon level can be. On its own it doesn't mean an untrained character can equip every item of that type.
     private static string CapField(string field)
     {
         string name = field.EndsWith("Level", StringComparison.Ordinal) ? field[..^5] : field[..^6];
@@ -233,7 +232,7 @@ public static class R0ProficiencyRandomizer
         var characters = session.Disc.Characters.OrderBy(c => c.Id).ToArray();
         var lookup = characters.ToDictionary(c => c.Id);
         if (profile.UnitIds.Any(id => !lookup.ContainsKey(id)))
-            throw new EditException("At least one selected character was not found in the original disc.");
+            throw new EditException("At least one selected character wasn't found in the original disc.");
         HashSet<int> selected = profile.UnitIds.Length == 0
             ? characters.Select(c => c.Id).ToHashSet() : profile.UnitIds.ToHashSet();
         var edits = new List<FieldEdit>();
@@ -255,7 +254,7 @@ public static class R0ProficiencyRandomizer
                 if (cap == 0 || (before == 0 && profile.Compatibility == R0ProficiencyCompatibility.PreserveTrainedChannels))
                 {
                     if (before > 0 && cap == 0)
-                        warnings.Add($"{unit.Name}: {fieldKeys[i]} was left unchanged because the {className} class cannot use it.");
+                        warnings.Add($"{unit.Name}: {fieldKeys[i]} was left unchanged because the {className} class can't use it.");
                     continue;
                 }
                 int maximum = Math.Min(resolved[i].Max, profile.Target == R0ProficiencyTarget.StartingProficiencies
@@ -276,7 +275,7 @@ public static class R0ProficiencyRandomizer
                 : R0ProficiencyMath.Redistribute(profile.Seed, table, unit.Id, eligibleFields,
                     current, minima, maxima, profile.MaximumChange, profile.TransferAttempts, step);
             if (profile.Mode == R0StatAlgorithm.BudgetRedistribution && current.Sum() != next.Sum())
-                throw new EditException("Per-character proficiency budget failed conservation.");
+                throw new EditException("A character's weapon level total changed when it shouldn't have.");
             for (int p = 0; p < indexes.Count; p++)
             {
                 if (current[p] == next[p]) continue;
@@ -287,7 +286,7 @@ public static class R0ProficiencyRandomizer
             }
         }
         if (profile.Compatibility == R0ProficiencyCompatibility.AllowClassPermittedChannels)
-            warnings.Add("Experimental: class caps do not prove weapon training, equipment permission, or story safety. Review every newly opened proficiency.");
+            warnings.Add("Experimental: being under the class cap doesn't mean the weapon can be trained, equipped, or is safe for the story. Check every newly opened weapon level.");
         return new R0ProficiencyPreview(profile.SchemaVersion, R0SeedStreams.Algorithm, session.Disc.Sha256,
             session.ChangeCount, profile, edits.AsReadOnly(), expected.AsReadOnly(),
             changes.AsReadOnly(), warnings.AsReadOnly());
@@ -299,16 +298,16 @@ public static class R0ProficiencyRandomizer
             preview.StreamAlgorithm != R0SeedStreams.Algorithm ||
             !string.Equals(preview.SourceSha256, session.Disc.Sha256, StringComparison.OrdinalIgnoreCase) ||
             preview.ChangeCountAtGeneration != session.ChangeCount)
-            throw new EditException("R0 proficiency source or project changed since preview. Regenerate first.");
+            throw new EditException("The disc or project changed since the preview. Preview again first.");
         foreach (var prior in preview.ExpectedValues)
             if (session.Value(prior.Table, prior.RecordId, prior.Field) != prior.Value)
-                throw new EditException("A proficiency value changed since preview. Regenerate first.");
+                throw new EditException("A weapon level changed since the preview. Preview again first.");
         var fresh = Preview(session, preview.Profile);
         if (!fresh.FieldEdits.SequenceEqual(preview.FieldEdits) ||
             !fresh.ExpectedValues.SequenceEqual(preview.ExpectedValues) ||
             !fresh.Changes.SequenceEqual(preview.Changes) ||
             !fresh.Warnings.SequenceEqual(preview.Warnings))
-            throw new EditException("R0 proficiency preview is no longer reproducible.");
+            throw new EditException("This preview can't be made again the same way. Preview again first.");
         // A level of zero still lets a character attack (with very low accuracy), so an older profile may do this, but only when
         // the user confirms it; version 2 profiles never do.
         if (ZeroedTrainedChannels(fresh).Count > 0 && !allowZeroedTrainedLevels)

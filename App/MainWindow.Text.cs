@@ -32,7 +32,7 @@ public partial class MainWindow
             catch(Exception ex) when (ex is IOException or InvalidDataException){discTexts=null;}
             TextKindBox.ItemsSource=kinds;TextKindBox.SelectedIndex=0;
         }
-        if(discTexts is not { } loaded || loaded.Texts.Count==0){TextGrid.ItemsSource=null;TextCount.Text="This disc's texts could not be read.";return;}
+        if(discTexts is not { } loaded || loaded.Texts.Count==0){TextGrid.ItemsSource=null;TextCount.Text="This disc's texts couldn't be read.";return;}
         int? selected=(TextGrid.SelectedItem as TextRow)?.Id;
         textRows=loaded.Texts.Select((t,i)=>new TextRow(i,t.Key,GameTexts.Kind(t),HelpEntryWords.IsItemHelp(t) ? HelpEntryWords.Status(t.Bytes) : t.Archive.Path==EnglishItemHelp.ArchivePath ? Flat(session?.Text(i) ?? (EnglishItemHelp.TryDecode(t.Bytes,out var help) ? help : HelpEntryWords.Display(t.Bytes))) : Flat(session?.Text(i) ?? loaded.FontOf(t)?.Decode(t.Bytes) ?? ""),session?.IsEdited(EditSession.Texts,i)==true)).ToList();
         string query=TextSearch.Text.Trim();
@@ -77,9 +77,9 @@ public partial class MainWindow
             AddPair(GameTextFields,"On the disc",safe ? (originalHelp.Length==0 ? "Empty description" : originalHelp) : HelpEntryWords.Display(entry.Bytes));
             if (!safe)
             {
-                AddText(GameTextFields,"This description contains unverified characters or controls and is read-only.");
+                AddText(GameTextFields,"This description has characters or control codes that haven't been checked yet, so it can't be edited.");
                 GameTextEditor.Visibility=ApplyGameTextButton.Visibility=RestoreGameTextButton.Visibility=Visibility.Collapsed;
-                GameTextNote.Text="Original encoded values are preserved."; return;
+                GameTextNote.Text="The original stored values are kept."; return;
             }
             string currentHelp=session?.Text(row.Id)??originalHelp;
             if(row.Edited) AddPair(GameTextFields,"In this project",currentHelp.Length==0 ? "Empty description" : currentHelp);
@@ -95,10 +95,10 @@ public partial class MainWindow
         {
             AddPair(GameTextFields,"Status",HelpEntryWords.Status(entry.Bytes));
             AddPair(GameTextFields,"Stored words",entry.Bytes.Length == 0 ? "None" : HelpEntryWords.Display(entry.Bytes));
-            AddText(GameTextFields,"Read-only: glyph meanings, control sequences and in-game display are not fully verified. Stored words preserve the original bytes.");
+            AddText(GameTextFields,"Can't be edited yet: some characters, control codes and how it looks in the game haven't been checked. The original bytes are kept.");
             GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;
             RestoreGameTextButton.Visibility=session is not null && row.Edited?Visibility.Visible:Visibility.Collapsed;
-            GameTextNote.Text="Editing is not available for item help.";
+            GameTextNote.Text="Editing isn't available for item help.";
             return;
         }
         string original=loaded.FontOf(entry)?.Decode(entry.Bytes)??"";
@@ -106,7 +106,7 @@ public partial class MainWindow
         if (loaded.FontOf(entry) is not { } originalFont || !originalFont.CanEditLosslessly(entry.Bytes,entry.Archive.Codes) ||
             (session is not null && !originalFont.CanEditLosslessly(session.TextBytes(row.Id),entry.Archive.Codes)))
         {
-            AddText(GameTextFields,"This text has characters or formatting that cannot yet be preserved safely.");
+            AddText(GameTextFields,"This text has characters or formatting that can't be kept safely yet.");
             GameTextEditor.Visibility=ApplyGameTextButton.Visibility=Visibility.Collapsed;
             RestoreGameTextButton.Visibility=session is not null && row.Edited?Visibility.Visible:Visibility.Collapsed;
             GameTextNote.Text="This text is read-only."; return;
@@ -129,7 +129,7 @@ public partial class MainWindow
         if(discTexts is not { } loaded || TextGrid.SelectedItem is not TextRow row)return;
         if (loaded.Texts[row.Id].Archive.Path==EnglishItemHelp.ArchivePath)
         {
-            try { _=EnglishItemHelp.Encode(GameTextEditor.Text); GameTextNote.Text="Empty text clears the description. Check that longer text fits in the game; wording does not change item effects."; ApplyGameTextButton.IsEnabled=true; }
+            try { _=EnglishItemHelp.Encode(GameTextEditor.Text); GameTextNote.Text="Empty text clears the description. Check that longer text fits in the game; wording doesn't change item effects."; ApplyGameTextButton.IsEnabled=true; }
             catch(EditException ex) { GameTextNote.Text=ex.Message; ApplyGameTextButton.IsEnabled=false; }
             return;
         }
@@ -202,7 +202,7 @@ public partial class MainWindow
             new("Liked",EditSession.Dishes,DishData.Fields.Where(f=>f.Group=="Liked").ToList()),
             new("Neutral",EditSession.Dishes,DishData.Fields.Where(f=>f.Group=="Neutral").ToList()),
             new("Disliked",EditSession.Dishes,DishData.Fields.Where(f=>f.Group=="Disliked").ToList()),
-        ],"Amounts apply in the next battle. An effect set to None is left out. The random menu takes dishes by menu tier and never offers kind 4, the drinks. Only the original 46 effect codes are supported; arbitrary skill grants are not yet available."));
+        ],"Amounts apply in the next battle. An effect set to None is left out. The random menu takes dishes by menu tier and never offers kind 4, the drinks. Only the original 46 effect codes are supported; arbitrary skill grants aren't yet available."));
     }
     private void ApplyFurnitureList()
     {
@@ -335,7 +335,7 @@ public partial class MainWindow
             if(TerrainData.TerrainGroups[t]=="Blocked" && m.Costs[t]==TerrainData.Blocked){hidden++;continue;}
             AddPair(MovementFields,TerrainData.TerrainLabel(t),m.Cost(t));
         }
-        if(hidden>0) AddText(MovementFields,$"Walls and doors ({hidden} kinds) cannot be entered. Edit to open them up.");
+        if(hidden>0) AddText(MovementFields,$"Walls and doors ({hidden} kinds) can't be entered. Edit to open them up.");
         AddSection(MovementFields,"Classes with this movement type");
         AddText(MovementFields,row.ClassCount==0?"None":string.Join(", ",row.Classes));
         AddChangeList(MovementFields,ch=>ch.Id==m.Id && ch.Table==EditSession.Terrain,()=>session!.Revert(EditSession.Terrain,m.Id));

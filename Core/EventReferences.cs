@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>A literal event edge. Computed run-event targets are intentionally not inferred.</summary>
+/// <summary>A direct call from one event to another. Calls to a computed event number aren't followed.</summary>
 public sealed record EventCallEdge(int Caller, int Target);
 
 /// <summary>

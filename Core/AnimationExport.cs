@@ -19,13 +19,13 @@ public sealed record AnimationExportProgress(string Motion, int Completed, int T
 public static class AnimationExport
 {
     public const int SheetLimit = 4096;
-    public const string Limitations = "Exports the preview's body, weapon and shield layers. Effects and source alpha blending are not reproduced. Expanded canvases retain artwork beyond the original frame area. Legacy 288 by 288 output can clip it. The selected set and palette do not resolve every held-weapon variant.";
+    public const string Limitations = "Exports the preview's body, weapon and shield layers. Effects and alpha blending aren't reproduced. Expanded canvases keep art beyond the original frame. Legacy 288 by 288 output can clip it. The selected set and palette don't resolve every held-weapon variant.";
 
     public static AnimationMotionExport Plan(string motion, IReadOnlyList<AnimationFrame> frames,
         Func<int, AnimationImage> draw, bool crop, int sheetLimit = SheetLimit, CancellationToken cancellation = default)
     {
         if (!Regex.IsMatch(motion, @"\Am[0-9]+_[0-9]+\z", RegexOptions.CultureInvariant) || motion.Length > 40)
-            throw new EditException("The motion name is not valid for export.");
+            throw new EditException("The motion name isn't valid for export.");
         if (frames.Count == 0 || frames.Count > 65536 || sheetLimit < 1 || sheetLimit > SheetLimit)
             throw new EditException("The motion has no frames or is too large to export.");
         int originX = 0, originY = 0;
@@ -34,7 +34,7 @@ public static class AnimationExport
         {
             cancellation.ThrowIfCancellationRequested();
             var image = draw(frame.Picture); Validate(image);
-            if (width != 0 && (width != image.Width || height != image.Height || originX != image.OriginX || originY != image.OriginY)) throw new EditException("Animation frame sizes do not agree.");
+            if (width != 0 && (width != image.Width || height != image.Height || originX != image.OriginX || originY != image.OriginY)) throw new EditException("Animation frame sizes don't agree.");
             width = image.Width; height = image.Height; originX = image.OriginX; originY = image.OriginY;
             if (crop)
                 for (int y = 0; y < height; y++)
@@ -79,7 +79,7 @@ public static class AnimationExport
     private static void Validate(AnimationImage image)
     {
         if (image.Width <= 0 || image.Height <= 0 || image.Width > SheetLimit || image.Height > SheetLimit || image.Pixels.LongLength != (long)image.Width * image.Height * 4)
-            throw new EditException("The animation image dimensions are not valid.");
+            throw new EditException("The animation image dimensions aren't valid.");
     }
 
     public static void Write(string destination, AnimationExportSource source, IReadOnlyList<AnimationMotionExport> motions,
@@ -91,7 +91,7 @@ public static class AnimationExport
         foreach (var motion in motions)
         {
             if (!Regex.IsMatch(motion.Motion, @"\Am[0-9]+_[0-9]+\z", RegexOptions.CultureInvariant) || motion.Motion.Length > 40)
-                throw new EditException("The motion name is not valid for export.");
+                throw new EditException("The motion name isn't valid for export.");
             bool SafeFile(string file) => Regex.IsMatch(file, @"\A(?:frame|sheet)-[0-9]+\.png\z", RegexOptions.CultureInvariant);
             if (motion.Frames.Count == 0 || motion.Sheets.Count == 0 ||
                 motion.Frames.Any(f => !SafeFile(f.File)) || motion.Sheets.Any(s => !SafeFile(s.File)) ||
@@ -99,7 +99,7 @@ public static class AnimationExport
                 motion.Sheets.Any(s => s.Width <= 0 || s.Height <= 0 || s.Width > SheetLimit || s.Height > SheetLimit) ||
                 motion.Frames.Any(f => f.DurationTicks <= 0 || f.Width != motion.Crop.Width || f.Height != motion.Crop.Height ||
                     f.Width <= 0 || f.Height <= 0 || !motion.Sheets.Any(s => s.Page == f.Sheet && f.X >= 0 && f.Y >= 0 && f.X <= s.Width - f.Width && f.Y <= s.Height - f.Height)))
-                throw new EditException("The animation export layout is not valid.");
+                throw new EditException("The animation export layout isn't valid.");
         }
         destination = Path.GetFullPath(destination);
         string parent = Path.GetDirectoryName(destination) ?? throw new EditException("Choose an export folder.");
@@ -161,7 +161,7 @@ public static class AnimationExport
                 foreach (string folder in ownedFolders.AsEnumerable().Reverse()) Directory.Delete(folder, false);
             }
             catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
-            { throw new IOException($"Export stopped, but some partial files remain in {staging}.", original); }
+            { throw new IOException($"Export stopped, but some unfinished files are still in {staging}.", original); }
             throw;
         }
     }

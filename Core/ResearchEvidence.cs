@@ -1,17 +1,16 @@
 namespace Berwick.Core;
 
-/// <summary>Evidence for a source field's meaning, independent of write safety.</summary>
+/// <summary>How well a field's meaning is known, separate from whether it's safe to write.</summary>
 public enum EvidenceLevel { Verified, SourceObserved, Inferred, Unresolved, Conflicting }
 
-/// <summary>Write safety, independent of gameplay acceptance.</summary>
+/// <summary>Whether writing the field is safe, separate from testing in game.</summary>
 public enum EvidenceBinding { Bound, ExperimentalBound, Unbound, Conflicting }
 
-/// <summary>Gameplay verification status; parsing and fixture tests do not establish runtime behavior.</summary>
+/// <summary>Whether it's been tested in game. Parsing and fixture tests don't show how the game behaves.</summary>
 public enum EvidenceAcceptance { Untested, EnglishObserved, JapaneseObserved, BothObserved, Failed }
 
 /// <summary>
-/// Change provenance retained in projects and manifests. Experimental changes must not be promoted to
-/// Verified automatically.
+/// Where a change's knowledge comes from, kept in projects and manifests. Experimental changes never become Verified automatically.
 /// </summary>
 public sealed record ChangeEvidence(
     EvidenceLevel Interpretation,
@@ -36,15 +35,15 @@ public sealed record ChangeEvidence(
         || Binding != EvidenceBinding.Bound
         || Gameplay is not (EvidenceAcceptance.EnglishObserved or EvidenceAcceptance.JapaneseObserved or EvidenceAcceptance.BothObserved);
 
-    /// <summary>Default edit evidence: source-observed, not gameplay-verified.</summary>
+    /// <summary>Default for an edit: seen in the data, not tested in game.</summary>
     public static ChangeEvidence ForEdit(string table, string kind) =>
         new(EvidenceLevel.SourceObserved,
             table is EditSession.Scripts or EditSession.ScriptValues
                 ? EvidenceBinding.ExperimentalBound : EvidenceBinding.Bound,
             EvidenceAcceptance.Untested,
             kind == "Promotion"
-                ? "Source-bound promotion field; this project's changed value has not been accepted in both games."
-                : "Project change mapped to a source record; edited behavior is not game-accepted.");
+                ? "Source-bound promotion field; this project's changed value hasn't been accepted in both games."
+                : "Project change mapped to a source record; edited behavior isn't game-accepted.");
 }
 
 public sealed record ProjectEvidence(string Table, int Id, string Key, ChangeEvidence Status);

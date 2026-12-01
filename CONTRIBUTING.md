@@ -10,7 +10,7 @@ Keep changes focused. Source code for game formats and editing belongs in `Core`
 
 ## Source documentation
 
-Use comments to explain file formats, native instruction semantics, compatibility requirements and nonobvious invariants. Document the source and limits of reverse-engineering evidence. Avoid repeating the code in prose, and update comments when their implementation changes. Keep temporary task notes in issues or local working documents, not in source comments. User-facing help should explain the effect of a setting and any relevant limitations.
+Use comments to explain file formats, native instruction semantics, compatibility requirements and nonobvious invariants. Document the source and limits of reverse-engineering evidence. Avoid repeating the code in prose, and update comments when their implementation changes. Keep temporary task notes in issues or local working documents, not in source comments. User-facing help should explain what a setting changes, its original behavior and any restrictions. Put executable addresses and research evidence in technical notes where appropriate. Distinguish verified gameplay from static analysis, export checks and untested behavior.
 
 Preserve existing file line endings in focused changes. Keep line-ending normalization, formatting changes and behavior changes in separate reviews.
 

@@ -30,7 +30,7 @@ internal static class StartingPlacementWindowTests
                 Check(!buttons[0].IsEnabled && !buttons[1].IsEnabled, "An unverified unused record enabled an edit");
                 Check(panel.Children.OfType<TextBlock>().Any(text => text.Text.Contains("source slot")), "Loading refusal was hidden");
                 string label = choices.SelectedItem.ToString()!;
-                Check(choices.DisplayMemberPath == "Label" && label.Contains("record 1") && label.Contains("slot 2") && label.Contains("cannot be restored"),
+                Check(choices.DisplayMemberPath == "Label" && label.Contains("record 1") && label.Contains("slot 2") && label.Contains("can't be restored"),
                     "Duplicate names lack a distinct record label");
             }
             finally { window.Close(); }

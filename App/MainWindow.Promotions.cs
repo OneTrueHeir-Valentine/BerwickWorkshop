@@ -13,8 +13,7 @@ public partial class MainWindow
     private double promotionLastWidth = -1;
     private double promotionLastHeight = -1;
 
-    // Reflow the list above the details when the available tab width no longer fits both.
-    // Preserve manual splitter proportions on subsequent window resizes.
+    // Stack the list above the details when the tab gets too narrow for both. Keep a splitter position the user set when the window resizes again.
     private void PromotionSplit_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (PromotionListColumn is null || PromotionSplit is null || PromotionSplitter is null)
@@ -121,19 +120,19 @@ public partial class MainWindow
         }
         OtherClassChangeGrid.ItemsSource = catalogue.OtherClassChanges;
         OtherClassChangeStatus.Text = catalogue.OriginalSourceVerified
-            ? "Other class changes (read-only)."
-            : "Open a verified original ISO to view these class changes.";
+            ? "Other class changes (view only)."
+            : "Open an original ISO to see these class changes.";
         PromotionSourceText.Text = catalogue.SourceDescription
             + (session?.ChangeCount > 0 && catalogue.OriginalSourceVerified
-                ? " Editable fields show project values. Listed requirements are from the original game."
+                ? " Editable fields show your project settings. Original requirements are listed separately."
                 : "");
         int? prior = (PromotionGrid.SelectedItem as PromotionPath)?.UnitId;
         PromotionGrid.ItemsSource = promotionRows;
         PromotionCount.Text = catalogue.OriginalSourceVerified
-            ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
+            ? $"{promotionRows.Count} known promotions"
             : "Original promotion requirements are unavailable for this disc.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? catalogue.StoryPaths.Count > 0 ? "Story promotions are read-only. Some requirements still need checking." : "Story promotions still need checking for this edition."
+            ? catalogue.StoryPaths.Count > 0 ? "Story promotions can't be edited." : "Story promotions haven't been catalogued for this edition."
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
@@ -180,7 +179,7 @@ public partial class MainWindow
         if (path.StoryPromotion)
         {
             AddSection(PromotionDetails, "Requirements");
-            AddText(PromotionDetails, "This promotion takes place during a story event. Editing is not available yet.");
+            AddText(PromotionDetails, "This story promotion can't be edited yet.");
             foreach (var condition in path.KnownConditions) AddText(PromotionDetails, condition.Expression);
             AddSection(PromotionDetails, "What changes");
             foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
@@ -190,35 +189,46 @@ public partial class MainWindow
             AddPromotionClassComparison(path);
             return;
         }
-        AddSection(PromotionDetails, "Verification");
+        AddSection(PromotionDetails, "Status");
         AddText(PromotionDetails, path.Evidence == EvidenceLevel.Verified
-            ? "Promotion scripts traced. Not tested in game."
-            : "Only part of the promotion script has been traced.");
+            ? "Promotion events found. Not fully tested in game yet."
+            : "Some promotion events haven't been identified.");
         if (path.Evidence != EvidenceLevel.Verified)
-            AddText(PromotionDetails, "Some requirements are still unknown. Test any experimental edits in game.");
+            AddText(PromotionDetails, "Additional requirements may apply. Test any changes in the game.");
+        AddSection(PromotionDetails, "Original requirements");
+        AddText(PromotionDetails, $"Level {path.MinimumLevel} or higher. The character must be in the main team and not already in the destination class.");
+        var proficiency = path.KnownConditions.FirstOrDefault(c => c.Scope == "Shared destination, event 237");
+        if (proficiency is not null)
+        {
+            string ClassName(int id) => primary?.Classes.FirstOrDefault(c => c.Id == id)?.Name ?? $"Class {id}";
+            string requirements = proficiency.Expression;
+            if (path.DestinationClassId == 160)
+                requirements = requirements.Replace("IF current class 231 THEN ", $"From {ClassName(231)}: ")
+                    .Replace("; ELSE ", "\nFrom other classes: ").Replace(", including current class 158", "");
+            if (requirements.StartsWith("No other weapon level check"))
+                requirements = "No other weapon level requirement was found";
+            else if (requirements.StartsWith("Destination branch unverified"))
+                requirements = "The weapon level requirements for this class aren't confirmed";
+            requirements = requirements.Replace("Effective derived Mind", "Effective Mind")
+                .Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or ")
+                .Replace("(", "").Replace(")", "");
+            AddText(PromotionDetails, requirements + ".");
+        }
+        if (path.UnitId == 124)
+        {
+            AddText(PromotionDetails, "Chapter 10 must be complete. An additional story condition applies (see Technical notes).");
+            AddText(PromotionDetails, "Changing the campaign window alone won't remove the Chapter 10 requirement.");
+        }
+        AddText(PromotionDetails, "These are minimum requirements. Story and recruitment conditions may also apply; see Technical notes.");
         AddPromotionClassComparison(path);
         AddPromotionDestinationEditor(path);
         AddPromotionLevelEditor(path);
         AddPromotionThresholdEditors(path);
         AddPromotionWindowEditor(path);
-        AddSection(PromotionDetails, "Original requirements");
-        AddText(PromotionDetails, $"Level {path.MinimumLevel} or higher. The character must be in the main team and not already in the destination class.");
-        if (path.UnitId == 124)
-        {
-            AddText(PromotionDetails, "Bow 20 and Crossbow 20 or higher. Chapter 10 must be complete and event flag 214 must be set.");
-            AddText(PromotionDetails, "Changing the campaign window alone will not remove the Chapter 10 requirement.");
-        }
-        else
-        {
-            var proficiency = path.KnownConditions.FirstOrDefault(c => c.Scope == "Shared destination, event 237");
-            if (proficiency is not null)
-                AddText(PromotionDetails, proficiency.Expression.Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or "));
-        }
-        AddText(PromotionDetails, "Other story or recruitment requirements may apply. Expand event details below.");
         var details = new StackPanel();
-        PromotionDetails.Children.Add(new Expander { Header = "Event details", Content = details, Margin = new Thickness(0, 10, 0, 0) });
+        PromotionDetails.Children.Add(new Expander { Header = "Technical notes", Content = details, Margin = new Thickness(0, 10, 0, 0) });
         AddSection(details, "Original requirements");
-        AddText(details, "All groups must pass. For an OR group, any one condition is enough.");
+        AddText(details, "AND means all listed conditions must be met. OR means at least one must be met.");
         foreach (var condition in path.KnownConditions)
         {
             AddText(details, condition.Scope);
@@ -241,7 +251,7 @@ public partial class MainWindow
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
             AddSection(details, "Quest and ceremony data");
-            AddText(details, "Quest table checked on both original editions. Scripts, quest refresh and gameplay still need comparison.");
+            AddText(details, "Quest data matches both original editions. Some event behavior and quest refresh timing still need testing.");
             AddPair(details, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
             AddPair(details, "Promotion event", $"{native.ApplicationText} / {native.ApplicationHash}");
             if (native.IntroEvent is int intro)
@@ -253,18 +263,18 @@ public partial class MainWindow
                 AddPair(details, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
             AddText(details, native.ResearchNote);
             if (!native.ResolvedApplication)
-                AddText(details, "The application event could not be identified. Its address cannot be edited.");
+                AddText(details, "The event that applies this promotion hasn't been found, so its address can't be edited.");
         }
         AddSection(details, "Shared destination");
-        AddText(details, "Units known to use this destination: " + string.Join(", ", path.ConfirmedDestinationUsers
+        AddText(details, "Known promotions to this class: " + string.Join(", ", path.ConfirmedDestinationUsers
             .Select(id => CharacterDecoder.LoadRoster().FirstOrDefault(c => c.Id == id)?.Name ?? $"Unit 0x{id:X3}")) + ".");
         AddText(details, "Other units may promote to this class.");
         AddSection(details, "Effects on later events");
         if (path.KnownConsequences.Count == 0) AddText(details, "Not fully traced.");
         else foreach (var detail in path.KnownConsequences) AddText(details, detail);
-        AddSection(details, "Still to check");
+        AddSection(details, "Unverified details");
         foreach (var unknown in path.UnresolvedConditions) AddText(details, unknown);
-        AddSection(details, "Live eligibility");
-        AddText(details, "This page does not check whether a character can promote in your current save.");
+        AddSection(details, "Current save");
+        AddText(details, "Workshop doesn't read promotion progress from your save.");
     }
 }

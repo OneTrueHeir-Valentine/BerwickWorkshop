@@ -32,7 +32,7 @@ public static class EnglishItemHelp
         {
             int word = Glyphs.IndexOf(text[i]);
             if (word < 0) word = text[i] switch { ' ' => 0x50, '+' => 0x4a, '/' => 0x4b, '%' => 0x4d, '?' => 0x41, ':' => 0x42, '(' => 0x44, ')' => 0x45, '\n' => 0x8300, _ => -1 };
-            if (word < 0) throw new EditException($"The English item-help font does not have a verified mapping for '{text[i]}'.");
+            if (word < 0) throw new EditException($"The English item help font has no known character for '{text[i]}'.");
             BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(i * 2), (ushort)word);
         }
         return bytes;

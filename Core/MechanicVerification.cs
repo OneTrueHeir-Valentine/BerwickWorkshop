@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Verification of an editable change, distinct from evidence about the original formula.</summary>
+/// <summary>Whether a change to a setting has been tested, separate from what's known about the original formula.</summary>
 public enum VerificationClassification { Unreviewed, Experimental, StaticallyVerified, GameplayVerified }
 
 public sealed record MechanicVerificationStatus(
@@ -9,20 +9,20 @@ public sealed record MechanicVerificationStatus(
     public string Label => Classification switch
     {
         VerificationClassification.Experimental => "Experimental",
-        VerificationClassification.StaticallyVerified => "Statically verified",
-        VerificationClassification.GameplayVerified => "Gameplay verified in an earlier candidate (selected settings)",
-        _ => "Verification not reviewed"
+        VerificationClassification.StaticallyVerified => "Checked in the game's code",
+        VerificationClassification.GameplayVerified => "Tested in game in an earlier build (some settings)",
+        _ => "Not checked"
     };
 
     public string Description => (ExportTested ? Label + " · Export tested" : Label) +
         (PriorGameplayReported && Classification != VerificationClassification.GameplayVerified
-            ? ". Earlier in-game confirmation reported; specific settings not documented." : "") +
-        (CombinedGameplayVerified ? ". Combined gameplay verified." : ". Combined gameplay verification pending.");
+            ? ". Reported as working in game earlier; which settings wasn't recorded" : "") +
+        (CombinedGameplayVerified ? ". Tested together in game." : ". Not tested together in game yet.");
 }
 
 public static class MechanicVerification
 {
-    // Classify edited settings independently of original-formula research and build results.
+    // Classify edited settings separately from research on the original formula and from build results.
     public static MechanicVerificationStatus ForRule(int id) => id switch
     {
         10 or 246 or 257 => new(VerificationClassification.GameplayVerified, true, false, true),

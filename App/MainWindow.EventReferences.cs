@@ -63,7 +63,7 @@ public partial class MainWindow
         EventReferencesStatus.Text = $"Direct calls: {found.Callers(number).Count} callers, "
             + $"{found.Calls(number).Count} called events. {found.IndexedEvents:N0} events indexed. "
             + $"{found.DynamicCallers.Count} events use calls with unknown targets; "
-            + $"{found.UnreadableEvents.Count} could not be parsed. Some calls run only under certain conditions.";
+            + $"{found.UnreadableEvents.Count} couldn't be parsed. Some calls run only under certain conditions.";
     }
 
     private void EventCommandSearchChanged(object sender, TextChangedEventArgs e)
@@ -84,7 +84,7 @@ public partial class MainWindow
         int? previous = EventCommandList.SelectedValue as int?;
         EventCommandList.ItemsSource = rows;
         if (previous is int id) EventCommandList.SelectedValue = id;
-        EventCommandStatus.Text = $"{rows.Count} commands found. Double-click an event to open it. Script references do not confirm what happens in game.";
+        EventCommandStatus.Text = $"{rows.Count} commands found. Double-click an event to open it. Script references don't confirm what happens in game.";
     }
 
     private void EventCommandChanged(object sender, SelectionChangedEventArgs e)
@@ -93,7 +93,7 @@ public partial class MainWindow
             || EventCommandList.SelectedValue is not int command) return;
         var found = eventReferenceIndex.EventsUsingCommand(command);
         EventCommandSiteList.ItemsSource = found.Select(n => new Choice(n, $"Event {n}")).ToList();
-        EventCommandStatus.Text = $"Command 0x{command:X}: {found.Count} events use this command. When it runs is not confirmed.";
+        EventCommandStatus.Text = $"Command 0x{command:X}: {found.Count} events use this command. When it runs isn't confirmed.";
     }
 
     private void EventReferenceNavigate(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -101,7 +101,7 @@ public partial class MainWindow
         if (sender is not ListBox { SelectedValue: int number } || events is not { } library) return;
         if (!library.Numbers.Contains(number))
         {
-            Status.Text = $"Event {number} is referenced but is not present on this disc.";
+            Status.Text = $"Event {number} is referenced but isn't present on this disc.";
             return;
         }
         ShowEventList(library.Numbers, $"{library.Numbers.Count:N0} events");

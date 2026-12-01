@@ -20,7 +20,7 @@ internal static class EventCallFactsTests
             Check(EventCallFacts.Fingerprint(original.Reverse().ToArray()) == facts.GraphSha256, "Source enumeration order changed the proof");
             var edited = original.ToArray();
             edited[2] = edited[2] with { Nodes = [Preload(7)] };
-            Check(Analyze(edited, facts).Problems.Any(problem => problem.Contains("active scripts differ")), "Edited scripts reused the proof or lacked an explanation");
+            Check(Analyze(edited, facts).Problems.Any(problem => problem.Contains("scripts in use are different")), "Edited scripts reused the proof or lacked an explanation");
             edited = original.ToArray();
             edited[1] = edited[1] with { Archive = 99 };
             Check(Analyze(edited, facts).Problems.Count > 0, "Changed archive relationships reused the proof");

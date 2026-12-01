@@ -85,7 +85,7 @@ public static class DependencyChecks
                 if (!items.TryGetValue(itemId, out var item)) continue;
                 string? reason = null;
                 if (item.Type is >= 18 and <= 20 && (cls.ShieldSizes & (1 << (item.Type - 18))) == 0)
-                    reason = "its class does not allow this shield size";
+                    reason = "its class doesn't allow this shield size";
                 // Only exact category matches are checked here; special weapon types need their own permission rules.
                 var cap = ClassFields.Fields.FirstOrDefault(f => f.Group == "Weapon level caps" && f.Label.Equals(item.Category, StringComparison.OrdinalIgnoreCase));
                 if (cap is not null && session.Value(EditSession.Classes, unit.Class, cap.Key) == 0) reason = "its class has a zero weapon cap for this category";
@@ -99,7 +99,7 @@ public static class DependencyChecks
         {
             var rule = GameRules.ById(id);
             if (rule.Decode(session.Table(EditSession.Rules).Records[id].Span) is null)
-                issues.Add(new("Error", "rule-original", $"The original instructions for {rule.Name} are not recognized.", EditSession.Rules, id));
+                issues.Add(new("Error", "rule-original", $"The original instructions for {rule.Name} aren't recognized.", EditSession.Rules, id));
             var words = rule.Encode(session.Value(EditSession.Rules, id, rule.Key));
             for (int i = 0; i < rule.Sites.Count; i++)
             {

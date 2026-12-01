@@ -107,7 +107,7 @@ public partial class MainWindow
             AnimationCount.Text=$"{choices.Count-unused.Count} classes, {onDisc.Count} animation sets on the disc, {unused.Count} not used by any class";
             if(choices.Count>0)AnimationList.SelectedIndex=0;
         }
-        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){if(!closing && events==library)AnimationCount.Text="The battle animations could not be read from this disc.";}
+        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){if(!closing && events==library)AnimationCount.Text="Couldn't read the battle animations from this disc.";}
     }
 
     private async Task<AnimationSet?> AnimationSetFor(int number)
@@ -203,7 +203,7 @@ public partial class MainWindow
                 for(int c=1;c<=table.ClassCount;c++)
                     if(table.Sets(c).Any(r=>animationMotions.TryGetValue(r.Value,out var need) && need.Count>0 && AnimationSet.Covers(have,need)))fits.Add(ClassTitle(c));
                 Heading("Has every motion of a set used by");
-                Line(fits.Count==0?"No class: every class plays a motion this set does not have.":fits.Count<=12?string.Join(", ",fits)+".":$"{string.Join(", ",fits.Take(12))} and {fits.Count-12} more.",fits.Count==0);
+                Line(fits.Count==0?"No class: every class plays a motion this set doesn't have.":fits.Count<=12?string.Join(", ",fits)+".":$"{string.Join(", ",fits.Take(12))} and {fits.Count-12} more.",fits.Count==0);
             }
             sets.Add(new Choice(-value,SetLabel(-value)));
         }
@@ -314,7 +314,7 @@ public partial class MainWindow
             var needed=animationMotions.TryGetValue(original,out var m)?m:new HashSet<string>();
             var numbers=animationSetsOnDisc.Keys.Where(n=>n==original || n==current || animationMotions.TryGetValue(n,out var have) && have.Count>0 && AnimationSet.Covers(have,needed)).ToList();
             field=AnimationTable.SetField with {Choices=numbers.Select(n=>n==original?$"{SetLabel(n)} (the disc's)":named.Contains(n)?SetLabel(n):$"{SetLabel(n)} (no class uses it)").ToList(),ChoiceValues=numbers};
-            warning=$"Every unit this row applies to plays the chosen set. Only the {numbers.Count} sets that have every motion of {SetLabel(original)} are listed, because a battle stops when a class plays a motion its set does not have. Units keep their map sprites.";
+            warning=$"Every unit this row applies to plays the chosen set. Only the {numbers.Count} sets that have every motion of {SetLabel(original)} are listed, because a battle stops when a class plays a motion its set doesn't have. Units keep their map sprites.";
         }
         OpenEditor(new(View.Animations,AnimationTable.RowId(palette,classId,row),palette?"Color row":"Animation row",AnimationEditorPanel,AnimationDetails,AnimationEditButton,
             [new(text,palette?EditSession.AnimationPalettes:EditSession.AnimationSets,[field])],warning));
@@ -342,7 +342,7 @@ public partial class MainWindow
 
         if(set is null)
         {
-            Add("This set could not be read from the disc.");
+            Add("Couldn't read this animation set. Try selecting it again.");
             updatingAnimationSelectors=true;
             try
             {
@@ -355,7 +355,7 @@ public partial class MainWindow
 
         int weapon=number/10%100,variant=number%10;
         Add($"Class art {number/1000}, weapon art {(SetWeapons.TryGetValue(weapon,out var w)?w:weapon.ToString())}, variant {variant}.");
-        Add(set.HasFrames?$"{set.Motions.Count} motions: {string.Join(", ",set.Motions)}.":"This set has pictures but no frames, so it cannot be shown.");
+        Add(set.HasFrames?$"{set.Motions.Count} motions: {string.Join(", ",set.Motions)}.":"This set contains artwork but no display frames. A motion preview is unavailable.");
         Add(set.Palettes.Count==0?"No numbered palettes.":$"Palettes: {string.Join(", ",set.Palettes)}.");
 
         var colors=new List<Choice>{new(0,"Set's own colors")};
@@ -371,8 +371,7 @@ public partial class MainWindow
         foreach(int pal in set.Palettes.Where(p=>!colors.Any(c=>c.Value==p)))colors.Add(new Choice(pal,$"Palette {pal}"));
         var seen=new HashSet<string>();
 
-        // Populate the controls together, then initialize frames and bounds explicitly.
-        // WPF need not raise SelectionChanged when the motion name stays the same.
+        // Fill the controls together, then set up frames and bounds by hand: WPF doesn't raise SelectionChanged when the motion name stays the same.
         updatingAnimationSelectors=true;
         try
         {

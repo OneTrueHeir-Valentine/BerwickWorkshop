@@ -95,7 +95,7 @@ internal sealed class AnimationExportWindow : Window
             }
             catch (OperationCanceledException) { status.Text = "Export canceled. No completed export was created."; }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            { status.Text = "The animation could not be exported. " + ex.Message; }
+            { status.Text = "The animation couldn't be exported. " + ex.Message; }
             finally
             {
                 cancellation = null; progress.IsIndeterminate = false; cancel.Content = "Close";

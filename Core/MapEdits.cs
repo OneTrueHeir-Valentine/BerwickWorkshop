@@ -4,7 +4,7 @@ public sealed record MapArrivalEdit(
     Reinforcement Updated,
     IReadOnlyDictionary<(int Event, int Index), int> Numbers);
 
-/// <summary>Project changes initiated from the Maps editor. Rendering and UI state remain in App.</summary>
+/// <summary>Project changes made from the Maps editor. Drawing and UI state stay in App.</summary>
 public static class MapEdits
 {
     public static IReadOnlyDictionary<string, int> PlacementValues(
@@ -55,7 +55,7 @@ public static class MapEdits
     public static MapArrivalEdit PlanArrivalMove(BattleMap map, Reinforcement arrival, int x, int y)
     {
         if (arrival.Places is not { } at)
-            throw new EditException("This arrival's hex is not a plain number in its event, so it cannot be changed here.");
+            throw new EditException("This arrival's hex isn't a plain number in its event, so it can't be changed here.");
         if (x <= 0 || y <= 0 || x >= map.Width - 1 || y >= map.Height - 1 ||
             map.KindAt(x, y) == BattleMaps.Border)
             throw new EditException("A unit must arrive inside the map.");
@@ -149,7 +149,7 @@ public static class MapEdits
             var current = session.EventScript(opening) ?? library.Bytes(opening);
             updated = Deployment.AddOwnLimit(current, limit,
                 library.CommandNames ?? throw new EditException(
-                    "This battle's deployment limit cannot be edited because its command list is unavailable."));
+                    "This battle's deployment limit can't be edited because its command list is unavailable."));
         }
         checkEventFits(opening, updated);
         return (opening, session.SetScript(opening, updated));

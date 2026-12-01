@@ -37,7 +37,7 @@ internal static class NativePatchConflictTests
             var bad = new EditSession(badDisc);
             bad.Apply(EditSession.Rules, 10, new Dictionary<string, int> { [rule.Key] = 4 });
             try { Exporter.PatchesFor(bad, badDisc); }
-            catch (EditException ex) when (ex.Message.Contains("not recognized")) { return; }
+            catch (EditException ex) when (ex.Message.Contains("recognized")) { return; }
             throw new InvalidOperationException("Exporter accepted an unrecognized native source.");
         });
         test("Native rule plan requires all matching companion writes", () =>

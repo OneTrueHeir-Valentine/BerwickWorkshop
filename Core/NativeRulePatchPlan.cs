@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Checks that a native rule write set reconstructs one complete recognized setting.</summary>
+/// <summary>Checks that a rule's writes add up to one complete, known setting.</summary>
 public static class NativeRulePatchPlan
 {
     public static IReadOnlyList<string> Check(GameRule rule, ReadOnlySpan<byte> original, int setting, IReadOnlyList<NativePatchWrite> writes)
@@ -9,7 +9,7 @@ public static class NativeRulePatchPlan
         var desired = rule.EncodeBytes(setting);
         var issues = new List<string>();
         if (rule.Decode(original) is null)
-            issues.Add($"The original instructions for {rule.Name} are not recognized; choose a supported source before exporting.");
+            issues.Add($"The original instructions for {rule.Name} aren't recognized; choose a supported source before exporting.");
         var expectedOffsets = new HashSet<long>();
         for (int i = 0; i < rule.Sites.Count; i++)
         {

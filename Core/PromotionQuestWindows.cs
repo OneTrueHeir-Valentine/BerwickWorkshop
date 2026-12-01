@@ -24,7 +24,7 @@ public static class PromotionQuestWindows
         PromotionRequirements.RequireSource(session);
         var rule = RuleFor(unitId);
         if (!session.Disc.RuleWords.TryGetValue(rule.Id, out var original) || rule.Decode(original.Span) != rule.Default)
-            throw new EditException("The original promotion campaign window is not verified on this source.");
+            throw new EditException("The original promotion quest window can't be checked on this disc.");
         int current = session.Value(EditSession.Rules, rule.Id, rule.Key);
         rule.Encode(current);
         return (GameRules.RangeLow(current), GameRules.RangeHigh(current));
@@ -43,7 +43,7 @@ public static class PromotionQuestWindows
     private static (int Unit, int Quest, int Start, int End) Binding(int unitId)
     {
         var binding = Bindings.SingleOrDefault(b => b.Unit == unitId);
-        if (binding.Unit == 0) throw new EditException("This unit has no verified promotion campaign window.");
+        if (binding.Unit == 0) throw new EditException("No checked promotion quest window was found for this unit.");
         return binding;
     }
 
@@ -59,7 +59,7 @@ public static class PromotionQuestWindows
         }
         return new GameRule(1000 + binding.Quest, $"promotionQuest{binding.Quest}Window",
             $"Promotion quest {binding.Quest} campaign window",
-            "Inclusive campaign counters for considering this promotion quest. Story, phase and quest-history conditions still apply. Existing saves can retain adopted candidates.",
+            "The campaign counter range (both ends included) when this promotion quest can come up. Story, phase and quest history still apply. Existing saves can keep quests they already picked up.",
             RuleKind.Range, 0, GameRules.RangeSetting(63, 63), GameRules.RangeSetting(binding.Start, binding.End), null,
             [new RuleSite(address, Encode, Decode) { Live = false }], confirmed: false,
             check: setting => GameRules.RangeLow(setting) > 63 || GameRules.RangeHigh(setting) > 63

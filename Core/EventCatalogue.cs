@@ -49,7 +49,7 @@ public sealed class EventCatalogue
                 words[i] = BinaryPrimitives.ReadInt32LittleEndian(data[(offset + i * 4)..]);
             int countIndex = kind == 0 ? 1 : 0;
             if (words[countIndex] != words.Length - countIndex - 1)
-                throw Invalid(slot, "payload word count does not match its length");
+                throw Invalid(slot, "payload word count doesn't match its length");
             int script = kind == 0 ? (int)((uint)words[0] >> 16) : words[1];
             if (script != 0 && !scripts.Contains(script))
                 throw Invalid(slot, "unresolved script target");
@@ -65,5 +65,5 @@ public sealed class EventCatalogue
     }
 
     private static EditException Invalid(int slot, string reason) =>
-        new($"Event catalogue slot {slot} is unsupported: {reason}.");
+        new($"Event catalogue slot {slot} can't be used: {reason}.");
 }

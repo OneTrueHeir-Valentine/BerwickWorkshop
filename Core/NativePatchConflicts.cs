@@ -1,9 +1,9 @@
 namespace Berwick.Core;
 
-/// <summary>A write to a native executable range, including its expected original bytes and owner.</summary>
+/// <summary>A write to the game program: its range, the original bytes it expects, and who owns it.</summary>
 public sealed record NativePatchWrite(string Owner, long Offset, byte[] Original, byte[] Replacement, string? SharedActivation = null);
 
-/// <summary>Only explicitly shared ranges with identical original and replacement bytes may overlap.</summary>
+/// <summary>Ranges may only overlap when they're declared shared and write the same bytes.</summary>
 public static class NativePatchConflicts
 {
     public static IReadOnlyList<string> Find(IEnumerable<NativePatchWrite> writes)
@@ -26,7 +26,7 @@ public static class NativePatchConflicts
             bool equal = a.Original.AsSpan(ai, length).SequenceEqual(b.Original.AsSpan(bi, length)) &&
                 a.Replacement.AsSpan(ai, length).SequenceEqual(b.Replacement.AsSpan(bi, length));
             if (!declared || !equal)
-                issues.Add($"{a.Owner} and {b.Owner} conflict at executable offset 0x{start:X}; their overlapping instructions are not a matching declared shared activation.");
+                issues.Add($"{a.Owner} and {b.Owner} conflict at executable offset 0x{start:X}; their overlapping instructions aren't a matching declared shared activation.");
         }
         return issues.AsReadOnly();
     }

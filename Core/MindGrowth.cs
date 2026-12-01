@@ -32,5 +32,5 @@ public static class MindGrowth
         growthRecord.Length > StoredByte && (growthRecord[StoredByte] & UnknownBit) != 0;
 
     public static string UnsupportedEncodingMessage(string character) =>
-        $"{character}'s Mind growth uses a stored form the editor does not support, so it cannot be changed. Other growth rates can still be edited.";
+        $"{character}'s Mind growth uses a stored form the editor doesn't support, so it can't be changed. Other growth rates can still be edited.";
 }

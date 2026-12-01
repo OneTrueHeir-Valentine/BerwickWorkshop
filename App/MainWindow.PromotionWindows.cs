@@ -21,7 +21,7 @@ public partial class MainWindow
         }
         var rule = PromotionQuestWindows.RuleFor(path.UnitId);
         AddText(PromotionDetails, $"Quest {PromotionQuestWindows.QuestFor(path.UnitId)}. Original campaign counters: {GameRules.RangeLow(rule.Default)} to {GameRules.RangeHigh(rule.Default)}, inclusive.");
-        AddText(PromotionDetails, "Campaign counter is separate from chapter and battle turn. Story gates, phase, quest history and offer priority are unchanged. Existing saves may retain a previously adopted quest.");
+        AddText(PromotionDetails, "The campaign counter is separate from the chapter and battle turn. Story conditions, phase, quest history and offer order don't change. Existing saves may keep a quest they already picked up.");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 8) };
         row.Children.Add(new TextBlock { Text = "Start", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         var start = new TextBox { Text = window.Start.ToString(CultureInfo.InvariantCulture), Width = 55 };

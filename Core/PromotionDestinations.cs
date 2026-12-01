@@ -17,8 +17,7 @@ public static class PromotionDestinations
     public static PromotionDestinationBinding Read(EditSession session, int unitId) =>
         ReadBinding(session, unitId, requireUnrelatedLiteralsUntouched: true);
 
-    // Reading a minimum level must not impose the stricter destination-write policy.
-    // Still verify the source, caller/application pair, and target identity.
+    // Reading a minimum level shouldn't need the stricter checks for changing the class. Still check the disc, the event pair and the target.
     internal static PromotionDestinationBinding ReadForRequirements(EditSession session, int unitId) =>
         ReadBinding(session, unitId, requireUnrelatedLiteralsUntouched: false);
 
@@ -27,19 +26,19 @@ public static class PromotionDestinations
     {
         PromotionRequirements.RequireSource(session);
         if (!Verified.TryGetValue(unitId, out var route))
-            throw new EditException("This unit's complete destination-edit binding has not been verified.");
+            throw new EditException("Changing this unit's promoted class hasn't been fully checked.");
         var caller = PromotionCatalogue.Caller(unitId);
         byte[] originalCaller = session.OriginalEventScript(caller.Event)
-            ?? throw new EditException("The original promotion eligibility caller is missing.");
+            ?? throw new EditException("The original promotion check event is missing.");
         byte[] originalApplication = session.OriginalEventScript(route.Application)
             ?? throw new EditException("The original promotion application event is missing.");
         var originalCallerTarget = CallerTarget(unitId, caller.Event, originalCaller);
         var originalApplicationTarget = ApplicationTarget(unitId, route.Town, route.Application, originalApplication);
         if (originalCallerTarget.Destination != caller.Target || originalApplicationTarget.Destination != caller.Target)
-            throw new EditException("The original promotion destination does not match the verified source.");
+            throw new EditException("The original promoted class doesn't match the original disc.");
 
         byte[] currentCaller = session.EventScript(caller.Event)
-            ?? throw new EditException("The promotion eligibility caller is missing.");
+            ?? throw new EditException("The promotion check event is missing.");
         byte[] currentApplication = session.EventScript(route.Application)
             ?? throw new EditException("The promotion application event is missing.");
         if (!PromotionRequirements.SameStructure(ScriptParser.Parse(originalCaller), ScriptParser.Parse(currentCaller))
@@ -49,7 +48,7 @@ public static class PromotionDestinations
         var candidate = CallerTarget(unitId, caller.Event, currentCaller);
         var actual = ApplicationTarget(unitId, route.Town, route.Application, currentApplication);
         if (candidate.Destination != actual.Destination)
-            throw new EditException("Eligibility and application target different classes; manual repair is required.");
+            throw new EditException("The check and the class change point at different classes; this needs fixing by hand.");
 
         if (requireUnrelatedLiteralsUntouched)
         {
@@ -74,8 +73,7 @@ public static class PromotionDestinations
         if (binding.Destination == destination) return false;
         if (!session.EditedClasses().Any(c => c.Id == destination))
             throw new EditException($"Destination class 0x{destination:X2} is absent from this source.");
-        // The shared proficiency helper must have a real matching destination branch.
-        // A fall-through success is not evidence of a valid promotion.
+        // The shared weapon level helper needs a real matching branch for the class. Falling through to success doesn't mean the promotion is valid.
         var shared = session.OriginalEventScript(237)
             ?? throw new EditException("The original shared promotion helper is missing.");
         _ = PromotionPredicates.Read(destination, shared);
@@ -87,7 +85,7 @@ public static class PromotionDestinations
         // Validate the new pair before mutating the edit session. A single Undo restores both.
         if (CallerTarget(unitId, binding.CallerEvent, caller).Destination != destination
             || ApplicationTarget(unitId, Verified[unitId].Town, binding.ApplicationEvent, application).Destination != destination)
-            throw new EditException("The coordinated promotion destination could not be verified.");
+            throw new EditException("The new promoted class failed its check.");
         return session.SetScripts(new Dictionary<int, byte[]>
         {
             [binding.CallerEvent] = caller, [binding.ApplicationEvent] = application
@@ -126,7 +124,7 @@ public static class PromotionDestinations
             }
         }
         Walk(nodes);
-        if (literal is null) throw new EditException($"Event {eventNumber} has no verified promotion destination argument.");
+        if (literal is null) throw new EditException($"Event {eventNumber} has no promoted class value Workshop can find.");
         return (candidate, PromotionRequirements.NumberIndex(nodes, literal));
     }
 
@@ -144,7 +142,7 @@ public static class PromotionDestinations
                 { Command: ScriptParser.RunEvent, Args: [[{ Command: ScriptParser.Number, Value: 188 }]] },
                 { Command: ScriptParser.RunEvent, Args: [[{ Command: ScriptParser.Number, Value: int scene }]] }
             ] || actor != unitId || scene != town)
-            throw new EditException($"Event {eventNumber} does not match its source-verified application route.");
+            throw new EditException($"Event {eventNumber} doesn't match how the original disc applies it.");
         return (target, PromotionRequirements.NumberIndex(nodes, value));
     }
 

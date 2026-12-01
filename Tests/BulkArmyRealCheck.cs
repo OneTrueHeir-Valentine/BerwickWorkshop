@@ -1,6 +1,6 @@
 using Berwick.Core;
 
-/// <summary>Exercise class and army recipes against a verified original, then compare the exported records byte for byte.</summary>
+/// <summary>Runs class and army recipes on an original disc, then compares the exported records byte for byte.</summary>
 public static class BulkArmyRealCheck
 {
     public static int Run(string iso, string folder)

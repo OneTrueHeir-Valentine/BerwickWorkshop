@@ -28,7 +28,7 @@ public static class TerrainKindData
     {
         new("avoid", "Avoid bonus", 0, 0, 32, -99, 99) { Signed = true },
         new("recovery", "Recovery while resting (%)", 0x10, 0, 32, -100, 100) { Signed = true },
-        new("flyersCannotStop", "Flyers cannot stop here", 0x14, 6, 1, 0, 1),
+        new("flyersCannotStop", "Flyers can't stop here", 0x14, 6, 1, 0, 1),
     });
 
     public static TerrainKindRecord Decode(int id, ReadOnlySpan<byte> row)

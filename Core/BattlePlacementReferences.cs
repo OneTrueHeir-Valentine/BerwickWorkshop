@@ -104,7 +104,7 @@ public sealed class BattlePlacementReferences
                         continue;
                     if (!EventLibrary.TryBattleMapLaunch(node, out int battle, out string file) || Path.GetFileName(file) != file)
                     {
-                        result.problems.Add($"Event {source.Number} has a computed or unsupported battle-map reference.");
+                        result.problems.Add($"Event {source.Number} refers to its battle map in a way Workshop can't follow.");
                         continue;
                     }
                     int mapArchive = findMap(file);
@@ -125,7 +125,7 @@ public sealed class BattlePlacementReferences
             var allBattles = mapEvents.Where(record => record.Battle > 0).Select(record => record.Battle).Union(result.mapArchives.Keys).ToArray();
             foreach (int battle in allBattles)
                 if (!result.mapArchives.ContainsKey(battle))
-                    result.problems.Add($"Battle {battle} has no resolved map; shared placement effects cannot be established.");
+                    result.problems.Add($"Battle {battle} has no resolved map; shared placement effects can't be established.");
             foreach (var record in mapEvents)
             {
                 if (!eventBattles.TryGetValue(record.Event, out var battles))
@@ -137,7 +137,7 @@ public sealed class BattlePlacementReferences
                 {
                     battles.UnionWith(allBattles);
                     if (record.Type == OpeningEventType)
-                        result.problems.Add("Global starting assignments cannot be edited safely.");
+                        result.problems.Add("Global starting assignments can't be edited safely.");
                 }
                 else
                     battles.Add(record.Battle);
@@ -188,7 +188,7 @@ public sealed class BattlePlacementReferences
         {
             string problem = $"Event {number} has an unresolved event call.";
             if (callFacts is not null && verifiedCalls.Count != callFacts.Calls.Count)
-                problem += " The active scripts differ from the verified original scripts.";
+                problem += " The scripts in use are different from the original ones.";
             if (!result.problems.Contains(problem))
                 result.problems.Add(problem);
         }
@@ -197,7 +197,7 @@ public sealed class BattlePlacementReferences
         {
             if (!events.TryGetValue(number, out var source) || path.Count >= 32 || !path.Add(number))
             {
-                result.problems.Add($"Opening event {opening} has a missing, cyclic or unsupported event call.");
+                result.problems.Add($"Opening event {opening} calls an event that's missing, loops back, or can't be followed.");
                 return;
             }
             VisitOpeningNodes(source, source.Nodes, battle, opening, conditional, path);
@@ -234,7 +234,7 @@ public sealed class BattlePlacementReferences
             }
             int army = int.Parse(ArmyFile.Match(file).Groups[1].Value);
             string? placementProblem = node.Args.Count == 5 && node.Args[3] is [{ Value: 0 or 1 }] && node.Args[4] is [{ Value: 0 or 1 }]
-                ? null : "The opening army command has unsupported loading parameters. New placement is unavailable.";
+                ? null : "The opening army command loads units in a way Workshop can't handle, so new positions aren't available.";
             result.assignments.Add(new(battle, opening, number, node.Offset, army, team, group, conditional) { PlacementProblem = placementProblem });
         }
 

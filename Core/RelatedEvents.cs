@@ -42,7 +42,7 @@ public static class RelatedEvents
             .Select(g => new RelatedRecordReference(g.Key.Record, g.Key.Id, string.Join("; ", g.Select(r => r.Reason).Distinct())))
             .ToArray();
 
-    /// <summary>Call only for a verified original promotion route. Edited scripts may have changed the relationship.</summary>
+    /// <summary>Only call for an original promotion route. Edited scripts may have changed it.</summary>
     public static IReadOnlyList<RelatedEvent> Promotion(PromotionPath path)
     {
         if (path.StoryPromotion) return path.StoryEvents;

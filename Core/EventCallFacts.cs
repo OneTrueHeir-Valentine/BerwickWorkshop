@@ -40,7 +40,7 @@ public sealed record EventCallFacts(string GraphSha256, IReadOnlyList<ComputedEv
             BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(12), source.EncodedBytes?.Length ?? -1);
             hash.AppendData(header);
             hash.AppendData(bytes);
-            // Retain header fields that the parsed view does not interpret.
+            // Keep header fields the parsed view doesn't use.
             if (source.EncodedBytes is { } encoded)
                 hash.AppendData(encoded.Span);
         }

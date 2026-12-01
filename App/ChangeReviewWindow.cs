@@ -28,7 +28,7 @@ internal sealed class ChangeReviewWindow : Window
         var heading = new StackPanel(); DockPanel.SetDock(heading, Dock.Top); root.Children.Add(heading);
         heading.Children.Add(new TextBlock { Text = "Review changes", FontSize = 26, FontWeight = FontWeights.SemiBold });
         heading.Children.Add(summary);
-        heading.Children.Add(new TextBlock { Text = "Checks cover known data dependencies and patch conflicts. Script behavior, learned skill unlocks and saved units still need playtesting. Export verifies the source disc and original bytes.",
+        heading.Children.Add(new TextBlock { Text = "This checks known data dependencies and patch conflicts. Script behavior, learned skills and saved units still need testing in game. Export checks the original disc and its bytes.",
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new(0, 0, 0, 12) });
         var filter = new DockPanel(); heading.Children.Add(filter);
         DockPanel.SetDock(category, Dock.Right); filter.Children.Add(category); filter.Children.Add(search);
@@ -71,7 +71,7 @@ internal sealed class ChangeReviewWindow : Window
                 Filter(); if (errors > 0) tabs.SelectedIndex = 1;
             }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException)
-            { summary.Text = "The review could not be completed. " + ex.Message; }
+            { summary.Text = "The review couldn't be completed. " + ex.Message; }
             finally { busy = false; }
         };
     }
@@ -99,7 +99,7 @@ internal sealed class ChangeReviewWindow : Window
             using var stream = new FileStream(picker.FileName, FileMode.CreateNew, FileAccess.Write, FileShare.None); stream.Write(json);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { MessageBox.Show(this, "The manifest could not be saved. Choose a new file name in a folder you can write to.", "Save manifest", MessageBoxButton.OK, MessageBoxImage.Information); }
+        { MessageBox.Show(this, "The manifest couldn't be saved. Choose a new file name in a folder you can write to.", "Save manifest", MessageBoxButton.OK, MessageBoxImage.Information); }
     }
     private static DataGrid Grid() => new() { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false };
     private static TextBox Detail() => new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalContentAlignment = VerticalAlignment.Top };

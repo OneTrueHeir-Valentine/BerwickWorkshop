@@ -89,7 +89,7 @@ internal sealed class IsoPatchesWindow : Window
         tabs.Items.Add(new TabItem { Header = "Make a patch", Content = make });
 
         var apply = new StackPanel { Margin = new(12) };
-        apply.Children.Add(Wrap("If the patch has a matching .json manifest, Workshop checks the input and output disc hashes. This verifies the files, not the patch author or gameplay. Without a manifest, use a supported original disc; the result may be unrecognized. Allow space for one extra ISO.", new(0, 0, 0, 8)));
+        apply.Children.Add(Wrap("If the patch has a matching .json manifest, Workshop checks the disc hashes before and after. That proves the files are right, not who made the patch or how it plays. Without a manifest, use an original disc, and the result may not be recognized. Leave room for one extra ISO.", new(0, 0, 0, 8)));
         apply.Children.Add(applySource.Panel);
         apply.Children.Add(applyPatch.Panel);
         apply.Children.Add(applyOutput.Panel);
@@ -150,11 +150,11 @@ internal sealed class IsoPatchesWindow : Window
 
     private void UpdateTool()
     {
-        const string choose = " Or select the official Windows x64 build of xdelta3 3.2.2 from github.com/jmacd/xdelta. Other builds are not accepted.";
+        const string choose = " Or select the official Windows x64 build of xdelta3 3.2.2 from github.com/jmacd/xdelta. Other builds aren't accepted.";
         toolText.Text = tool is not null
             ? tool.Path == bundled?.Path ? "xdelta3 3.2.2, included with Berwick Workshop (verified)." : $"xdelta3 3.2.2 (verified): {tool.Path}"
             : bundled?.State == BundledToolState.NotVerified
-                ? "The xdelta3 in Berwick Workshop's tools folder is not the verified 3.2.2 program, so it will not be run. Unzip the release download again into a new folder." + choose
+                ? "The xdelta3 in Berwick Workshop's tools folder isn't the expected 3.2.2 program, so it won't be run. Unzip the release download again into a new folder." + choose
                 : "xdelta3 is missing. Extract the full release archive and keep the tools folder next to Berwick Workshop.exe." + choose;
         foreach (var b in actions) b.IsEnabled = tool is not null && running is null;
     }
@@ -169,13 +169,13 @@ internal sealed class IsoPatchesWindow : Window
         makeEstimate.Text = images
             ? "Making a patch reads both images in full. The patch itself is usually small."
             : planningError is not null
-                ? $"The project cannot be exported: {planningError}"
+                ? $"The project can't be exported: {planningError}"
             : open is { } p
                 ? $"Project: {p.Title}, {p.ChangeCount} {(p.ChangeCount == 1 ? "change" : "changes")} to {p.Edition}. The patch will need the original {p.Edition} disc. The changes are first written to a temporary disc image next to the patch, about {new FileInfo(p.Path).Length / 1073741824.0:0.0} GB, which is deleted afterwards, so the drive needs that much free space."
                 : "Open a disc and make some changes first, or choose two disc images.";
         if (planningFailureDisplayed)
         {
-            result.Text = planningError is null ? "" : $"The project cannot be exported: {planningError}";
+            result.Text = planningError is null ? "" : $"The project can't be exported: {planningError}";
             if (planningError is null) planningFailureDisplayed = false;
         }
     }
@@ -193,7 +193,7 @@ internal sealed class IsoPatchesWindow : Window
         string sha = XdeltaPatches.HashFile(picker.FileName);
         if (!string.Equals(sha, XdeltaTool.Release322WindowsX64Sha256, StringComparison.OrdinalIgnoreCase))
         {
-            result.Text = "That program is not the official xdelta3 3.2.2 for Windows x64, so it will not be used. Nothing was run.";
+            result.Text = "That program isn't the official xdelta3 3.2.2 for Windows x64, so it won't be used. Nothing was run.";
             return;
         }
         tool = new XdeltaTool(picker.FileName, sha, "3.2.2");
@@ -232,10 +232,10 @@ internal sealed class IsoPatchesWindow : Window
             return;
         }
         var p = Project(out var planningError);
-        if (planningError is not null) { result.Text = $"The project cannot be exported: {planningError}"; planningFailureDisplayed = true; UpdateMake(); return; }
+        if (planningError is not null) { result.Text = $"The project can't be exported: {planningError}"; planningFailureDisplayed = true; UpdateMake(); return; }
         if (p is null) { result.Text = "Open a disc and make some changes first."; return; }
         Run("Making patch from the project", (t, ph) => XdeltaPatches.CreateFromProject(tool!, p.Path, p.Sha256, p.Changes, output, profile, t, ph),
-            m => $"Patch made from {p.Title}: {Path.GetFileName(output)} and its manifest.\nIt needs the original {p.Edition} disc ({m.SourceSha256[..12]}…) and gives the same disc image as exporting the project ({m.TargetSha256[..12]}…). Format: {m.Profile}. The project was not changed.");
+            m => $"Patch made from {p.Title}: {Path.GetFileName(output)} and its manifest.\nIt needs the original {p.Edition} disc ({m.SourceSha256[..12]}…) and gives the same disc image as exporting the project ({m.TargetSha256[..12]}…). Format: {m.Profile}. The project wasn't changed.");
     }
 
     private void Apply()
@@ -260,7 +260,7 @@ internal sealed class IsoPatchesWindow : Window
             var steps = patches.Select(p =>
             {
                 string sidecar = XdeltaPatches.ManifestPathFor(p);
-                if (!File.Exists(sidecar)) throw new EditException($"{Path.GetFileName(p)} has no manifest, so its place in the order cannot be checked.");
+                if (!File.Exists(sidecar)) throw new EditException($"{Path.GetFileName(p)} has no manifest, so its place in the order can't be checked.");
                 return (p, XdeltaPatches.ReadManifest(sidecar));
             }).ToList();
             return XdeltaPatches.ApplyChain(tool!, source, steps, output, t, ph);
@@ -272,7 +272,7 @@ internal sealed class IsoPatchesWindow : Window
         PatchedIdentity.ExpectedTarget => $"Done. {Path.GetFileName(r.Path)} matches the result the patch's manifest describes" +
                                           (r.Edition is { } e ? $" ({e})." : ".") + $"\nSHA-256 {r.Sha256}",
         PatchedIdentity.KnownEdition => $"Done. {Path.GetFileName(r.Path)} is {r.Edition}.\nSHA-256 {r.Sha256}",
-        _ => $"Done, but the result is not a disc Berwick Workshop knows, and the patch had no manifest to check it against. Treat {Path.GetFileName(r.Path)} as unverified.\nSHA-256 {r.Sha256}",
+        _ => $"Done, but the result isn't a disc Berwick Workshop knows, and the patch had no manifest to check it against. Treat {Path.GetFileName(r.Path)} as unverified.\nSHA-256 {r.Sha256}",
     };
 
     private async void Run<T>(string what, Func<CancellationToken, IProgress<string>, T> work, Func<T, string> done)
@@ -285,7 +285,7 @@ internal sealed class IsoPatchesWindow : Window
         tabs.IsEnabled = false;
         UpdateTool();
         result.Text = $"{what}… This can take a few minutes for a whole disc.";
-        var phase = new Progress<string>(text => { if (running == cancellation) result.Text = $"{what}: {text}… xdelta3 does not report how far it has got, so the bar only shows that work is going on."; });
+        var phase = new Progress<string>(text => { if (running == cancellation) result.Text = $"{what}: {text}… xdelta3 doesn't report how far it has got, so the bar only shows that work is going on."; });
         try
         {
             var value = await Task.Run(() => work(cancellation.Token, phase));
@@ -294,7 +294,7 @@ internal sealed class IsoPatchesWindow : Window
         catch (OperationCanceledException) { result.Text = "Canceled. No new file was kept."; }
         catch (EditException ex) { result.Text = $"{ex.Message}\nNo new file was kept, and the chosen files were not changed."; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { result.Text = "A file could not be read or written. Check that the folders can be written to and the files are not open elsewhere."; }
+        { result.Text = "A file couldn't be read or written. Check that the folders can be written to and the files aren't open elsewhere."; }
         finally
         {
             running = null;

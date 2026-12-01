@@ -103,7 +103,7 @@
     <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="470" Margin="20">
      <Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Width="68" Height="68" CornerRadius="34" Margin="0,0,0,24"><Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Width="18" Height="18" CornerRadius="9"/></Border>
      <TextBlock Text="Open a game disc" FontFamily="Georgia" FontSize="30" HorizontalAlignment="Center"/>
-     <TextBlock Text="Browse items, characters and classes, inspect your edition, and compare data between discs." TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="15" LineHeight="23" Margin="0,15,0,24"/>
+     <TextBlock Text="Browse items, characters and classes, check your disc, and compare two discs." TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="15" LineHeight="23" Margin="0,15,0,24"/>
      <Button x:Name="EmptyOpenButton" Content="Choose an ISO" ToolTip="Open a game disc (Ctrl+O)" Click="OpenPrimary" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Padding="24,12"/>
      <TextBlock Text="Japanese retail and English v2.3" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,20,0,6"/>
      <TextBlock Text="You can also drop an ISO into this window." Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
@@ -188,34 +188,34 @@
     <ScrollViewer x:Name="RandomizerPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
      <StackPanel>
       <TextBlock Text="Choose what to randomize" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8"/>
-      <TextBlock Text="Choose a module or combine several in a plan. Preview changes before applying them." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,20"/>
+      <TextBlock Text="Pick one part to randomize, or combine several in a plan. You'll see a preview before anything changes." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,20"/>
       <UniformGrid Columns="2">
        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
         <StackPanel>
          <TextBlock Text="Randomizer plan" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
-         <TextBlock Text="Combine modules, choose a preset or customize settings, lock characters and save the plan. Apply all changes in one undo step." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <TextBlock Text="Combine parts, start from a preset or set things yourself, lock characters, and save the plan. Everything applies as one undo step." TextWrapping="Wrap" Margin="0,0,0,12"/>
          <Button Content="Set up a plan" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="OpenRandomizerPlan" ToolTip="Combine several Randomizer parts, review them grouped by part, and apply them together."/>
         </StackPanel>
        </Border>
        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
         <StackPanel>
          <TextBlock Text="Starting items" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
-         <TextBlock Text="Randomize starting equipment and supplies by item type. Mounted horses and horse pickups are excluded." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <TextBlock Text="Randomizes starting equipment and supplies, keeping each item's type. Horses, ridden or picked up, are left alone." TextWrapping="Wrap" Margin="0,0,0,12"/>
          <Button Content="Set up starting items" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeItems" ToolTip="Choose item categories and a random seed, then review the changes."/>
         </StackPanel>
        </Border>
        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
         <StackPanel>
          <TextBlock Text="Character stats and growth rates" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
-         <TextBlock Text="Randomize personal stat bonuses and growth rates independently or redistribute points where supported." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <TextBlock Text="Randomizes personal stat bonuses and growths, separately or by moving points between stats where that's supported." TextWrapping="Wrap" Margin="0,0,0,12"/>
          <Button Content="Set up stats and growths" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeStats" ToolTip="Configure character stat and growth changes without editing class base stats."/>
         </StackPanel>
        </Border>
        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
         <StackPanel>
-         <TextBlock Text="Weapon proficiency" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
-         <TextBlock Text="Randomize starting weapon and shield proficiency or proficiency growth. Untrained types are preserved by default." TextWrapping="Wrap" Margin="0,0,0,12"/>
-         <Button Content="Set up weapon proficiency" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Configure proficiency changes with class-aware limits."/>
+         <TextBlock Text="Weapon levels" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
+         <TextBlock Text="Randomizes starting weapon and shield levels or their growth. Weapon types a character hasn't trained stay untrained unless you change that." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <Button Content="Set up weapon levels" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Randomize weapon levels within each class's limits."/>
         </StackPanel>
        </Border>
       </UniformGrid>
@@ -316,7 +316,7 @@
     <Grid x:Name="PromotionsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
-      <TextBlock x:Name="PromotionSourceText" TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Open a supported original disc to inspect promotion requirements."/>
+      <TextBlock x:Name="PromotionSourceText" TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Open an original Japanese or English disc to see promotion requirements."/>
      </Border>
      <TabControl Grid.Row="1" x:Name="PromotionTabs" SelectionChanged="PromotionTabChanged">
       <TabItem Header="Promotions">
@@ -341,7 +341,7 @@
          <DataGridTextColumn Header="Destination" Binding="{Binding DestinationDisplay}" Width="180"/>
          <DataGridTextColumn Header="Minimum" Binding="{Binding MinimumLevelText}" Width="84"/>
          <DataGridTextColumn Header="Quest" Binding="{Binding QuestText}" Width="102" MinWidth="90"/>
-         <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceLabel}" Width="150"/>
+         <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
         </DataGrid.Columns>
        </DataGrid>
        </DockPanel>
@@ -361,17 +361,17 @@
       <TabItem Header="Other class changes">
        <Grid Background="{DynamicResource Surface}">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <TextBlock x:Name="OtherClassChangeStatus" TextWrapping="Wrap" FontSize="13" Padding="12" Foreground="{DynamicResource Muted}" Text="These are not regular promotions and have different verification requirements."/>
+        <TextBlock x:Name="OtherClassChangeStatus" TextWrapping="Wrap" FontSize="13" Padding="12" Foreground="{DynamicResource Muted}" Text="These aren't regular promotions, and their requirements work differently."/>
         <DataGrid Grid.Row="1" x:Name="OtherClassChangeGrid" IsReadOnly="True" AutomationProperties.Name="Other class changes">
          <DataGrid.Columns>
           <DataGridTextColumn Header="Character" Binding="{Binding Character}" Width="125"/>
           <DataGridTextColumn Header="Mechanism" Binding="{Binding Mechanism}" Width="130"/>
           <DataGridTextColumn Header="Classification" Binding="{Binding Classification}" Width="180"/>
-          <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="*"/>
+          <DataGridTextColumn Header="Notes" Binding="{Binding Evidence}" Width="*"/>
           <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="These class changes cannot be edited yet."/>
+        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="These class changes can't be edited yet."/>
        </Grid>
       </TabItem>
      </TabControl>
@@ -382,7 +382,7 @@
     </Grid>
     <Grid x:Name="MovementPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Every class has a movement type. Each hex costs the points shown for its terrain, and a unit keeps moving while the total stays within its Move. Costs can use tenths, such as 1.5. Choose which type a class uses on the Classes page."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Every class has a movement type. Each hex costs the points shown for its terrain, and a unit can keep moving while the total stays within its Move. Tenths like 1.5 work. Pick a class's type on the Classes page."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -413,7 +413,7 @@
     </Grid>
     <Grid x:Name="TerrainPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Each kind of terrain has an avoid bonus for the unit standing on it, a change to recovery while resting, and whether flying units may end their move there. What each kind costs to cross is set per movement type on the Movement page."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Each terrain gives an avoid bonus to the unit on it, changes recovery while resting, and sets whether flying units can stop there. Movement costs are set per movement type on the Movement page."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -441,7 +441,7 @@
     </Grid>
     <Grid x:Name="ShopsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="What each shop sells: the shops at the base and the shops on battle maps. An item is always for sale, sold from a stock that refills over time, or a special purchase that sets off an event when bought. Choose a shop to change, add or remove its items; the changes go into the shop's script when you export a disc. The stable and the furniture shop have their own pages."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Pick a shop to edit what it sells. Items are always available, sold from stock that refills, or special purchases that start events. Stable has horse prices and what's offered each chapter. Furniture has its own page."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="360" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -456,13 +456,13 @@
       </Border>
       <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="120"/><RowDefinition Height="*" MinHeight="120"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="ShopListRow" Height="*" MinHeight="100"/><RowDefinition x:Name="ShopDetailsRow" Height="*" MinHeight="120"/></Grid.RowDefinitions>
         <TextBlock Text="SHOP" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,10"/>
         <StackPanel Grid.Row="1"><TextBlock x:Name="ShopName" Text="Select a shop" FontFamily="Georgia" FontSize="20" TextWrapping="Wrap"/><TextBlock x:Name="ShopWhere" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"/></StackPanel>
         <ListBox Grid.Row="2" x:Name="ShopItemList" SelectionChanged="ShopItemSelected" DisplayMemberPath="Text" SelectedValuePath="Value" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Items in this shop"/>
-        <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
+        <ScrollViewer x:Name="ShopDetailsScroll" Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
          <TextBlock x:Name="ShopItemNote" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
-         <WrapPanel>
+         <WrapPanel x:Name="ShopItemActions">
           <Button x:Name="ChangeShopItemButton" Content="Change item" Style="{StaticResource SmallButton}" Click="BeginChangeShopItem" Margin="0,0,6,6" IsEnabled="False"/>
           <Button x:Name="AddShopItemButton" Content="Add item" Style="{StaticResource SmallButton}" Click="BeginAddShopItem" Margin="0,0,6,6" IsEnabled="False"/>
           <Button x:Name="RemoveShopItemButton" Content="Remove item" Style="{StaticResource SmallButton}" Click="RemoveShopItem" Margin="0,0,6,6" IsEnabled="False"/>
@@ -485,7 +485,7 @@
     </Grid>
     <Grid x:Name="FurniturePage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The pieces the furniture shop sells and what each one costs. The price is set by the shop's own script, separately from item prices. The shop charges the price set here, and the export also writes it into the shop's list of pieces, which keeps the order of the original prices."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Pick a piece to edit its shop price or supported effects. Bonuses go to Reese while the piece is on display in his room. Shop prices are separate from item prices. Test experimental effects in game."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="300" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -510,7 +510,7 @@
     </Grid>
     <Grid x:Name="TextsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The game's texts: names, skill explanations, quest titles and summaries, chapter and town texts, status and menu words, mission and quest descriptions, event items, guide messages and dialogue. A text can use only characters the game's font has; others are pointed out before anything changes. Changed texts are written into every copy on export."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Names, skill text, quest titles and summaries, chapter and town text, status and menu words, mission and quest descriptions, event items, guide messages and dialogue. You can only use characters the game's font has; you're told before anything changes. Changes are written to every copy on export."/></Border>
      <DockPanel Grid.Row="1" Margin="0,0,0,10">
       <ComboBox x:Name="TextKindBox" DockPanel.Dock="Right" Width="220" Margin="10,0,0,0" SelectionChanged="TextFilterChanged" AutomationProperties.Name="Kind of text"/>
       <TextBox x:Name="TextSearch" TextChanged="TextFilterChanged" AutomationProperties.Name="Search texts" ToolTip="Search by text or entry name"/>
@@ -545,7 +545,7 @@
     </Grid>
     <Grid x:Name="DishesPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The dishes the Kingfisher Pavilion serves. Each dish has a price, a menu tier and three sets of effects: one for a unit that likes it, one for a unit that finds it neutral and one for a unit that dislikes it. The effects last into the next battle. Which dishes each character likes is edited on the Characters page under Dish tastes."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="The dishes the Kingfisher Pavilion serves. Each has a price, a menu tier, and three sets of effects, for units that like it, don't mind it, or dislike it. The effects last into the next battle. Who likes which dish is set on the Characters page under Dish tastes."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="360" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -576,7 +576,7 @@
       <GridSplitter Grid.Column="1" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <GridSplitter Grid.Column="3" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
      <Border Grid.ColumnSpan="5" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
-      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Browse story, map and base events. Use Numbers to edit arguments, Lines to edit commands, or Edit text to edit the script. Export updates every copy of the event."/>
+      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Story, map and base events. Use Numbers to edit values, Lines to edit commands, or Edit text for the whole script. Export updates every copy of the event."/>
      </Border>
      <DockPanel Grid.Row="1">
       <TextBlock DockPanel.Dock="Top" Text="Find event (press Enter)" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,4"/>
@@ -625,7 +625,7 @@
          <ListBox Grid.Row="1" x:Name="EventCommandList" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="EventCommandChanged"/>
          <TextBlock Grid.Row="2" Text="EVENTS USING THIS COMMAND" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,10,0,7"/>
          <ListBox Grid.Row="3" x:Name="EventCommandSiteList" DisplayMemberPath="Text" SelectedValuePath="Value" MouseDoubleClick="EventReferenceNavigate"/>
-         <TextBlock Grid.Row="4" x:Name="EventCommandStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" Text="Commands found in scripts. Their effects may not be tested in game."/>
+         <TextBlock Grid.Row="4" x:Name="EventCommandStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" Text="Commands used in the scripts. Not all of them have been tested in game."/>
         </Grid>
        </TabItem>
        <TabItem Header="Dependencies">
@@ -694,7 +694,7 @@
       <GridSplitter Grid.Column="1" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <GridSplitter Grid.Column="3" Grid.Row="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
      <Border Grid.ColumnSpan="5" Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,14">
-      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Preview class animations by weapon, motion and palette. Choose Change to edit an assignment or map sprite. Unused animation sets appear at the end of the list."/>
+      <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Text="Preview class animations by weapon, motion and palette. Choose Change to swap an animation or map sprite. Unused sets are at the end of the list."/>
      </Border>
      <ListBox Grid.Row="1" x:Name="AnimationList" SelectionChanged="AnimationClassSelected" BorderBrush="{DynamicResource Line}" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Classes"/>
      <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5">
@@ -737,7 +737,7 @@
     <Grid x:Name="LivePage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="14,12,14,12" Margin="0,0,0,12">
-      <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Change the game while it runs in PCSX2: the units on the current map, their class, level, HP, bonuses, weapon levels, skills and items, this project's rules, and which battle the next sortie loads. Changes last until you undo them or load a save; nothing on the disc or in your saves is changed. Berwick Workshop connects only to PCSX2 on this computer, through PINE, and only after you choose Connect. Turn PINE on in PCSX2 (Settings, Advanced) and keep the default slot 28011."/>
+      <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Change the game while it runs in PCSX2: units on the current map (class, level, HP, bonuses, weapon levels, skills and items), this project's rules, and which battle the next sortie loads. Changes last until you undo them or load a save, and nothing is written to the disc or your saves unless you save in the game. Workshop only connects to PCSX2 on this computer, through PINE, after you choose Connect. Turn on PINE in PCSX2 (Settings, Advanced) and keep the default slot 28011."/>
      </Border>
      <DockPanel Grid.Row="1" Margin="0,0,0,12" LastChildFill="True">
       <Button x:Name="LiveConnectButton" DockPanel.Dock="Left" Content="Connect" Style="{StaticResource SmallButton}" Click="LiveConnect" Margin="0,0,8,0"/>
@@ -751,7 +751,7 @@
       <ComboBox x:Name="LiveBattleBox" DockPanel.Dock="Left" Width="320" Margin="0,0,8,0" IsEnabled="False" DisplayMemberPath="Text" SelectedValuePath="Value" AutomationProperties.Name="Battle for the next sortie"/>
       <Button x:Name="LiveSendButton" DockPanel.Dock="Left" Content="Send sorties there" Style="{StaticResource SmallButton}" Click="LiveSendSorties" Margin="0,0,8,0" IsEnabled="False" ToolTip="Every story mission and quest started from the base loads this battle"/>
       <Button x:Name="LiveOwnBattlesButton" DockPanel.Dock="Left" Content="Use each sortie's own battle" Style="{StaticResource SmallButton}" Click="LiveOwnBattles" Margin="0,0,12,0" IsEnabled="False"/>
-      <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Muted}" Text="Choose at the base, then start any mission or quest: its map, units and events are those of the chosen battle."/>
+      <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Muted}" Text="Pick a battle at the base, then start any mission or quest. You'll get the chosen battle's map, units and events."/>
      </DockPanel>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="3"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="340" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>

@@ -17,11 +17,11 @@ public partial class MainWindow
         var target = classes?.FirstOrDefault(c => c.Id == targetId);
         if (source is null || target is null)
         {
-            AddText(PromotionDetails, "Cannot compare classes: a class record is missing.");
+            AddText(PromotionDetails, "Can't compare classes: a class record is missing.");
             return;
         }
         AddText(PromotionDetails, $"Starting class: {source.Name} ({source.IdText}). New class: {target.Name} ({target.IdText}).");
-        AddText(PromotionDetails, "Compares class bases only. Actual promotion gains may differ. Personal growths, skills, equipment and event rewards are not included.");
+        AddText(PromotionDetails, "Compares class bases only. Actual promotion gains may differ. Personal growths, skills, equipment and event rewards aren't included.");
         var grid = new Grid { Margin = new Thickness(0, 4, 0, 8) };
         foreach (double weight in new[] { 2.2, 1.2, 1.2, 1.0 })
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(weight, GridUnitType.Star) });
@@ -56,7 +56,7 @@ public partial class MainWindow
                 if (reward is not null && reward.Type is >= 0 and <= 20)
                 {
                     var allowed = PromotionClassComparison.ClassAllows(target, reward.Type, grants);
-                    AddText(PromotionDetails, $"Original event {request.Event} requests {reward.DisplayName}: {PromotionClassComparison.PermissionText(allowed)} at destination. The event itself has not been changed or re-read by this comparison.");
+                    AddText(PromotionDetails, $"Original event {request.Event} requests {reward.DisplayName}: {PromotionClassComparison.PermissionText(allowed)} at destination. The event itself hasn't been changed or re-read by this comparison.");
                 }
             }
             foreach (var carried in character.Items)
@@ -72,7 +72,7 @@ public partial class MainWindow
                 var after = PromotionClassComparison.ClassAllows(target, equipment.Type, grants);
                 AddText(PromotionDetails, $"{equipment.DisplayName}: {PromotionClassComparison.PermissionText(before)} → {PromotionClassComparison.PermissionText(after)}.");
                 if (before == true && after == false)
-                    AddText(PromotionDetails, "The new class does not grant permission to use this equipment. Personal skills may still allow it.");
+                    AddText(PromotionDetails, "The new class doesn't grant permission to use this equipment. Personal skills may still allow it.");
             }
         }
         if (target.Move < source.Move)

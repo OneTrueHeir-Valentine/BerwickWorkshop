@@ -24,8 +24,8 @@ public static partial class GameRules
     };
     private static IEnumerable<GameRule> FormulaTermRules()
     {
-        // Preserve the eligibility checks and calls, replacing only the accumulation of each term.
-        yield return ShieldTerm(252, "shieldChanceLevel", "Shield proficiency contribution", 0x00177E70);
+        // Keep the checks and calls as they are, and replace only how each part is added up.
+        yield return ShieldTerm(252, "shieldChanceLevel", "Shield level contribution", 0x00177E70);
         yield return ShieldAccuracyTerm();
         yield return MugLevelTerm(254, "Mug", "mugLevelTerm", [0x00227B3C, 0x00227B40, 0x00227B44], 2);
         yield return MugLevelTerm(255, "Mug+", "mug2LevelTerm", [0x0022DE30, 0x0022DE38, 0x0022DE3C], 3);
@@ -52,7 +52,7 @@ public static partial class GameRules
 
     // The last accuracy contribution is followed by a copy of the accumulator into v0.
     // Scaling v0 and adding it directly to the return value keeps the same two-word footprint.
-    // Preserve existing choice 0 (normal) and 1 (ignore) and their original instruction encodings.
+    // Keep choice 0 (normal) and 1 (ignore) with their original instructions.
     private static GameRule ShieldAccuracyTerm()
     {
         uint[][] words = [
@@ -63,7 +63,7 @@ public static partial class GameRules
             [0x00021040u, 0x02021021u], // shift left by 1
         ];
         return new(253, "shieldChanceAccuracy", "Shield accuracy contribution",
-            "Scales the shield accuracy term before it is added to the other block bonuses. Half and quarter round down; the other terms and eligibility are unchanged.",
+            "Scales shield accuracy before it's added to the other block bonuses. Half and quarter round down.",
             RuleKind.Choice, 0, words.Length - 1, 0, ["Full (normal)", "Ignore", "Half", "Quarter", "Double"],
             Enumerable.Range(0, 2).Select(i => new RuleSite(0x00177E98u + (uint)i * 4, n => words[n][i], _ => null)).ToArray(), false,
             decode: w => Array.FindIndex(words, row => row.SequenceEqual(w)) is var n && n >= 0 ? n : null)
@@ -108,17 +108,17 @@ public static partial class GameRules
             [0x00621823u, 0x00031843u, 0x00028040u, 0x02038021u],
             [0x00621823u, 0x00031843u, 0x0000802Du, 0x02038021u],
         ];
-        return new(264, "maimProficiencyTerm", "Maim weapon proficiency contribution", "Changes only the weapon proficiency term. The existing base chance is still added. Experimental for nonnegative weapon proficiency.",
+        return new(264, "maimProficiencyTerm", "Maim weapon level contribution", "Changes only the weapon level part; the base chance is still added. Experimental.",
             RuleKind.Choice, 0, words.Length - 1, 0,
             ["Half (normal)", "Full", "Quarter", "Eighth", "Double", "Ignore"],
             Enumerable.Range(0, 4).Select(i => new RuleSite(0x00226198u + (uint)i * 4, n => words[n][i], _ => null)).ToArray(), false,
             decode: w => Array.FindIndex(words, row => row.SequenceEqual(w)) is var n && n >= 0 ? n : null)
-        { Group = "Maim", Short = "Weapon proficiency contribution", Section = SkillsSection };
+        { Group = "Maim", Short = "Weapon level contribution", Section = SkillsSection };
     }
 
     // At 0x177F54, v0 is proficiency and v1 is proficiency plus the existing numerator bonus.
-    // Recover the bonus before scaling proficiency; preserve the vanilla signed halving sequence for default.
-    // All alternate modes are for nonnegative effective proficiency and numerator bonus.
+    // Recover the bonus before scaling proficiency; keep the game's signed halving for the default.
+    // The other modes assume the weapon level and bonus aren't negative.
     private static GameRule ParryProficiency()
     {
         uint[][] words = [
@@ -127,18 +127,18 @@ public static partial class GameRules
             [0x00621823u, 0x00021040u, 0x00431021u, 0x00021043u],
             [0x00621823u, 0x0000102Du, 0x00431021u, 0x00021043u],
         ];
-        return new(267, "parryProficiencyScale", "Parry proficiency scaling",
-            "Scales weapon proficiency before the existing numerator bonus is added and halved. The weapon's special-effect bonus is still added afterwards. Experimental for nonnegative proficiency.",
+        return new(267, "parryProficiencyScale", "Parry weapon level scaling",
+            "Scales the weapon level before the bonus is added and halved. The weapon's own bonus is still added after. Experimental.",
             RuleKind.Choice, 0, words.Length-1, 0, ["Full (normal)", "Half", "Double", "Ignore"],
             Enumerable.Range(0,4).Select(i => new RuleSite(0x00177F54u+(uint)i*4,n=>words[n][i],_=>null)).ToArray(), false,
             decode: w=>Array.FindIndex(words,row=>row.SequenceEqual(w)) is var n && n>=0 ? n : null)
-        { Group="Parry", Short="Proficiency before halving", Section=SkillsSection };
+        { Group="Parry", Short="Weapon level before halving", Section=SkillsSection };
     }
 
     // The initializer creates the horse instance, sets HP using that instance, then checks the
     // same item ID for effect 65. Change both ID loads together, not the HP or riding checks.
     private static GameRule InitialHorse() => new(265, "initialHorse", "Default horse when assigned",
-        "Changes the horse given by the default horse initializer. Existing mounting conditions and horse HP calculation are unchanged. This is not an individual character horse assignment.",
+        "The horse the game hands out when it gives a unit its default horse. Doesn't change who can ride or how horse HP is worked out, and it isn't set per character. Default: Thin Horse.",
         RuleKind.Choice, 0, 15, 0,
         Enumerable.Range(0x205, 16).Select(id => $"{GameNames.Item(id) ?? $"Horse {id:X}"} (0x{id:X})").ToArray(),
         new uint[] { 0x00172C74, 0x00172CA8 }.Select(address => new RuleSite(address,
