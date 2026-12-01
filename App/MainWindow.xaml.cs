@@ -1685,7 +1685,7 @@ public partial class MainWindow : Window
             new("Class growths (experimental)",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Class growths (experimental)").ToList()),
             new("Class skills",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Class skills").ToList()),
             new("Shield sizes",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Shield sizes").ToList()),
-        ],warning+" A shield size needs both its box ticked here and a shield level cap above 0. Experimental class growths are source-bound only and have not yet passed original-edition gameplay checks. Class mount and unit-type editing remain deferred."));
+        ],warning+" To use a shield size, enable it here and set its proficiency cap above 0. Experimental class growth settings have not yet passed gameplay tests on the original editions. Class mount and unit type cannot currently be edited."));
     }
     private void BeginMovementEdit(object sender,RoutedEventArgs e)
     {
