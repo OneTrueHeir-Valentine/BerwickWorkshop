@@ -117,6 +117,7 @@ public partial class MainWindow
         AnimationSet? set;
         try{set=await Task.Run(()=>{lock(library)return AnimationSet.Load(library.Archives,number);});}
         catch(Exception ex) when (ex is IOException or InvalidDataException){set=null;}
+        if(closing || events!=library)return null;
         animationSets[number]=set;
         return set;
     }
