@@ -216,9 +216,9 @@ public static class SkillCatalog
         new("Debility", "Status", "Halves HP, Strength, Agility, Defense and Mind.",
             "Strength, agility, defense, mind and HP are each counted at half. Holy water cures it.",
             "Halved stats: executable. Cure: game text"),
-        new("Maim", "Chance", "Increases the chance of crippling when it activates.",
-            "The activation chance is 5% plus half the user's weapon proficiency, with up to five activations per map. When Maim activates against a healthy target, the documented base crippling chance is the percentage of current HP lost minus 50. Against an already injured target, testing suggests the usual 30-point deduction is removed. Weapon and food effects can change the final chance. Activation does not guarantee crippling.",
-            "Executable: activation limit and crippling modifiers. In-game description: activation chance. Published calculations and Japanese gameplay research support the alternate crippling formulas. Exact rounding, branch order and modifier interactions still need verification."),
+        new("Maim", "Chance", "Increases the chance of crippling a target.",
+            "Maim has a 5% base chance to activate, plus half the user's weapon proficiency. It can activate up to five times per map.\n\nWhen Maim activates, the base chance to cripple a healthy target is the percentage of current HP lost during combat minus 50. For example, dealing 16 damage to a target with 20 HP gives a base chance of 30%.\n\nAgainst an injured target, research indicates that Maim removes the usual 30-point deduction. Equipment, food and protection can affect the final chance.",
+            "The activation limit and alternate calculation are located in the executable. Published formulas and gameplay observations support the outcome calculation. Some conditions and modifier interactions still need gameplay testing."),
     });
 
     public static SkillInfo? Find(string name) => All.FirstOrDefault(s => s.Name == name);
