@@ -73,6 +73,79 @@ try {
         Assert ([string]::IsNullOrEmpty($manifest.pcsx2Version)) 'Emulator version guessed'
         Assert (Test-Path -LiteralPath (Join-Path $first 'logs/selected [1].log')) 'Original collection damaged'
     }
+    Test 'Directory rename retries temporary access failures' {
+        $source = Join-Path $fixture 'retry-source'
+        $destination = Join-Path $fixture 'retry-destination'
+        [IO.Directory]::CreateDirectory($source) | Out-Null
+        [IO.File]::WriteAllText((Join-Path $source 'marker.txt'), 'evidence')
+        $state = @{ attempts = 0 }
+        $operation = {
+            param($from, $to)
+            $state.attempts++
+            if ($state.attempts -le 2) { throw [UnauthorizedAccessException]::new('Temporary access failure') }
+            [IO.Directory]::Move($from, $to)
+        }.GetNewClosure()
+        & (Get-Module EvidenceCollector) {
+            param($from, $to, $move)
+            Move-EvidenceDirectory -Source $from -Destination $to -MoveOperation $move
+        } $source $destination $operation
+        Assert ($state.attempts -eq 3) 'Unexpected retry count'
+        Assert (-not (Test-Path -LiteralPath $source)) 'Staging directory was not moved'
+        Assert ([IO.File]::ReadAllText((Join-Path $destination 'marker.txt')) -eq 'evidence') 'Evidence changed'
+    }
+    Test 'Directory rename stops after repeated access failures' {
+        $source = Join-Path $fixture 'persistent-source'
+        $destination = Join-Path $fixture 'persistent-destination'
+        [IO.Directory]::CreateDirectory($source) | Out-Null
+        $state = @{ attempts = 0 }
+        $operation = {
+            param($from, $to)
+            $state.attempts++
+            throw [UnauthorizedAccessException]::new('Persistent access failure')
+        }.GetNewClosure()
+        Reject {
+            & (Get-Module EvidenceCollector) {
+                param($from, $to, $move)
+                Move-EvidenceDirectory -Source $from -Destination $to -MoveOperation $move
+            } $source $destination $operation
+        } 'Persistent access failure'
+        Assert ($state.attempts -eq 5) 'Retry limit was not respected'
+        Assert (Test-Path -LiteralPath $source) 'Staging directory was lost'
+        Assert (-not (Test-Path -LiteralPath $destination)) 'Unexpected destination'
+    }
+    Test 'Directory rename does not retry unrelated errors' {
+        $source = Join-Path $fixture 'error-source'
+        $destination = Join-Path $fixture 'error-destination'
+        [IO.Directory]::CreateDirectory($source) | Out-Null
+        $state = @{ attempts = 0 }
+        $operation = {
+            param($from, $to)
+            $state.attempts++
+            throw [IO.IOException]::new('Unrelated I/O failure')
+        }.GetNewClosure()
+        Reject {
+            & (Get-Module EvidenceCollector) {
+                param($from, $to, $move)
+                Move-EvidenceDirectory -Source $from -Destination $to -MoveOperation $move
+            } $source $destination $operation
+        } 'Unrelated I/O failure'
+        Assert ($state.attempts -eq 1) 'Unrelated error was retried'
+    }
+    Test 'Directory rename never replaces an existing collection' {
+        $source = Join-Path $fixture 'collision-source'
+        $destination = Join-Path $fixture 'collision-destination'
+        [IO.Directory]::CreateDirectory($source) | Out-Null
+        [IO.Directory]::CreateDirectory($destination) | Out-Null
+        [IO.File]::WriteAllText((Join-Path $destination 'marker.txt'), 'existing')
+        Reject {
+            & (Get-Module EvidenceCollector) {
+                param($from, $to)
+                Move-EvidenceDirectory -Source $from -Destination $to
+            } $source $destination
+        } 'Evidence destination already exists'
+        Assert (Test-Path -LiteralPath $source) 'Staging directory was lost'
+        Assert ([IO.File]::ReadAllText((Join-Path $destination 'marker.txt')) -eq 'existing') 'Existing collection changed'
+    }
     Test 'Duplicate basenames are rejected case-insensitively before collection' {
         $other = Join-Path $fixture 'other'
         New-Item -ItemType Directory -Path $other | Out-Null
