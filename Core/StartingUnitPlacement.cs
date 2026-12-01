@@ -4,7 +4,7 @@ public sealed record StartingUnitCandidate(ArmyUnit Unit, StartingArmyReference 
     bool Occupied, string? Problem, IReadOnlyList<int> ArmyBattles, IReadOnlyList<int> MapBattles, IReadOnlyList<int> Events)
 {
     public string? PlacementProblem { get; init; }
-    /// <summary>The hex this record starts on in the verified original disc, when it has one.</summary>
+    /// <summary>The hex this record starts on in the original disc, if it has one.</summary>
     public (int X, int Y)? OriginalPosition { get; init; }
     public bool CanPlace => Problem is null && PlacementProblem is null && !Occupied;
     public bool CanRemove => Problem is null && Occupied;
@@ -38,7 +38,7 @@ public static class StartingUnitPlacement
                 if (unit.Army != army.Id || army.Units.Count(other => other.Index == unit.Index) != 1 ||
                     armies.SelectMany(other => other.Units).Count(other => other.Key == unit.Key) != 1 ||
                     unit.Index < 0 || unit.Index >= army.Units.Count || slot >= Placement.Slots || army.Units[unit.Index] != unit)
-                    problem ??= "The unit does not have a unique supported slot (unit indexes 0 to 62).";
+                    problem ??= "The unit doesn't have a unique supported slot (unit indexes 0 to 62).";
                 else if (assignment.Group is >= Placement.FirstGroup and < Placement.FirstGroup + Placement.Groups)
                 {
                     int offset = (assignment.Group - Placement.FirstGroup) * Placement.Slots + slot;
@@ -48,7 +48,7 @@ public static class StartingUnitPlacement
                     if ((x == Deployment.NoSlot) != (y == Deployment.NoSlot))
                         problem ??= "Only one coordinate is unused; this slot is ambiguous.";
                     if (occupied && (x <= 0 || y <= 0 || x >= map.Width - 1 || y >= map.Height - 1 || map.KindAt(x, y) == BattleMaps.Border))
-                        problem ??= "The current coordinates use an unsupported or off-map placement.";
+                        problem ??= "The current position is off the map, or set in a way Workshop can't edit.";
                 }
                 string? placementProblem = references.Assignments
                     .Where(other => mapBattles.Contains(other.Battle) && other.Group == assignment.Group)
@@ -57,7 +57,7 @@ public static class StartingUnitPlacement
                     !SameAssignments(references, originalReferences, map.Top, mapBattles, assignment.Group))
                     placementProblem = "The opening event now assigns this placement group differently from the original disc, so its original positions may belong to other units. Restore the original assignment first.";
                 if (problem is null && placementProblem is null && !verifiedOriginalDisc)
-                    placementProblem = "The open disc is not a verified original disc, so its positions cannot show where this unit started. Open the original disc to restore it.";
+                    placementProblem = "The open disc isn't an original disc, so it can't show where this unit started. Open the original disc to restore it.";
                 (int X, int Y)? original = null;
                 if (problem is null && placementProblem is null)
                 {
@@ -97,14 +97,14 @@ public static class StartingUnitPlacement
         if (references.Problems.Count > 0)
             return "References are incomplete: " + references.Problems[0];
         if (map.Battle <= 0 || !references.MapArchives.TryGetValue(map.Battle, out int top) || top != map.Top)
-            return "The selected battle's map cannot be identified unambiguously.";
+            return "The selected battle's map can't be identified unambiguously.";
         if (assignment.Conditional || assignment.Team is < 0 or > 3 || assignment.Group is < Placement.FirstGroup or >= Placement.FirstGroup + Placement.Groups)
-            return "Conditional assignments, deployment group 0 and unsupported teams or groups cannot be edited.";
+            return "Conditional placements, deployment group 0, and some teams and groups can't be edited.";
         var selected = references.Assignments.Where(other => other.Battle == map.Battle).ToList();
         if (selected.Count(other => other.Group == assignment.Group) != 1 || selected.Count(other => other.Army == assignment.Army) != 1)
             return "This army or placement group is assigned more than once in the battle.";
         if (references.UnknownArmyUses.Contains(assignment.Army) || mapBattles.Any(references.UnsafeBattles.Contains))
-            return "Some army or group uses cannot be resolved to starting battle positions.";
+            return "Some army or group uses can't be resolved to starting battle positions.";
         foreach (int battle in mapBattles)
         {
             var groupAssignments = references.Assignments.Where(other => other.Battle == battle && other.Group == assignment.Group).ToList();
@@ -121,7 +121,7 @@ public static class StartingUnitPlacement
         if (!candidate.CanPlace)
             throw new EditException(candidate.Problem ?? candidate.PlacementProblem ?? "This unit already has a starting placement.");
         if (candidate.Slot != candidate.Unit.Index + 1)
-            throw new EditException("The selected record does not match its placement slot.");
+            throw new EditException("The selected record doesn't match its placement slot.");
         RequireAcknowledgement(candidate, sharedMapAcknowledged);
         var values = MapEdits.PlacementValues(map, candidate.Assignment.Group, candidate.Unit.Index, x, y, deployment);
         if (record.Length != Placement.RecordLength)
@@ -174,7 +174,7 @@ public static class StartingUnitPlacement
         return session.Apply(EditSession.Placements, map.Top, values);
     }
 
-    /// <summary>Restores a removed starting position to the hex it has on the verified original disc.</summary>
+    /// <summary>Puts a removed starting position back to its hex on the original disc.</summary>
     public static bool Restore(EditSession session, EventLibrary library, BattleMap map, int unitKey, int group, bool sharedMapAcknowledged)
     {
         var references = BattlePlacementReferences.Read(library, session);

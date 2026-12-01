@@ -61,7 +61,7 @@ internal sealed class MapEditorDocument(
         var session = Session ?? throw new EditException("Open an editable project before placing a unit.");
         var references = BattlePlacementReferences.Read(Library, session);
         if (references.Problems.Count > 0)
-            throw new EditException("Starting placements cannot be checked: " + references.Problems[0]);
+            throw new EditException("Starting placements can't be checked: " + references.Problems[0]);
         var source = session.Table(EditSession.Placements).Records.GetValueOrDefault(map.Top);
         var original = BattlePlacementReferences.ReadOriginal(Library, Disc);
         return StartingUnitPlacement.Candidates(map, references, Disc.Armies, session.EditedBytes(EditSession.Placements, map.Top), source.Span,

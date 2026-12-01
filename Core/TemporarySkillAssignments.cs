@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Research reference model only. These assignments are not a native storage format and must not be exported.</summary>
+/// <summary>A research model only. These assignments aren't a format the game stores, and must never be exported.</summary>
 public enum TemporarySkillSourceKind { Food, Equipment, Furniture }
 public readonly record struct TemporarySkillSource(TemporarySkillSourceKind Kind, int RecordId, int Instance);
 public enum SkillBonusStacking { Add, Highest, Unique }
@@ -23,7 +23,7 @@ public sealed class TemporarySkillAssignments
             _ = SkillGrantBindings.QueryMaskForEnumerationIndex(grant.SkillPosition);
         }
         if (values.Select(x => x.SkillPosition).Distinct().Count() != values.Length)
-            throw new ArgumentException("A source cannot grant the same skill twice.");
+            throw new ArgumentException("A source can't grant the same skill twice.");
         if (values.Length == 0) active.Remove(source); else active[source] = values;
     }
 

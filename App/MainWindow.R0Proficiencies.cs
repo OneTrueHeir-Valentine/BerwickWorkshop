@@ -14,7 +14,7 @@ public partial class MainWindow
     {
         if (session is null || loading is not null) return;
         EndEdit();
-        var window = new Window { Title = "Randomizer: weapon proficiency", Owner = this, Width = 700,
+        var window = new Window { Title = "Randomizer: weapon levels", Owner = this, Width = 700,
             Height = 780, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var panel = new StackPanel { Margin = new Thickness(20) };
         var scroll = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -31,12 +31,12 @@ public partial class MainWindow
         TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"),
             FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Field(string s) => Labeled(new TextBox { Text = s, Margin = new Thickness(0, 0, 0, 6) });
-        panel.Children.Add(Note("Randomize starting weapon and shield levels or their growth rates. Preview before applying. Class limits do not grant weapon permission."));
+        panel.Children.Add(Note("Randomizes starting weapon and shield levels or their growth. You'll see a preview first. A higher level doesn't let a class use weapons it normally can't."));
         panel.Children.Add(Header("Profile name"));
         panel.Children.Add(Note("Name these settings to reuse them later."));
-        var name = Field("Weapon proficiency variation"); panel.Children.Add(name);
+        var name = Field("Weapon level variation"); panel.Children.Add(name);
         panel.Children.Add(Header("How to randomize"));
-        var algorithm = Labeled(new ComboBox { ItemsSource = new[] { "Change each proficiency independently", "Move points between proficiencies (keep total)" }, SelectedIndex = 0 });
+        var algorithm = Labeled(new ComboBox { ItemsSource = new[] { "Change each level separately", "Move points between proficiencies (keep total)" }, SelectedIndex = 0 });
         panel.Children.Add(algorithm);
         var methodHelp = Note(""); panel.Children.Add(methodHelp);
         panel.Children.Add(Header("What to change"));
@@ -48,9 +48,9 @@ public partial class MainWindow
             "No, leave previously untrained types unchanged (recommended)",
             "Yes, if current class limits allow them (experimental)" }, SelectedIndex = 0 });
         panel.Children.Add(compatibility);
-        panel.Children.Add(Note("By default, only existing proficiencies change. Adding new ones is experimental and does not grant weapon permission. All shield sizes share one growth rate."));
+        panel.Children.Add(Note("By default, only proficiencies the character already has are changed. Adding new proficiencies is experimental and doesn't grant weapon access. All three shield sizes share one growth rate in the original game."));
         panel.Children.Add(Header("Keep trained weapon levels"));
-        var keepTrained = Labeled(new CheckBox { Content = "Never lower a level the character already has to zero (recommended)",
+        var keepTrained = Labeled(new CheckBox { Content = "Keep trained proficiencies above zero (recommended)",
             IsChecked = true, Margin = new Thickness(0, 0, 0, 6) });
         panel.Children.Add(keepTrained);
         var minimumHeading = Header(""); panel.Children.Add(minimumHeading);
@@ -86,7 +86,7 @@ public partial class MainWindow
         var advancedPanel = new StackPanel();
         advancedPanel.Children.Add(Header("Redistribution attempts (1 to 512)"));
         var attempts = Field("32"); advancedPanel.Children.Add(attempts);
-        advancedPanel.Children.Add(Note("How many times to try moving points between eligible proficiencies. The maximum change still applies. A character with fewer than two eligible fields may remain unchanged."));
+        advancedPanel.Children.Add(Note("How many times to try moving points between weapon levels. The largest change still applies. A character with fewer than two levels to work with may not change."));
         var advanced = new Expander { Header = "Advanced redistribution settings", Content = advancedPanel };
         panel.Children.Add(advanced);
         void ExplainSettings()
@@ -94,16 +94,16 @@ public partial class MainWindow
             bool starting = target.SelectedIndex == 0;
             bool budget = algorithm.SelectedIndex == 1;
             methodHelp.Text = budget ? "Redistributes points among the selected proficiencies without changing their total."
-                : "Raises or lowers each selected proficiency within your chosen limit.";
-            targetHelp.Text = starting ? "Starting levels cannot exceed class limits."
-                : "Changes how quickly weapon and shield proficiency improves. The game stores these rates in steps of 10 percentage points.";
-            limitHeading.Text = starting ? "Maximum level change (1 to 50 points)" : "Maximum improvement-rate change (1 to 50 steps of 10 percentage points)";
+                : "Raises or lowers each selected level, within your limit.";
+            targetHelp.Text = starting ? "Starting levels can't exceed class limits."
+                : "Changes how fast weapon and shield levels go up. The game stores these rates in steps of 10%.";
+            limitHeading.Text = starting ? "Maximum level change (1 to 50 points)" : "Largest growth change (1 to 50 steps of 10%)";
             limitHelp.Text = starting ? "With a limit of 5, a level of 20.3 may become 15.3 to 25.3, subject to class limits."
-                : "With a limit of 2, a 40% rate may become 20% to 60%, within the game's limits. One step equals 10 percentage points.";
+                : "With a limit of 2, a 40% rate may become 20% to 60%, within the game's limits. One step is 10%.";
             advanced.Visibility = budget ? Visibility.Visible : Visibility.Collapsed;
             bool keep = keepTrained.IsChecked == true;
             minimumHeading.Text = starting ? "Keep trained levels at least (1 to 15 levels)"
-                : "Keep trained improvement rates at least (1 to 15 steps of 10 percentage points)";
+                : "Keep trained growth at least (1 to 15 steps of 10%)";
             minimumHeading.Visibility = trainedMinimum.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
             keepHelp.Text = keep
                 ? "Keeps trained values at or above the minimum, or their original value if lower. Class limits still apply. Untrained types change only if enabled above."
@@ -156,7 +156,7 @@ public partial class MainWindow
         var save = new Button { Content = "Save new profile", Margin = new Thickness(0, 0, 0, 8) };
         load.Click += (_, _) =>
         {
-            var picker = new OpenFileDialog { Filter = "Weapon proficiency profiles (*.bwr0proficiency.json)|*.bwr0proficiency.json" };
+            var picker = new OpenFileDialog { Filter = "Weapon level profiles (*.bwr0proficiency.json)|*.bwr0proficiency.json" };
             if (picker.ShowDialog(window) != true) return;
             try { Show(R0ProficiencyProfileFiles.Load(picker.FileName)); error.Text = ""; }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException or FormatException)
@@ -164,14 +164,14 @@ public partial class MainWindow
         };
         save.Click += (_, _) =>
         {
-            var picker = new SaveFileDialog { Filter = "Weapon proficiency profiles (*.bwr0proficiency.json)|*.bwr0proficiency.json",
+            var picker = new SaveFileDialog { Filter = "Weapon level profiles (*.bwr0proficiency.json)|*.bwr0proficiency.json",
                 FileName = "r0-proficiency.bwr0proficiency.json", OverwritePrompt = true };
             if (picker.ShowDialog(window) != true) return;
-            try { R0ProficiencyProfileFiles.SaveNew(picker.FileName, Current()); error.Text = "Profile saved without changing the game."; }
+            try { R0ProficiencyProfileFiles.SaveNew(picker.FileName, Current()); error.Text = "Profile saved. No project changes applied."; }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException or FormatException)
-            { error.Text = ex.Message + " Existing profiles will not be overwritten."; }
+            { error.Text = ex.Message + " Existing profiles won't be overwritten."; }
         };
-        panel.Children.Add(Note("Saving a profile keeps your settings for another run; it does not apply changes to the project."));
+        panel.Children.Add(Note("Saving a profile keeps your settings for another run; it doesn't apply changes to the project."));
         profiles.Children.Add(load); profiles.Children.Add(save); panel.Children.Add(profiles);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button { Content = "Close", Margin = new Thickness(0, 0, 12, 0) };
@@ -183,14 +183,14 @@ public partial class MainWindow
             try
             {
                 var preview = R0ProficiencyRandomizer.Preview(session, Current());
-                var dlg = new Window { Title = "Review proficiency changes (nothing applied yet)", Owner = window,
+                var dlg = new Window { Title = "Review weapon level changes (nothing applied yet)", Owner = window,
                     Width = 900, Height = 650, WindowStartupLocation = WindowStartupLocation.CenterOwner };
                 var layout = new DockPanel { Margin = new Thickness(14) };
                 bool starting = preview.Profile.Target == R0ProficiencyTarget.StartingProficiencies;
                 string Value(int v) => starting ? (v / 10m).ToString("0.#") : $"{v * 10}%";
                 var msg = Note($"{preview.Changes.Count} {(starting ? "starting level" : "improvement rate")} changes for "
                     + $"{preview.Changes.Select(x => x.UnitId).Distinct().Count()} characters. Nothing has been applied. "
-                    + "Class limits do not guarantee equipment compatibility.");
+                    + "Class limits don't guarantee equipment compatibility.");
                 DockPanel.SetDock(msg, Dock.Top); layout.Children.Add(msg);
                 var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
                 var export = new Button { Content = "Save detailed report (JSON)", Margin = new Thickness(0, 0, 10, 0) };
@@ -204,7 +204,7 @@ public partial class MainWindow
                         Text = $"This older profile lowers {zeroed.Count} trained {(zeroed.Count == 1 ? "level" : "levels")} to zero (" +
                             string.Join(", ", zeroed.Take(6).Select(z => $"{z.UnitName} {RandomizerFieldName(z.Field)}")) + (zeroed.Count > 6 ? ", ..." : "") +
                             "). Those characters can still attack, with very low accuracy. To avoid it, close this review, tick “Never lower a level the character already has to zero” and preview again." });
-                    var allowZero = new CheckBox { Content = "Let these trained levels become zero", Margin = new Thickness(0, 4, 0, 0) };
+                    var allowZero = new CheckBox { Content = "Allow the listed proficiencies to fall to zero", Margin = new Thickness(0, 4, 0, 0) };
                     allowZero.Checked += (_, _) => apply.IsEnabled = preview.Changes.Count > 0;
                     allowZero.Unchecked += (_, _) => apply.IsEnabled = false;
                     notice.Children.Add(allowZero);
@@ -244,12 +244,12 @@ public partial class MainWindow
                 // Apply is only enabled once any zero levels have been confirmed.
                 bool didApply = R0ProficiencyRandomizer.Apply(session, preview, allowZeroedTrainedLevels: true);
                 RefreshDocument();
-                Status.Text = didApply ? $"Applied {preview.Changes.Count} proficiency changes in one undo step."
-                    : "The preview produced no proficiency changes.";
+                Status.Text = didApply ? $"Applied {preview.Changes.Count} weapon level changes in one undo step."
+                    : "The preview didn't change any weapon levels.";
                 window.Close();
             }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException or FormatException or OverflowException)
-            { error.Text = "Unable to preview or apply proficiencies: " + ex.Message; }
+            { error.Text = "Couldn't preview or apply weapon levels: " + ex.Message; }
         };
         actions.Children.Add(cancel); actions.Children.Add(previewButton);
         var footer = new StackPanel { Margin = new Thickness(18, 6, 18, 10) };

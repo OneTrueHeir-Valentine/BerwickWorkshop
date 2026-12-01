@@ -116,7 +116,7 @@ internal sealed class BulkEditWindow : Window
         var left = new StackPanel();
         left.Children.Add(Labeled("Search by name or number", search));
         armyPicker.Children.Add(Labeled("Show army records", armyNameFilter));
-        armyPicker.Children.Add(Wrap("This filters the picker only. A named record is not necessarily a boss; other records are not necessarily ordinary enemies. Included and excluded records stay selected.", new(0, 4, 0, 4)));
+        armyPicker.Children.Add(Wrap("This filters the picker only. A named record isn't necessarily a boss; other records aren't necessarily ordinary enemies. Included and excluded records stay selected.", new(0, 4, 0, 4)));
         left.Children.Add(armyPicker);
         Label(records, "Records found");
         left.Children.Add(records);
@@ -273,7 +273,7 @@ internal sealed class BulkEditWindow : Window
         if (f.Field.Choices is { } choices && (op.Operation != BulkOperation.Set || value != decimal.Truncate(value) || value < 0 || value >= choices.Count))
         { message.Text = $"For {f.Field.Label}, choose Set to and enter one of {string.Join(", ", choices)}."; return; }
         if (high is { } limit && limit < value)
-        { message.Text = "The highest value cannot be below the lowest value."; return; }
+        { message.Text = "The highest value can't be below the lowest value."; return; }
         var step = new BulkStep(f.Field.Key, op.Operation, value, high);
         steps.Items.Add(new StepChoice(step, Describe(step, f)));
         message.Text = "";

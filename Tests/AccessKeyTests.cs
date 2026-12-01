@@ -29,7 +29,7 @@ internal static class AccessKeyTests
         test("Help covers the license, the Randomizer, Promotions and keyboard access", () =>
         {
             string code = File.ReadAllText(SourceFile("App", "MainWindow.xaml.cs"));
-            foreach (string title in new[] { "(\"License\",", "(\"Randomizer\",", "(\"Promotions\",", "F1 opens this help" })
+            foreach (string title in new[] { "(\"License\",", "(\"Randomizer\",", "(\"Promotions\",", "F1: this help" })
                 Check(code.Contains(title), $"Help is missing {title}.");
             string project = File.ReadAllText(SourceFile("App", "Berwick.Workshop.csproj"));
             Check(project.Contains("<Copyright>"), "The program has no copyright notice in its file properties.");

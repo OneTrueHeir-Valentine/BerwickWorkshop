@@ -238,7 +238,7 @@ public sealed record Texture(int Width, int Height, byte[] Pixels)
         int width = BinaryPrimitives.ReadInt32LittleEndian(data[16..]), height = BinaryPrimitives.ReadInt32LittleEndian(data[20..]);
         int palette = BinaryPrimitives.ReadInt32LittleEndian(data[28..]);
         if (format != 0x13 || palette != 1024 || width <= 0 || height <= 0 || width > 4096 || height > 4096 || size != width * height || data.Length < 0x20 + palette + size)
-            throw new InvalidDataException("This texture format is not supported.");
+            throw new InvalidDataException("This texture format isn't supported.");
         var colors = new uint[256];
         for (int i = 0; i < 256; i++)
         {

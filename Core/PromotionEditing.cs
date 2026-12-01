@@ -11,7 +11,7 @@ public static class PromotionRequirements
         var original = session.OriginalEventScript(caller.Event)
             ?? throw new EditException("The original promotion caller is missing.");
         if (ReadLevel(unitId, original).Level != caller.Minimum)
-            throw new EditException("The original promotion minimum does not match this source.");
+            throw new EditException("The original promotion minimum doesn't match this source.");
         var current = session.EventScript(caller.Event)
             ?? throw new EditException("The current promotion caller is missing.");
         if (!SameStructure(ScriptParser.Parse(original), ScriptParser.Parse(current)))
@@ -29,7 +29,7 @@ public static class PromotionRequirements
         int target = PromotionDestinations.Supports(unitId)
             ? PromotionDestinations.ReadForRequirements(session, unitId).Destination : PromotionCatalogue.Caller(unitId).Target;
         var edited = ChangeLevel(unitId, current, level, target);
-        // Preserve literal-only edits so the project review remains granular.
+        // Keep number only edits as they are, so the project review stays detailed.
         if (!session.HasScript(binding.CallerEvent))
             return session.Apply(EditSession.ScriptValues, ScriptValues.Key(binding.CallerEvent, binding.LiteralIndex),
                 new Dictionary<string, int> { ["value"] = level });
@@ -87,7 +87,7 @@ public static class PromotionRequirements
         if (binding.Level == level) return script.ToArray();
         var edited = ScriptValues.Apply(script, new Dictionary<int, int> { [binding.LiteralIndex] = level });
         if (ReadLevel(unitId, edited, expectedTarget).Level != level)
-            throw new EditException("The changed promotion minimum could not be verified.");
+            throw new EditException("The new promotion requirement failed its check.");
         return edited;
     }
 
@@ -110,14 +110,14 @@ public static class PromotionRequirements
             }
         }
         Walk(nodes);
-        if (found < 0) throw new EditException("The promotion minimum is not a script literal.");
+        if (found < 0) throw new EditException("The promotion minimum isn't a script literal.");
         return found;
     }
 
     internal static void RequireSource(EditSession session)
     {
         if (!PromotionCatalogue.Read(session.Disc).OriginalSourceVerified)
-            throw new EditException("Promotion editing requires a verified original Japanese retail or English v2.3 source.");
+            throw new EditException("Promotion editing needs an original Japanese retail or English v2.3 disc.");
     }
 
     internal static bool SameStructure(IReadOnlyList<ScriptNode> original, IReadOnlyList<ScriptNode> current)

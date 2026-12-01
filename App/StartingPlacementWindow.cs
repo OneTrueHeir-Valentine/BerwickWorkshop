@@ -7,7 +7,7 @@ namespace Berwick.Workshop;
 internal sealed class StartingPlacementWindow : Window
 {
     private readonly ComboBox units = new() { DisplayMemberPath = "Label", MinWidth = 440 };
-    private readonly CheckBox showAll = new() { Content = "Show units on the map and units that cannot be restored", Margin = new(0, 8, 0, 0) };
+    private readonly CheckBox showAll = new() { Content = "Show units on the map and units that can't be restored", Margin = new(0, 8, 0, 0) };
     private readonly IReadOnlyList<StartingUnitCandidate> candidates;
     private readonly TextBlock details = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 12, 0, 12) };
     private readonly CheckBox acknowledge = new() { Content = "I understand that the listed battles share these positions.", Margin = new(0, 10, 0, 10) };
@@ -19,7 +19,7 @@ internal sealed class StartingPlacementWindow : Window
     {
         public string Label => $"{Candidate.Unit.Name}, army {Candidate.Assignment.Army:000}, record {Candidate.Unit.Index}, group {Candidate.Assignment.Group}, slot {Candidate.Slot}" +
             (Candidate.Problem is not null ? " (unavailable)" : Candidate.Occupied ? " (on the map)" :
-                Candidate.PlacementProblem is not null ? " (cannot be restored)" : " (removed; can be restored)");
+                Candidate.PlacementProblem is not null ? " (can't be restored)" : " (removed; can be restored)");
     }
 
     public StartingPlacementWindow(int battle, IReadOnlyList<StartingUnitCandidate> candidates, int? selectedKey,
@@ -51,7 +51,7 @@ internal sealed class StartingPlacementWindow : Window
         panel.Children.Add(new TextBlock { Text = "Restore original starting positions", FontSize = 22 });
         panel.Children.Add(new TextBlock
         {
-            Text = "Put back a unit whose starting position was removed in this project, at the hex it has on the original disc. Only units the battle already loads are listed. This does not add new units. Removing a starting position never deletes the army record.",
+            Text = "Put back a unit whose starting position was removed in this project, at the hex it has on the original disc. Only units the battle already loads are listed. This doesn't add new units. Removing a starting position never deletes the army record.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new(0, 10, 0, 12)
         });
@@ -119,7 +119,7 @@ internal sealed class StartingPlacementWindow : Window
         {
             details.Text = showAll.IsChecked == true
                 ? "No existing army records can be identified for this battle."
-                : "No removed starting positions can be restored in this battle. Show the other units to see their positions and why they cannot be restored.";
+                : "No removed starting positions can be restored in this battle. Show the other units to see their positions and why they can't be restored.";
             acknowledge.Visibility = Visibility.Collapsed;
             UpdateButtons();
             return;
@@ -135,7 +135,7 @@ internal sealed class StartingPlacementWindow : Window
                 candidate.PlacementProblem ?? (candidate.OriginalPosition is { } hex
                     ? $"This starting position was removed in this project. It will be restored at column {hex.X}, row {hex.Y}, where the original disc places it."
                     : "This unit has no original starting position to restore."))) +
-            "\nThe army record and later arrival commands remain unchanged. Restoring a unit does not cancel its later arrivals.";
+            "\nThe army record and later arrival commands don't change. Restoring a unit doesn't cancel its later arrivals.";
         acknowledge.Visibility = candidate.MapBattles.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         UpdateButtons();
     }

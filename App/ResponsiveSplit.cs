@@ -6,9 +6,7 @@ using System.Windows.Input;
 
 namespace Berwick.Workshop;
 
-/// <summary>
-/// Responsive list/detail layout. Stacks the panels at narrow widths and preserves the splitter proportion.
-/// </summary>
+/// <summary>List and details side by side, stacked when narrow. Keeps the splitter position.</summary>
 public static class ResponsiveSplit
 {
     /// <summary>Below this page width the list moves above the details.</summary>

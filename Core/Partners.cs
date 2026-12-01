@@ -4,7 +4,7 @@ namespace Berwick.Core;
 
 /// <summary>
 /// Partners (ufavor.dat). Each row belongs to one character and lists up to four partners, each with a bond value and flags.
-/// When a partner stands within 2 spaces, the unit gains bond ÷ 10 hit for that partner, and the total of those amounts ÷ 5 as critical.
+/// When a partner stands within 2 hexes, the unit gains bond ÷ 10 hit for that partner, and the total of those amounts ÷ 5 as critical.
 /// The game copies the row into the unit each time units are loaded, so the table is the only place to change.
 /// </summary>
 public static class PartnerData
@@ -66,8 +66,8 @@ public static class PartnerData
         {
             int partner = values.TryGetValue(PartnerKey(slot), out int p) ? p : 0;
             if (partner == 0) continue;
-            if (!ids.Contains(partner)) return $"Partner {slot + 1} is not a character.";
-            if (values.TryGetValue("character", out int self) && partner == self) return "A character cannot be their own partner.";
+            if (!ids.Contains(partner)) return $"Partner {slot + 1} isn't a character.";
+            if (values.TryGetValue("character", out int self) && partner == self) return "A character can't be their own partner.";
             if (!chosen.Add(partner)) return "Each partner can be listed only once.";
         }
         return "";
@@ -123,7 +123,7 @@ public static class BagData
         int count = values.TryGetValue("bagCount", out int c) ? c : 0;
         for (int slot = count; slot < MaxSlots; slot++)
             if ((values.TryGetValue(ItemKey(slot), out int item) && item != 0) || (values.TryGetValue(UsesKey(slot), out int uses) && uses != 0))
-                return $"This bag holds {count} items on the disc, and more cannot be added.";
+                return $"This bag holds {count} items on the disc, and more can't be added.";
         return "";
     }
 }

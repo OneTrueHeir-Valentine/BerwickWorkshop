@@ -3,7 +3,7 @@ namespace Berwick.Core;
 
 public static class EffectExport
 {
-    public const string Description = "Separate, untransformed effect artwork. Hidden records, source duration counters, links and blend settings are retained in JSON. PNGs do not apply offsets, scales, flips, keyframes or game blending. Linked motions are exported separately with All motions. Initial and terminal tick phase and runtime branches have not been simulated.";
+    public const string Description = "Separate, untransformed effect artwork. Hidden records, duration counters, links and blend settings are kept in the JSON. PNGs don't apply offsets, scales, flips, keyframes or game blending. Linked motions are exported separately with All motions. Initial and terminal tick phase and runtime branches haven't been simulated.";
     private sealed record BlendState(bool Enabled, int Mode, int A, int B, int C, int D, int FixedAlpha);
     private static BlendState Blend(EffectRecord record) => record.BlendMode switch
     {
@@ -53,11 +53,11 @@ public static class EffectExport
                     var document = new
                     {
                         format = "Berwick Workshop effect layers", version = 1, source, motion = track.Motion, track = track.Number,
-                        ticksPerSecond = 60, timing = "DurationCounter is the original source counter. Record order is storage order; NextIndex is the normal next-record edge, zero-based. A null edge marks no next record. Hidden records occupy time. Conditional branches and initial/terminal tick phase are not simulated.",
+                        ticksPerSecond = 60, timing = "DurationCounter is the original source counter. Record order is storage order; NextIndex is the normal next-record edge, zero-based. A null edge marks no next record. Hidden records occupy time. Conditional branches and initial/terminal tick phase aren't simulated.",
                         canvas = new { width = canvas.Width, height = canvas.Height, originX = canvas.X, originY = canvas.Y },
                         coordinates = "Original coordinate = canvas origin + PNG pixel position. Track offsets and other transforms are stored, not applied.",
                         palette = new { name = palette.Name, requestedPalette = source.Palette, sourceRgbaBase64 = Convert.ToBase64String(palette.Bytes),
-                            layout = "256 RGBA entries; swap entries 8 to 15 with 16 to 23 in each group of 32. PNG index zero and source alpha zero are transparent; other pixels are opaque. Original alpha is retained in the source palette." },
+                            layout = "256 RGBA entries; swap entries 8 to 15 with 16 to 23 in each group of 32. PNG index zero and source alpha zero are transparent; other pixels are opaque. The original alpha is kept in the source palette." },
                         motionHeaderHex = Convert.ToHexString(motionHeader), trackHeaderHex = track.HeaderHex, keyframesBase64 = track.KeyframesBase64,
                         linkedSlots = motionHeader.Skip(7).Take(4).Select((value, index) => new { slot = index, value }),
                         blendEquation = "(A - B) * C / 128 + D; A/B/D: 0 source, 1 destination, 2 zero. C: 0 source alpha, 1 destination alpha, 2 fixed alpha.",
@@ -79,7 +79,7 @@ public static class EffectExport
                 foreach (string path in ownedFolders.AsEnumerable().Reverse()) Directory.Delete(path, false);
             }
             catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
-            { throw new IOException($"Export stopped, but some partial files remain in {staging}.", original); }
+            { throw new IOException($"Export stopped, but some unfinished files are still in {staging}.", original); }
             throw;
         }
     }

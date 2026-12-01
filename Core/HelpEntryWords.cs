@@ -4,7 +4,7 @@ namespace Berwick.Core;
 /// <summary>An uninterpreted stored word or the final unpaired byte; no font or control meaning is inferred.</summary>
 public readonly record struct HelpEntryToken(ushort? Word, byte? Tail);
 
-/// <summary>Byte-preserving inspection of help entries. It does not authorize text edits.</summary>
+/// <summary>Reads help entries without changing any bytes. Doesn't mean the text can be edited.</summary>
 public static class HelpEntryWords
 {
     public static IReadOnlyList<HelpEntryToken> Read(ReadOnlySpan<byte> bytes)

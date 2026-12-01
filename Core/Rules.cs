@@ -33,9 +33,9 @@ public sealed class GameRule(int id, string key, string name, string description
     public int Default { get; } = @default;
     public IReadOnlyList<string>? Choices { get; } = choices;
     public IReadOnlyList<RuleSite> Sites { get; } = sites;
-    /// <summary>Whether the rule has been verified in a running game.</summary>
+    /// <summary>Whether the rule has been tested in a running game.</summary>
     public bool Confirmed { get; } = confirmed;
-    /// <summary>Whether an unconfirmed source-bound rule is available for experimental editing.</summary>
+    /// <summary>Whether an untested rule found in the code is offered as experimental.</summary>
     public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 267 or 268 or 269 or 270 or 271 or 272 or 273);
     public bool EditorVisible => Confirmed || ExperimentalEditor;
     /// <summary>Groups related rules in the editor; Short supplies the label within a group.</summary>
@@ -50,7 +50,7 @@ public sealed class GameRule(int id, string key, string name, string description
     public int Length => Sites.Count * 4;
     public uint[] Original => Encode(Default);
 
-    /// <summary>Encodes the live-compatible sites; export-only sites retain their original words.</summary>
+    /// <summary>Encodes the sites a running game can take; sites used only on export keep their original words.</summary>
     public uint[] LiveEncode(int setting)
     {
         var words = Encode(setting);
@@ -126,7 +126,7 @@ public sealed class GameRule(int id, string key, string name, string description
     public string DescribeComparison(int source, int current)
     {
         string Display(int value) => Kind == RuleKind.Limit && Choices is null ? value.ToString() : Describe(value);
-        string text = $"Vanilla: {Display(Default)}\nProject: {Display(current)}";
+        string text = $"Original: {Display(Default)}\nProject: {Display(current)}";
         if (source != Default) text += $"\nSource disc: {Display(source)}";
         return text;
     }
@@ -185,7 +185,7 @@ public static partial class GameRules
     private const uint A1 = 5, A2 = 6;
     // Focus Chant (battle +0x4C bit 2) raises attack by a random 10 to 30 percent (0x002271B0).
     private static GameRule FocusChantAttack() => new(168, "focusChantAttack", "Focus Chant attack bonus",
-        "When a unit attacks using Focus Chant, its attack rises by a random percentage between these two values, both included. The game uses 10% to 30%. The low value cannot be higher than the high value.",
+        "Focus Chant's attack bonus, a random percentage between these two numbers. Default: 10% to 30%.",
         RuleKind.Range, 0, RangeSetting(100, 100), RangeSetting(10, 30), null,
         [new RuleSite(0x002271B4, s => 0x24000000u | A1 << 16 | (uint)RangeLow(s), w => null),
          new RuleSite(0x002271BC, s => 0x24000000u | A2 << 16 | (uint)RangeHigh(s), w => null)], confirmed: true,
@@ -196,10 +196,10 @@ public static partial class GameRules
             int low = (int)(words[0] & 0xFFFF), high = (int)(words[1] & 0xFFFF);
             return low <= high && high <= 100 ? RangeSetting(low, high) : null;
         },
-        check: s => RangeHigh(s) > 100 ? "The Focus Chant attack bonus can be at most 100%." : RangeLow(s) > RangeHigh(s) ? "The low value of the Focus Chant attack bonus cannot be higher than the high value." : null);
+        check: s => RangeHigh(s) > 100 ? "The Focus Chant attack bonus can be at most 100%." : RangeLow(s) > RangeHigh(s) ? "The low value of the Focus Chant attack bonus can't be higher than the high value." : null);
 
     private static GameRule CriticalDamage() => new(13, "criticalBonus", "Critical hit bonus damage",
-        "A critical hit adds a random amount between these two values to the damage, both included. The game uses 10 to 20. The low value cannot be higher than the high value.",
+        "Extra damage on a critical hit, picked at random between these two numbers. Default: 10 to 20.",
         RuleKind.Range, 0, RangeSetting(99, 99), RangeSetting(10, 20), null,
         [new RuleSite(0x0022AEE8, s => 0x24000000u | A1 << 16 | (uint)RangeLow(s), w => null),
          new RuleSite(0x0022AEF0, s => 0x24000000u | A2 << 16 | (uint)RangeHigh(s), w => null)], confirmed: true,
@@ -210,7 +210,7 @@ public static partial class GameRules
             int low = (int)(words[0] & 0xFFFF), high = (int)(words[1] & 0xFFFF);
             return low <= high && high <= 99 ? RangeSetting(low, high) : null;
         },
-        check: s => RangeHigh(s) > 99 ? "Critical hit bonus damage can be at most 99." : RangeLow(s) > RangeHigh(s) ? "The low value of the critical hit bonus cannot be higher than the high value." : null);
+        check: s => RangeHigh(s) > 99 ? "Critical hit bonus damage can be at most 99." : RangeLow(s) > RangeHigh(s) ? "The low value of the critical hit bonus can't be higher than the high value." : null);
 
     private static GameRule Step(int id, string key, string name, string description, int normal, uint address, bool confirmed) =>
         new(id, key, name, description, RuleKind.Limit, 0, 50, normal, null, [Immediate(address, T1, 0, 50)], confirmed);
@@ -253,98 +253,98 @@ public static partial class GameRules
     public static IReadOnlyDictionary<string, string> GroupDescriptions { get; } = new Dictionary<string, string>
     {
         ["Campaign availability"] = "Promotion quest windows use inclusive campaign counters, separate from chapter and battle turn. Story, phase and quest-history conditions still apply. Changes require an exported image, and existing saves can retain adopted quest candidates.",
-        [ShieldChanceGroup] = "Choose the contribution of shield accuracy and whether shield proficiency contributes to the normal shield chance. Eligibility, skill bonuses and other battle modifiers remain unchanged. These native settings are experimental.",
-        [FurnitureAssignmentGroup] = "Move an existing effect between nine source-mapped furniture triggers. Several effects can use the same piece. Original Reese and story conditions remain. Other furniture pieces and arbitrary new effects are not yet assignable.",
-        [FurnitureGroup] = "Furniture bought from the furniture shop goes into Reese's room, where each piece can be shown or put away. While a piece is shown, Reese gets its bonus in every battle; the bonuses go to Reese only. Sword Mount adds to his weapon level growth for every weapon type, not only swords. Big Rug adds to the chance of his Adept extra attack when he has Adept. Deer Mount lowers enemy critical chance against him. Coat of Arms adds to his shield block chance. Tapestry adds to the range of his Commander and Leader auras. Bird Statue adds to his hit in fights on forest terrain. Art \"Hope\" lowers enemy hit against him. Maiden Statue gives him Miracle, a second roll against a hit that would defeat him, at 10 less hit. Art \"Revival\" adds to his chance that a weapon use costs no durability. Porcelain Vase raises the favor female mercenaries gain from 5 to 10 (events 136 and 152 on the Events page). Coffers and Treasure Chest can be opened in the room for items and gold. Luxury Bed is documented to add 10 percentage points to Reese’s HP growth without changing growth brackets. The flag check is located, but the complete HP roll and bracket paths still need verification.",
-        [ExperienceGroup] = "Experience comes only from defeating an enemy. The game adds the enemy class's experience value (edit it on the Classes page) and a bonus for the level difference below, then adds 20% for a unit with the experience skill and any item bonus, and keeps the result between 0 and the highest amount. 100 experience is one level. The level difference is the enemy's level minus the unit's level; past 7 above or 8 below, the end values apply.",
-        ["Iaido"] = "When the unit attacks with a sword, Iaido activates at a chance of half the unit's weapon level plus the base chance. The game's base is 40. The roll is 0 to 99, so a total of 100 or more always activates. After the unit evades a strike, its counter gets extra hit and critical; the game gives 33 hit and 3 critical. Counter bonus after can also count a hit that does 0 damage, a parry, or a hit cancelled by a bane skill such as Swordbane. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand.",
-        ["Knock Away"] = "When the unit attacks, Knock Away activates at a chance of half the unit's weapon level plus the base chance. The game's base is 30. The roll is 0 to 99, so a total of 100 or more always activates.",
+        [ShieldChanceGroup] = "Experimental. Changes how shield accuracy and shield level count toward the normal block chance. Who can block, skill bonuses and everything else stay the same.",
+        [FurnitureAssignmentGroup] = "Move an existing effect to one of nine furniture pieces. Several effects can share a piece. The usual Reese and story restrictions still apply. Other pieces and new effects aren't supported yet.",
+        [FurnitureGroup] = "Furniture from the shop goes in Reese's room. While a piece is on display, Reese (and only Reese) gets its bonus in every battle:\n• Sword Mount: weapon level growth, every weapon type\n• Big Rug: Adept chance, if he has Adept\n• Deer Mount: lowers enemy critical chance against him\n• Coat of Arms: shield block chance\n• Tapestry: Commander and Leader range\n• Bird Statue: hit in forest\n• Art \"Hope\": lowers enemy hit against him\n• Maiden Statue: Miracle (a second roll against a killing hit, at 10 less hit)\n• Art \"Revival\": chance that a weapon use costs no durability\n• Porcelain Vase: female mercenaries gain 10 favor instead of 5 (events 136 and 152)\n• Coffers and Treasure Chest: open them in the room for items and gold\n• Luxury Bed: said to add 10 to Reese's HP growth. Only the flag check has been found so far.",
+        [ExperienceGroup] = "Experience only comes from defeating enemies: the enemy class's experience value (Classes page), plus the level difference bonus below, plus 20% with the experience skill, plus item bonuses, kept between 0 and the highest amount. 100 is one level. Level difference is the enemy's level minus the unit's; past 7 above or 8 below, the end values are used.",
+        ["Iaido"] = "Activates on sword attacks at half the weapon level plus the base chance; 100 or more always activates. After the unit evades, its counter gets bonus hit and critical. Counter bonus after can also count a hit that does 0 damage, a parry, or a hit cancelled by a bane skill like Swordbane. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand. Defaults: base 40, counter bonus 33 hit and 3 critical.",
+        ["Knock Away"] = "Activates on attack at half the weapon level plus the base chance; 100 or more always activates. Default: 30.",
         ["Spearbane"] = BaneText("a spear"),
         ["Swordbane"] = BaneText("a sword"),
         ["Axebane"] = BaneText("an axe"),
         ["Arrowbane"] = BaneText("a bow"),
         ["Magicbane"] = BaneText("magic"),
-        ["Pursuit"] = "Adds an attack when the unit meets the required attack-speed lead. Vanilla: 5. A lead of 0 allows equal attack speed.",
-        ["Parry"] = "A unit with the Parry skill parries at a chance of the unit's weapon level plus this bonus, halved: (weapon level + bonus) ÷ 2. The game's bonus is 10. Whether parrying happens at all is set by the Parry rule on the Rules page.",
-        ["Sunder"] = "When the unit attacks using Sunder, its critical chance rises by this bonus for that attack. The game's bonus is 25. " + "In the game, Sunder can only be chosen before the unit moves. Allowed also offers it after a move.",
-        ["Desperation"] = "When the unit attacks using Desperation, its hit chance rises by this bonus for that attack, and its own defenses drop to 0. The game's bonus is 22. " + "In the game, Desperation can be chosen after a move unless the unit's weapon rules it out. Allowed offers it after any move; Not allowed offers it only before a move. In the game the enemy always hits a unit using Desperation. Own defense set to Kept leaves the unit its defenses. The weapon it needs is set on the Flourish card. Lance attacks cannot be countered, so Desperation is never offered with a lance.",
-        ["Aim"] = "Hit bonus applies to one attack. After moving enables the command after movement. Weapon sets which weapons can use Aim. The unit still needs weapon access; unsupported animations may show an empty hand.",
-        ["Deadeye"] = "Hit change applies to one attack. After moving enables the command after movement. The weapon setting also applies to Double-Shot and Triple-Shot. The unit still needs weapon access; unsupported animations may show an empty hand.",
-        ["Steal"] = "In the game, Steal, Robbery and Mug+ share one count per map: 3 steals, or 2 for a unit with Mug+, and each steal uses one. No limit keeps the count from going down. In the game, Steal can only be chosen before the unit moves. Allowed also offers it after a move.",
-        ["Swimmer"] = "With Swimmer, water costs the unit the same movement as plain ground. In the game this works mounted or on foot. On foot only gives a mounted unit no help from Swimmer until it dismounts.",
-        ["Pulverize"] = "In the game, Pulverize can only be chosen before the unit moves. Allowed also offers it after a move. The first hit has double attack and the unit's own defenses drop to 0. Attack set to Not doubled keeps the normal attack; Own defense set to Kept leaves the unit its defenses. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand.",
-        ["Overwatch"] = "Vanilla: available only before moving. Allow after moving to offer the command after movement as well.",
-        ["Huntsman"] = "With a bow, crossbow or ballista, an enemy standing in forest gets no avoid from the terrain. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand.",
-        ["Axe Guard"] = "In the game, Axe Guard can only be chosen before the unit moves. Allowed also offers it after a move. Until its next turn, attacks on the unit can be blocked: the chance is the axe level plus the block bonus, and a block takes the axe's Might off the hit. The game's block bonus is 25. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand. With another weapon the block takes that weapon's Might off the hit.",
-        ["Windsweep"] = "Vanilla: available only before moving. Allow after moving to offer the command after movement as well.",
-        ["Battle Cry"] = "Each use adds hit and attack to the next fight, up to the configured use limit. Vanilla: +10 hit and +3 attack per use, maximum 6 uses, before movement only.",
-        ["Blessing"] = "Heals 0 to the selected maximum HP at random. Fixed healing is not available yet.",
-        ["Horse-Lover"] = "Restores the unit’s horse HP after each chapter, capped at maximum HP. Vanilla: 20 HP.",
-        ["Scotopic"] = "Increases vision range on fog maps. Vanilla: +1 hex.",
-        ["Our Bond"] = "The game raises Reese's critical chance to this value while Lynette stands next to him; it checks Lynette herself, not the skill. The game's value is 100.",
-        ["Hateful"] = "When a unit with Hateful is attacked, it becomes Provoked at its attacker for this many of its own turns. The game uses 10.",
-        ["Provoke"] = "Sets the range and duration in the target’s own turns, and whether the command is available after moving. Vanilla: range 5 hexes, duration 10 turns, before movement only.",
-        ["Evasion"] = "While active, grants the configured avoid bonus. Vanilla: +50 avoid, before movement only, 4-turn wait. Allow after moving to extend command availability; a wait of 1 permits use every turn.",
-        ["Silence"] = "Vanilla: available only before moving, with a 9-turn wait. The movement setting and wait can be changed separately.",
-        ["One-Two"] = "Sets the number of the unit’s turns before the command is available again. Vanilla: 6.",
-        ["Camouflage"] = "A unit with Camouflage multiplies the avoid it gets from terrain. The game uses one and a half times.",
-        ["Armsthrift"] = "Every use of a weapon has a chance to cost no durability. Armsthrift adds this much to that chance; the game adds 20.",
-        ["Watchful"] = "A hidden unit is uncovered when a unit of the other side comes within 1 hex, or within this many hexes of a unit with Watchful. The game uses 3. The range for units without Watchful is also the view they refresh in fog after acting; the game uses 1.",
-        ["Counter"] = "In the game, a unit that takes damage in a fight stops counterattacking unless it has Counter. Keep countering lets every unit, on both sides, go on counterattacking after taking damage.",
-        ["Vantage"] = "When attacked, strikes first if the unit is faster than the attacker and its weapon can reach. Any speed removes the speed check.",
-        ["Despoil"] = "After the unit defeats an enemy, its side gains the enemy's level times the gold per level, plus a random amount from 0 up to the random extra. The game gives 4 per level and up to 50 extra.",
-        ["Imbue"] = "Vanilla: available only before moving, with a 3-turn wait. A wait of 1 permits use every turn.",
-        ["Double-Shot"] = "In the game, Double-Shot can be chosen before or after the unit moves. Not allowed offers it only before a move. After use, Double-Shot can be chosen again this many of the unit's turns later. The game's wait is 3; at 1 it can be used every turn. Double-Shot strikes two times in the game; it can be set from 1 to 7. The weapon it needs is set on the Deadeye card.",
-        ["Triple-Shot"] = "In the game, Triple-Shot can be chosen before or after the unit moves. Not allowed offers it only before a move. After use, Triple-Shot can be chosen again this many of the unit's turns later. The game's wait is 4; at 1 it can be used every turn. Triple-Shot strikes three times in the game; it can be set from 1 to 7. The weapon it needs is set on the Deadeye card.",
-        ["Astra"] = "In the game, Astra can be chosen before or after the unit moves. Not allowed offers it only before a move. After use, Astra can be chosen again this many of the unit's turns later. The game's wait is 6; at 1 it can be used every turn. Astra strikes five times in the game; it can be set from 1 to 7. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand.",
-        ["Focus Chant"] = "In the game, Focus Chant can be chosen before or after the unit moves. Not allowed offers it only before a move. After use, Focus Chant can be chosen again this many of the unit's turns later. The game's wait is 6; at 1 it can be used every turn. Focus Chant adds 30 hit in the game and raises attack by a random 10% to 30% (set on the Game rules page). Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand.",
-        ["Canto"] = "In the game, Canto is not offered after a fight in which the unit took damage; this can be changed so it is offered anyway.",
-        ["Debility"] = "Divides HP, Strength, Defense, Agility and Mind by the configured amount. Vanilla: 2 (halved); 1 removes the penalty.",
-        ["Pitchfork"] = "Weapon type allowed sets which weapons the skill lets a unit use; the game adds pitchforks.",
-        ["Lance"] = "Weapon type allowed sets which weapons the skill lets a unit use; the game adds lances. Lances themselves still need a mounted class.",
-        ["Blade"] = "Weapon type allowed sets which weapons the skill lets a unit use; the game adds blades.",
-        ["Locktouch"] = "Who can open sets who may open doors, gates and chests. In the game a unit needs Locktouch, or a Door Key (used up) for doors and gates; Every unit lets anyone open them as a Locktouch holder does.",
-        ["Guard"] = "While a unit guards, the game halves its own defense and avoid; this can be changed so they are kept. In the game, Guard can be chosen before or after the unit moves. Not allowed offers it only before a move.",
-        ["Search"] = "In the game, Search can be chosen before or after the unit moves. Not allowed offers it only before a move.",
-        ["Return"] = "In the game, Return can be chosen before or after the unit moves. Not allowed offers it only before a move.",
-        ["Convert"] = "In the game, Convert can be chosen before or after the unit moves. Not allowed offers it only before a move.",
-        ["Throw"] = "In the game, Throw can be chosen after a move unless the unit's weapon rules it out. Allowed offers it after any move; Not allowed offers it only before a move. A throw gets 10 more hit in the game. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand.",
-        ["Mercy"] = "In the game, Mercy can be chosen after a move unless the unit's weapon rules it out. Allowed offers it after any move; Not allowed offers it only before a move.",
-        ["Flourish"] = "In the game, Flourish can be chosen after a move unless the unit's weapon rules it out. Allowed offers it after any move; Not allowed offers it only before a move. After use, Flourish can be chosen again this many of the unit's turns later. The game's wait is 3; at 1 it can be used every turn. Flourish halves the unit's attack for that attack and adds 33 to the injury roll threshold. Attack set to Not halved keeps the full attack. Weapon sets the allowed weapon types. Weapon access is still required. Unsupported animations may show an empty hand. The same weapon setting covers Desperation.",
-        ["Hurry"] = "Adds movement, after which only Wait is available. Vanilla: +1 hex.",
-        ["Deathmatch"] = "Rounds sets how many rounds of fighting Deathmatch starts; the game uses 5 (a normal attack has 1). In the game, Deathmatch can be chosen after a move unless the unit's weapon rules it out. Allowed offers it after any move; Not allowed offers it only before a move.",
-        ["Shieldfaire"] = "Shieldfaire adds a bonus to the unit's shield block chance. The block chance is the shield's accuracy plus the shield level plus this bonus. The game's bonus is 18.",
-        [BattleStatsGroup] = "Which stat each part of a fight uses. Physical attack is the stat plus weapon Might (crossbows and ballistae use Might alone). Physical defense and magic defense are the stat plus their bonuses. Mag on the status screen is the Mind stat itself, not magic defense. Attack speed is the stat minus the weight of the weapon and shield beyond what the carrying stat offsets, and avoid is twice attack speed, so the attack speed stat also sets avoid. Healing is the stat plus the staff's power. Each choice counts the stat with its bonuses from equipment and skills. The game uses Strength for attack, Defense for defense, Mind for magic defense and healing, Agility for attack speed, and half of Strength to offset weight.",
-        [HitCriticalGroup] = "Hit is the weapon's accuracy plus the unit's weapon level plus bonuses from items, food and skills; the target's avoid is then taken off. Critical is the weapon's critical plus the weapon level above a threshold (the game uses 50, so most units get nothing from it) plus bonuses, and a unit with the Critical skill also adds its level; the target's critical evade is taken off. The weapon level used is the unit's level in the weapon's type, at most the class's limit. Hit adds and Critical adds can use a stat instead (with its equipment and skill bonuses) or nothing.",
-        [DamageGroup] = "Damage is attack minus defense minus any block reduction (a shield's Might on a successful block, or a guard skill). If that is 0 or less the hit does no damage in the game; it can be set to deal 1 instead. A critical hit then adds its bonus damage on top. Knives leave the attack stat out and add a random amount from 0 up to Strength in battle instead, so their damage varies from hit to hit. Which stat knives add, and whether they add a random part of it or all of it, can be changed; knives also ignore the target's Defense.",
-        ["Commander"] = "Each ally within range gets this much hit for every unit with Commander near it. The game gives 10, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
-        ["Safe Zone"] = "Each ally within range gets this much hit and avoid for every unit with Safe Zone near it. The game gives 15 of each, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
-        ["Charisma"] = "Each ally within range gets this much hit for every unit with Charisma near it. The game gives 3, and the range is 5 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
-        ["Supporter"] = "A unit with Supporter gets these bonuses while an ally with Supporter is within range (3 hexes in the game). The game gives 20 hit and 4 critical; the critical bonus can be 0, 1, 2, 4, 8 or 16. Partner set to Not needed gives a unit with Supporter the bonuses on its own.",
-        ["Leader"] = "Each ally within range gets this much avoid for every unit with Leader near it. The game gives 5, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
-        ["Protector"] = "Each ally within range gets this much defense for every unit with Protector near it. The game gives 5, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
-        ["Resistor"] = "Each ally within range gets this much magic defense for every unit with Resistor near it. The game gives 5, and the range is 3 hexes. Who counts: in the game only other units with the skill count, and each one adds its bonus. The holder can be included, so it helps itself, and several holders can count as one.",
-        [OutcomeThresholdGroup] = "Experimental terms in the post-combat outcome calculation. The four deductions and conditional scaling retain the original branch conditions, food modifiers, protection checks and final clamp. Some branch identities remain unresolved; these are not a complete cripple probability formula.",
-        [InjuryGroup] = "The injury roll starts with the base, adds the knife bonus for knives, the Flourish bonus, food and item contributions, then compares with a roll from 0 to 99. Robust and Robust+ can bypass this injury path. Crippling is a separate outcome; its complete formula is not yet resolved. The game's base is 3 and the knife bonus 6.",
+        ["Pursuit"] = "Adds an attack when the unit's attack speed is at least this much higher than the enemy's. 0 allows equal speed. Default: 5.",
+        ["Parry"] = "Parry chance is the weapon level plus this bonus, divided by 2. Whether anyone can parry at all is set by the Parry rule on the Rules page. Default: 10.",
+        ["Sunder"] = "Critical bonus for the Sunder attack. Normally only available before moving. Allowed also offers it after a move. Default: 25.",
+        ["Desperation"] = "Hit bonus for the Desperation attack. The unit's own defense drops to 0 and the enemy always hits; Own defense set to Kept keeps the unit's defense. Normally usable after a move unless the weapon rules it out. Allowed offers it after any move; Not allowed only before moving. Its weapon is set on the Flourish card. It's never offered with a lance, since lance attacks can't be countered. Default: 22.",
+        ["Aim"] = "Hit bonus for one attack. After moving lets it be used after a move. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand.",
+        ["Deadeye"] = "Hit change for one attack. After moving lets it be used after a move. Its weapon setting also covers Double-Shot and Triple-Shot. The unit still needs access to the weapon, and classes without art for it attack with an empty hand.",
+        ["Steal"] = "Steal, Robbery and Mug+ share one count per map: 3 steals, or 2 for a unit with Mug+. No limit stops the count from going down. Normally only available before moving. Allowed also offers it after a move.",
+        ["Swimmer"] = "Water costs the unit the same movement as plain ground. Normally this works mounted or on foot; On foot only means a mounted unit gets no help until it dismounts.",
+        ["Pulverize"] = "The first hit has double attack and the unit's own defense drops to 0. Attack set to Not doubled keeps normal attack; Own defense set to Kept keeps the unit's defense. Normally only available before moving. Allowed also offers it after a move. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand.",
+        ["Overwatch"] = "Normally only available before moving. Allowed also offers it after a move.",
+        ["Huntsman"] = "With a bow, crossbow or ballista, an enemy in forest gets no avoid from the terrain. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand.",
+        ["Axe Guard"] = "Until its next turn, attacks on the unit can be blocked. Block chance is the axe level plus the block bonus, and a block takes the weapon's Might off the hit. Normally only available before moving. Allowed also offers it after a move. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand. Default: block bonus 25.",
+        ["Windsweep"] = "Normally only available before moving. Allowed also offers it after a move.",
+        ["Battle Cry"] = "Each use adds hit and attack to the next fight, up to the use limit. Defaults: 10 hit and 3 attack per use, up to 6 uses, before moving only.",
+        ["Blessing"] = "Heals a random amount from 0 up to the maximum HP. Fixed healing isn't supported yet.",
+        ["Horse-Lover"] = "The unit's horse gets back this much HP after each chapter, up to its max. Default: 20.",
+        ["Scotopic"] = "Adds to vision range on fog maps. Default: 1 hex.",
+        ["Our Bond"] = "Reese's critical chance becomes this while Lynette is next to him. The game checks for Lynette herself, not for the skill. Default: 100.",
+        ["Hateful"] = "When attacked, the unit is Provoked at its attacker for this many of its own turns. Default: 10.",
+        ["Provoke"] = "When Provoke can be used, its range, and how many of the target's turns it lasts. The target's bonuses (3 attack and 10 hit) can't be edited yet. Defaults: 5 hexes, 10 turns, before moving only.",
+        ["Evasion"] = "Avoid bonus while it's active. A wait of 1 lets it be used every turn. Defaults: 50 avoid, wait of 4 turns, before moving only.",
+        ["Silence"] = "Normally only available before moving, with a wait of 10 of the unit's turns. You can change either one.",
+        ["One-Two"] = "How many of the unit's own turns until it can be used again. Default: 6.",
+        ["Camouflage"] = "Multiplies the avoid the unit gets from terrain. Default: one and a half times.",
+        ["Armsthrift"] = "Each weapon use has a chance to cost no durability. Armsthrift adds this much to that chance. Default: 20.",
+        ["Watchful"] = "A hidden unit is found when an enemy comes within 1 hex, or within this range of a unit with Watchful. The range for units without Watchful is also how far they clear fog after acting. Defaults: 3 with Watchful, 1 without.",
+        ["Counter"] = "Normally a unit that takes damage in a fight stops counterattacking unless it has Counter. Keep countering lets every unit on both sides keep countering after taking damage.",
+        ["Vantage"] = "When attacked, the unit strikes first if it's faster than the attacker and its weapon can reach. Any speed drops the speed check.",
+        ["Despoil"] = "After defeating an enemy, the unit's side gets the enemy's level times the gold per level, plus a random amount from 0 up to the random extra. Defaults: 4 per level, up to 50 extra.",
+        ["Imbue"] = "Normally only available before moving, with a wait of 3 of the unit's turns. A wait of 1 lets it be used every turn.",
+        ["Double-Shot"] = "Strikes is how many hits (1 to 7). Wait is how many of the unit's turns until it can be used again; 1 means every turn. Normally usable before or after moving. Not allowed limits it to before moving. Its weapon is set on the Deadeye card. Defaults: 2 strikes, wait of 3.",
+        ["Triple-Shot"] = "Strikes is how many hits (1 to 7). Wait is how many of the unit's turns until it can be used again; 1 means every turn. Normally usable before or after moving. Not allowed limits it to before moving. Its weapon is set on the Deadeye card. Defaults: 3 strikes, wait of 4.",
+        ["Astra"] = "Strikes is how many hits (1 to 7). Wait is how many of the unit's turns until it can be used again; 1 means every turn. Normally usable before or after moving. Not allowed limits it to before moving. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand. Defaults: 5 strikes, wait of 6.",
+        ["Focus Chant"] = "Adds 30 hit and raises attack by a random 10% to 30% (set on the Rules page). Wait is how many of the unit's turns until it can be used again; 1 means every turn. Normally usable before or after moving. Not allowed limits it to before moving. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand. Default: wait of 6.",
+        ["Canto"] = "Normally Canto isn't offered after a fight where the unit took damage. You can have it offered anyway.",
+        ["Debility"] = "Divides HP, Strength, Defense, Agility and Mind by this. 1 removes the penalty. Default: 2 (halves them).",
+        ["Pitchfork"] = "Which weapon type the skill lets a unit use. Default: pitchforks.",
+        ["Lance"] = "Which weapon type the skill lets a unit use. Lances still need a mounted class. Default: lances.",
+        ["Blade"] = "Which weapon type the skill lets a unit use. Default: blades.",
+        ["Locktouch"] = "Who can open doors, gates and chests. Normally that's units with Locktouch, plus anyone with a Door Key (used up) for doors and gates. Every unit lets anyone open them like a Locktouch holder.",
+        ["Guard"] = "While guarding, the unit's own defense and avoid are halved; you can keep them instead. Normally usable before or after moving. Not allowed limits it to before moving.",
+        ["Search"] = "Normally usable before or after moving. Not allowed limits it to before moving.",
+        ["Return"] = "Normally usable before or after moving. Not allowed limits it to before moving.",
+        ["Convert"] = "Normally usable before or after moving. Not allowed limits it to before moving.",
+        ["Throw"] = "A throw gets 10 more hit. Normally usable after a move unless the weapon rules it out. Allowed offers it after any move; Not allowed only before moving. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand.",
+        ["Mercy"] = "Normally usable after a move unless the weapon rules it out. Allowed offers it after any move; Not allowed only before moving.",
+        ["Flourish"] = "Halves the unit's attack for that attack and adds 33 to the injury chance; Attack set to Not halved keeps full attack. Wait is how many of the unit's turns until it can be used again; 1 means every turn. Normally usable after a move unless the weapon rules it out. Allowed offers it after any move; Not allowed only before moving. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand. The same weapon setting covers Desperation. Default: wait of 3.",
+        ["Hurry"] = "Extra move for this command. Only Wait is available after it. Default: 1 hex.",
+        ["Deathmatch"] = "How many rounds Deathmatch fights (a normal attack is 1). Normally usable after a move unless the weapon rules it out. Allowed offers it after any move; Not allowed only before moving. Default: 5 rounds.",
+        ["Shieldfaire"] = "Added to the shield block chance, which is shield accuracy plus shield level plus this. Default: 18.",
+        [BattleStatsGroup] = "Which stat each part of a fight uses, counting equipment and skill bonuses. Physical attack is the stat plus weapon Might (crossbows and ballistae use Might alone). Attack speed is the stat minus any weapon and shield weight the carrying stat doesn't cover, and avoid comes from attack speed, so that stat sets avoid too. Healing is the stat plus the staff's power. Mag on the status screen is the Mind stat itself, not magic defense. Defaults: Strength for attack, Defense for defense, Mind for magic defense and healing, Agility for attack speed, half of Strength to carry weight.",
+        [HitCriticalGroup] = "Hit is weapon accuracy plus weapon level plus item, food and skill bonuses, minus the target's avoid. Critical is the weapon's critical plus any weapon level above a threshold, plus bonuses (and the unit's level with the Critical skill), minus the target's critical evade. The threshold is 50 by default, so most units get nothing from it. Weapon level means the unit's level in that weapon type, up to the class limit. Hit adds and Critical adds can use a stat instead, or nothing.",
+        [DamageGroup] = "Damage is attack minus defense minus any block reduction (shield Might on a successful block, or a guard skill). At 0 or less the hit does nothing by default; you can make it do 1 instead. Critical hits add their bonus on top. Knives skip the attack stat and add a random 0 up to Strength instead, and they ignore the target's Defense. You can change which stat knives add and whether they add a random part of it or all of it.",
+        ["Commander"] = "Each ally in range gets this much hit for every unit with Commander near it. Who counts: normally only other units with the skill, each adding its bonus. You can include the holder itself, or count several holders as one. Defaults: 10, range 3 hexes.",
+        ["Safe Zone"] = "Each ally in range gets this much hit and avoid for every unit with Safe Zone near it. Who counts: normally only other units with the skill, each adding its bonus. You can include the holder itself, or count several holders as one. Defaults: 15 of each, range 3 hexes.",
+        ["Charisma"] = "Each ally in range gets this much hit for every unit with Charisma near it. Who counts: normally only other units with the skill, each adding its bonus. You can include the holder itself, or count several holders as one. Defaults: 3, range 5 hexes.",
+        ["Supporter"] = "Bonuses a unit with Supporter gets while another unit with Supporter is in range. Critical can be 0, 1, 2, 4, 8 or 16. Partner set to Not needed gives the bonuses without a partner. Defaults: 20 hit, 4 critical, range 3 hexes.",
+        ["Leader"] = "Each ally in range gets this much avoid for every unit with Leader near it. Who counts: normally only other units with the skill, each adding its bonus. You can include the holder itself, or count several holders as one. Defaults: 5, range 3 hexes.",
+        ["Protector"] = "Each ally in range gets this much defense for every unit with Protector near it. Who counts: normally only other units with the skill, each adding its bonus. You can include the holder itself, or count several holders as one. Defaults: 5, range 3 hexes.",
+        ["Resistor"] = "Each ally in range gets this much magic defense for every unit with Resistor near it. Who counts: normally only other units with the skill, each adding its bonus. You can include the holder itself, or count several holders as one. Defaults: 5, range 3 hexes.",
+        [OutcomeThresholdGroup] = "Experimental. Edits the separate deductions and the multiplier in the outcome roll after a fight. Conditions, food modifiers, protection checks and the 0 to 100% cap stay as they are. Some conditions aren't confirmed yet, and this doesn't cover the whole crippling calculation.",
+        [InjuryGroup] = "Injury chance is the base, plus the knife bonus for knives, plus the Flourish bonus and food and item bonuses, rolled against 0 to 99. Robust and Robust+ can avoid it. Crippling is separate and depends on how much HP was lost and the target's condition. Exact rounding isn't pinned down yet. Defaults: base 3, knife bonus 6.",
         ["Miracle"] ="When a hit would kill a unit with Miracle, the hit is rolled again with the attacker's hit lowered by this much. The game takes off 10.",
-        ["Mug"] = "From an adjacent hex, a hit can take an item the enemy is not using. The chance is the unit's level divided by 10 plus this base, plus any steal bonus on the unit's items, in percent. The game's base is 3. The level contribution can also be changed independently.",
-        ["Mug+"] = "Like Mug, but it can also take equipped items while the unit has steals left. The chance is the unit's level divided by 10 plus this base, plus item bonuses; the game's base is 3. A unit with Mug+ starts each map with 2 steals in the game, shared with Steal and Robbery.",
-        ["Robbery"] = "On defeating an enemy at close range, the unit may take its items. In the game the chance is 25% and the enemy must be at range 0 or 1; both can be changed. A unit with Robbery starts each map with 3 steals in the game, shared with Steal and Mug+.",
-        ["Maim"] = "Maim changes the chance of crippling; activation alone does not guarantee it.",
-        ["Celerity"] ="A unit with Celerity adds this many hexes to its move while on foot; mounted units, wyvern riders included, do not get it. The game adds 1. Mounted units set to Bonus too gives it to mounted units as well.",
-        ["Slow Start"] = "A unit with Slow Start takes this many hexes off its move, mounted or on foot. The game takes 1.",
-        ["Critical"] = "A unit with the Critical skill adds its level to its critical chance. The bonus can be changed to twice or four times the level, half of it, or nothing.",
-        ["Paragon"] = "Adds an experience bonus while the unit is at or below the level limit. Vanilla: +20% through level 10.",
-        ["Vengeful"] = "After taking damage while holding an axe, the unit rolls a chance for each point of damage taken. On success it counters with double hit and its attack raised by the damage. The game uses 3% for each point and needs an axe; Any weapon lets it work with every weapon.",
-        ["Adept"] = "Adept needs at least the attack speed set here. Its chance is attack speed minus that value, plus half of the weapon level plus the bonus. On success the unit strikes more than once. The game needs speed 5, adds 10 before halving and strikes twice.",
-        ["Expert"] = "When the game checks whether a unit's level is high enough to use an item safely and get its bonuses, Expert counts the item's rank this much lower, never below 1. The game uses 7.",
-        ["Climber"] = "On a cliff a unit's avoid drops to 0, unless it has Climber. Kept lets every unit keep its avoid on cliffs, so Climber no longer matters.",
-        ["Lethargy"] = "When a unit with Lethargy begins a move, it has this many hexes less to spend. The Move on its status screen does not change. The game takes off 1.",
-        ["Limited"] = "A unit with Limited uses items up to the highest rank normally. Items above it count as needing the level set here, so with the game's values (rank 3, level 50) the unit can never use them safely.",
-        [StaffGroup] = "Using a staff gives the staff's level plus the base amount plus a random amount from 0 up to the random bonus, minus a fifth of the unit's level. It never goes below 0, and the experience skill and item bonuses then apply.",
-        [LuckGroup] = "Luck protects a unit in two ways. When a hit would defeat it and its Luck is at least the amount needed, the hit is cancelled and the unit loses Luck. After a fight, a unit hit for more damage than it had HP left faces a roll based on the excess; with 1 or more Luck it is spared and loses Luck instead. A level up that raises nothing else adds Luck. The original game requires 5 Luck to cancel a lethal hit and spends 5 on cancellation. It spends 1 Luck to prevent the post-combat outcome and awards 1 on an otherwise empty level-up. The highest Luck is set by the Luck limit.",
-        [DurabilityGroup] = "Items with a durability grade lose durability as they are used. Each use costs the amount for the item's grade; the game uses 1 for S up to 7 for F, and shields cost 4 times that. Before each use the unit has a chance to save it: 20 with Armsthrift (Skills page), plus item bonuses, plus 20 for Reese from a point in the story. Wear never takes an item below 0. After each use the item breaks at the break chance of its durability band; the game uses 0% at 61 or more, 1% at 41 to 60, 2% at 21 to 40, 4% at 1 to 20 and 100% at 0. The bands also set the color and text of an item's condition, and that text keeps the game's numbers, so keep the lowest values in order from the top band down. Items that count uses instead lose exactly 1 per use, and unbreakable items lose nothing. A weapon is used when it hits, when its strike fails, and when it parries; bows and their arrows are also used on a miss. A shield, or an axe with Axe Guard, is used when its block takes something off a hit and the unit survives.",
-        [RankFailureGroup] = "When an item's rank is above the unit's level, each strike with it can fail: the chance is the rank minus the unit's level, times the amount per level, kept between 0 and 100, less item bonuses. The game uses 5% per level. A failed strike misses and still uses the weapon; the battle forecast does not show this chance. Personal weapons count as rank 1, and Expert and Limited (Skills page) change the rank that is compared.",
+        ["Mug"] = "From an adjacent hex, a hit can take an item the enemy isn't using. The chance is the unit's level divided by 10, plus this base, plus steal bonuses on the unit's items, in percent. The level part can be changed separately. Default: 3.",
+        ["Mug+"] = "Like Mug, but it can also take equipped items while the unit has steals left. The chance is the unit's level divided by 10, plus this base, plus item bonuses. A unit with Mug+ starts each map with 2 steals, shared with Steal and Robbery. Default: 3.",
+        ["Robbery"] = "On defeating an enemy at close range, the unit may take its items. The chance and range can both be changed. A unit with Robbery starts each map with 3 steals, shared with Steal and Mug+. Defaults: 25%, range 0 to 1.",
+        ["Maim"] = "Raises the chance of crippling when it activates. A higher activation chance doesn't guarantee a cripple.",
+        ["Celerity"] ="A unit with Celerity adds this many hexes to its move while on foot; mounted units, wyvern riders included, don't get it. The game adds 1. Mounted units set to Bonus too gives it to mounted units as well.",
+        ["Slow Start"] = "Hexes taken off the unit's move, mounted or on foot. Default: 1.",
+        ["Critical"] = "Adds the unit's level to its critical chance. You can make it twice or four times the level, half of it, or nothing.",
+        ["Paragon"] = "Experience bonus while the unit is at or below the level limit. Default: 20% through level 10.",
+        ["Vengeful"] = "After taking damage, the unit rolls this chance for each point of damage. On success it counters with double hit, and attack raised by the damage. Any weapon lets it work without an axe. Defaults: 3% per point, axe only.",
+        ["Adept"] = "Needs at least this attack speed. The chance is attack speed minus that value, plus half of the weapon level and bonus together. On success the unit strikes more than once. Defaults: speed 5, bonus 10, 2 strikes.",
+        ["Expert"] = "When checking whether a unit can use an item safely and get its bonuses, Expert counts the item's rank this much lower, never below 1. Default: 7.",
+        ["Climber"] = "On a cliff, a unit's avoid drops to 0 unless it has Climber. Kept lets every unit keep its avoid on cliffs, so Climber stops mattering.",
+        ["Lethargy"] = "Hexes the unit loses when it starts to move. The Move on its status screen doesn't change. Default: 1.",
+        ["Limited"] = "A unit with Limited uses items up to this rank normally. Items above it count as needing the level set here, so with the defaults (rank 3, level 50) it can never use them safely.",
+        [StaffGroup] = "A staff use gives the staff's level, plus the base, plus a random 0 up to the random bonus, minus a fifth of the unit's level (never below 0). The experience skill and item bonuses apply after that.",
+        [LuckGroup] = "Luck saves a unit two ways. If a hit would kill it and it has enough Luck, the hit is cancelled and Luck goes down. After a fight, a unit that took more damage than it had HP left rolls against the excess; with at least 1 Luck it's spared and loses Luck instead. A level up that raises nothing else gives Luck. Defaults: cancelling a killing hit needs 5 Luck and costs 5, avoiding the result after a fight costs 1, and an empty level up gives 1. The Luck limit sets the maximum.",
+        [DurabilityGroup] = "Each use costs durability by the item's grade: 1 for S up to 7 for F, and four times that for shields. Before each use there's a chance to save it: 20 with Armsthrift (Skills page), plus item bonuses, plus 20 for Reese after a certain point in the story. After each use the item can break, with a chance set by its durability band (by default 0% at 61 or more, 1% at 41 to 60, 2% at 21 to 40, 4% at 1 to 20, 100% at 0). The bands also set the color and condition text, and that text keeps the game's numbers, so keep the band minimums in order from the top down.\n• Items that count uses lose 1 per use; unbreakable items lose nothing.\n• Weapons wear when they hit, fail a strike, or parry. Bows and arrows also wear on a miss.\n• Shields, and axes with Axe Guard, wear when a block takes something off the hit and the unit survives.",
+        [RankFailureGroup] = "If an item's rank is above the unit's level, each strike can fail: (rank minus level) times this amount, minus item bonuses, kept within 0 to 100. A failed strike misses but still uses the weapon, and the forecast doesn't show it. Personal weapons count as rank 1. Expert and Limited (Skills page) change the rank used. Default: 5% per level.",
     };
 
     public const string FurnitureGroup = "Furniture in Reese's room", DurabilityGroup = "Durability", RankFailureGroup = "Items above the unit's level", LuckGroup = "Luck", GrowthBandGroup = "Growth bands";
@@ -378,11 +378,11 @@ public static partial class GameRules
     private static IEnumerable<GameRule> GrowthBandRules()
     {
         string[] labels = ["HP, Strength and Mind", "Defense and Agility"];
-        yield return new GameRule(236, "growthBandLoose", "Loose growth band", "How far a stat may drift from its expected growth for characters with the Loose band before a level up holds it back or forces it up. The game uses 3 for HP, Strength and Mind and 2 for Defense and Agility.", RuleKind.Pair, 0, GameRules.RangeSetting(BandMost, BandMost), GameRules.RangeSetting(3, 2), null,
+        yield return new GameRule(236, "growthBandLoose", "Loose growth band", "How far a stat can drift from its expected growth before a level up holds it back or forces it up, for characters with the Loose band. Default: 3 for HP, Strength and Mind, 2 for Defense and Agility.", RuleKind.Pair, 0, GameRules.RangeSetting(BandMost, BandMost), GameRules.RangeSetting(3, 2), null,
             Enumerable.Range(0, 4).Select(i => new RuleSite(0x00223870u + (uint)i * 4, s => LooseWords(s)[i], w => null)).ToList(), confirmed: false,
             decode: w => PairDecode(w, LooseOriginal, GameRules.RangeSetting(3, 2), LooseWords, 3), check: PairCheck)
             { PairLabels = labels };
-        yield return new GameRule(237, "growthBandTight", "Tight growth band", "How far a stat may drift from its expected growth for characters with the Tight band before a level up holds it back or forces it up. The game uses 1 for every stat.", RuleKind.Pair, 0, GameRules.RangeSetting(BandMost, BandMost), GameRules.RangeSetting(1, 1), null,
+        yield return new GameRule(237, "growthBandTight", "Tight growth band", "How far a stat can drift from its expected growth before a level up holds it back or forces it up, for characters with the Tight band. Default: 1 for every stat.", RuleKind.Pair, 0, GameRules.RangeSetting(BandMost, BandMost), GameRules.RangeSetting(1, 1), null,
             Enumerable.Range(0, 4).Select(i => new RuleSite(0x00223880u + (uint)i * 4, s => TightWords(s)[i], w => null)).ToList(), confirmed: false,
             decode: w => PairDecode(w, TightOriginal, GameRules.RangeSetting(1, 1), TightWords, 2), check: PairCheck)
             { PairLabels = labels };
@@ -479,7 +479,7 @@ public static partial class GameRules
     }
 
     private static string BaneText(string weapon) =>
-        $"When an enemy attacks the unit with {weapon}, the skill activates at a chance equal to the attacker's hit rate, but never above the highest chance. The game's highest chance is 33.";
+        $"Activates when an enemy attacks the unit with {weapon}, at the attacker's hit rate, up to the highest chance. Default: 33.";
 
     public const string SkillsSection = "Skills";
 
@@ -603,7 +603,7 @@ public static partial class GameRules
     private static GameRule AuraRange(int id, string key, string skill, int range, params RuleSite[] sites) => AuraRange(id, key, skill, range, true, sites);
 
     private static GameRule AuraRange(int id, string key, string skill, int range, bool confirmed, params RuleSite[] sites) =>
-        new(id, key, $"{skill} range", "", RuleKind.Limit, 0, 10, range, null, sites, confirmed: confirmed) { Group = skill, Short = "Range (hexes; 0 disables)", Section = SkillsSection };
+        new(id, key, $"{skill} range", "", RuleKind.Limit, 0, 10, range, null, sites, confirmed: confirmed) { Group = skill, Short = "Range (hexes, 0 turns it off)", Section = SkillsSection };
 
     private static GameRule Strikes(int id, string key, string skill, int count, uint address, bool confirmed = false) =>
         new(id, key, $"{skill} strikes", "", RuleKind.Limit, 1, 7, count, null,
@@ -743,41 +743,41 @@ public static partial class GameRules
     private static IReadOnlyList<GameRule> CreateAll() => Array.AsReadOnly<GameRule>(
     [
         new GameRule(1, "shieldParry", "Parry",
-            "Parrying with a weapon cancels a hit completely. Normal: only units with the Parry skill parry, at a chance based on their weapon level. Always: every unit holding a usable weapon parries every hit. Never: nobody parries. Applies to every unit in battle, enemies included.",
+            "A parry cancels a hit completely. Normal: only units with the Parry skill parry, with a chance based on weapon level. Always: anyone holding a usable weapon parries every hit. Never: nobody parries.",
             RuleKind.Choice, 0, 2, 0, ["Normal", "Always", "Never"],
             [new RuleSite(0x002274EC,
                 s => s switch { 0 => 0x1020000Cu, 1 => 0x14000000u, _ => 0x1000000Cu },
                 w => w switch { 0x1020000Cu => 0, 0x14000000u => 1, 0x1000000Cu => 2, _ => null })], confirmed: true),
         new GameRule(9, "shieldBlock", "Shield block",
-            "A successful shield block takes the shield's Might off a hit. Normal rolls against the shield's block chance. Always makes the block roll succeed; Never makes it fail. Attacks that bypass shields still do so. Applies to every unit with a usable shield, enemies included.",
+            "A successful block takes the shield's Might off the hit. Always and Never force the block roll to succeed or fail. Attacks that ignore shields still ignore them.",
             RuleKind.Choice, 0, 2, 0, ["Normal", "Always", "Never"],
             [new RuleSite(0x0022A638,
                 s => s switch { 0 => 0x10200019u, 1 => 0x14000019u, _ => 0x10000019u },
                 w => w switch { 0x10200019u => 0, 0x14000019u => 1, 0x10000019u => 2, _ => null })], confirmed: true),
         new GameRule(10, "shieldGuard", "Shield guard on a failed block",
-            "Part of the shield's Might always counts as Defense against physical attacks, rounded down, and a successful block takes off the rest, so a block still takes off the full Might in total. The at least 1 choices never give less than 1, so a small shield still helps. The battle forecast shows the guard in Def and the rest of the Might as the shield bonus: with a quarter of Might 5, Def 7 +5 becomes Def 8 +4. Guard's halving and Desperation's drop to 0 do not reduce this bonus, because it is added after them. A sleeping unit has no shield bonus. Attacks that ignore Defense, including knives, also ignore this guard. With Full Might a block adds nothing more. Off is the game's own behavior. The Live page applies the battle part; the forecast, status screen and equipment windows show the guard on an exported disc.",
+            "Lets part of the shield's Might (rounded down) count as Defense against physical attacks even when the block fails. A successful block takes off the rest, so the total is still the full Might. The \"at least 1\" options make sure small shields still give 1. The forecast shows the guard in Def: with a quarter of Might 5, Def 7 +5 becomes Def 8 +4. Guard and Desperation don't reduce it, sleeping units don't get it, and knives ignore it just like they ignore Defense. Default: Off. On the Live page battles use it right away, but the forecast and status screens only show it on an exported disc.",
             RuleKind.Choice, 0, 5, 0, ["Off", "Quarter of Might", "Half of Might", "Full Might", "Quarter of Might, at least 1", "Half of Might, at least 1"],
             GuardSites(), confirmed: true, decode: GuardDecode),
         Step(11, "shieldTraining", "Shield training speed",
-            "How much a shield level rises on each successful training roll, in tenths of a level (the game's 4 is 0.4 of a level). Shield training happens when a unit's block roll succeeds, or fails on a hit while the level is below 20. 0 stops shield levels from rising.",
+            "How much a shield level goes up per successful training roll, in tenths (4 = 0.4 levels). Shields train when a block succeeds, or when it fails below level 20. 0 turns shield training off. Default: 4.",
             4, 0x001716A4, confirmed: true),
         Step(12, "weaponTraining", "Weapon training speed",
-            "How much a weapon level rises on each successful training roll after an attack, in tenths of a level (the game's 1 is 0.1 of a level). 0 stops weapon levels from rising in battle.",
+            "How much a weapon level goes up per successful training roll, in tenths (1 = 0.1 levels). 0 turns weapon training in battle off. Default: 1.",
             1, 0x001716C4, confirmed: true),
         new GameRule(52, "avoidSpeed", "Attack speed in avoid",
-            "Avoid is the unit's attack speed times this amount, plus item and terrain bonuses. The game uses times 2. Times 1 makes every unit easier to hit; times 4 makes fast units very hard to hit.",
+            "Avoid is attack speed times this, plus item and terrain bonuses. Times 1 makes everyone easier to hit; times 4 makes fast units very hard to hit. Default: times 2.",
             RuleKind.Choice, 0, 2, 1, ["Times 1", "Times 2", "Times 4"],
             [new RuleSite(0x00179D68, s => 0x0002B000u | (uint)s << 6, w => w switch { 0x0002B000u => 0, 0x0002B040u => 1, 0x0002B080u => 2, _ => null })], confirmed: true),
         new GameRule(51, "trainingCeiling", "Training roll ceiling",
-            "Each weapon or shield training roll needs two random numbers from 0 to 99 to land low enough: one below the growth rate and one below this ceiling minus 3 times the current level (kept between 0 and 100). The game uses 190, so training slows above level 30 and stops near level 63. A higher ceiling keeps high levels training; a lower one makes all training rarer.",
+            "A training roll needs two rolls (0 to 99) to come in low: one under the growth rate, and one under this ceiling minus 3 times the current level (kept within 0 to 100). At 190, training slows past level 30 and stops around 63. Raise it to keep high levels training; lower it to make all training rarer. Default: 190.",
             RuleKind.Limit, 0, 300, 190, null,
             [new RuleSite(0x001717A4, s => 0x24020000u | (uint)s, w => (w & 0xFFFF0000u) == 0x24020000u && (w & 0xFFFF) <= 300 ? (int)(w & 0xFFFF) : null)], confirmed: true),
         new GameRule(14, "failedTraining", "Training from failed attempts",
-            "A missed attack or a failed shield block can still train the weapon or shield. The game allows this only below level 20; At every level lets failed attempts train at any level. Successful attempts train at every level either way.",
+            "Whether a miss or a failed block can still train the weapon or shield. Successful attempts train at any level either way. Default: Below level 20.",
             RuleKind.Choice, 0, 1, 0, ["Below level 20", "At every level"],
             [new RuleSite(0x00171760, s => s == 0 ? 0x28A10002u : 0x28A10006u, w => w switch { 0x28A10002u => 0, 0x28A10006u => 1, _ => null })], confirmed: true),
         new GameRule(15, "vantageTraining", "Shield training with Vantage",
-            "When a unit with Vantage strikes first, the enemy's attacks never reach its shield, so the shield gets no block rolls and no training. With this rule, a defender that strikes first through Vantage gets one shield training roll per battle, if it holds a shield it can use. Counts as a failed block trains only below level 20 unless Training from failed attempts is set to every level. Off is the game's own behavior.",
+            "A unit that strikes first with Vantage never gets its shield rolled, so the shield doesn't train. This gives it one shield training roll per battle, if it has a usable shield. \"Counts as a failed block\" only trains below level 20, unless Training from failed attempts is set to every level. Default: Off.",
             RuleKind.Choice, 0, 2, 0, ["Off", "Counts as a failed block", "Counts as a successful block"], VantageSites(), confirmed: true),
         ..DurabilityRules(),
         ..LuckRules(),
@@ -785,7 +785,7 @@ public static partial class GameRules
         ..FurnitureRules(),
         CriticalDamage(),
         new GameRule(2, "battleExperience", "Experience after a fight",
-            "Normal uses the game's experience formulas below. A fixed amount replaces them and gives every unit exactly that much experience after each fight it takes part in (100 is a full level).",
+            "Normal uses the experience formula below. A fixed amount gives every unit exactly that much after each fight it's in (100 is one level). Default: Normal.",
             RuleKind.FixedAmount, 0, 100, 0, null,
             [new RuleSite(0x00224580,
                 s => s == 0 ? 0x0040982Du : 0x24130000u | (uint)s,
@@ -883,9 +883,9 @@ public static partial class GameRules
         { Group = HitCriticalGroup, Short = "Critical counts weapon level above" },
         // The Critical skill adds the unit's level (addu at 0x00179488, then an empty slot); a shift first scales it.
         // Damage below 1 becomes 0 (daddu s5,zero,zero at 0x0022AEC4); 1 makes every hit that lands deal at least 1.
-        new GameRule(107, "minimumDamage", "Damage when attack does not get past defense", "", RuleKind.Choice, 0, 1, 0, ["No damage", "1 damage"],
+        new GameRule(107, "minimumDamage", "Damage when attack doesn't get past defense", "", RuleKind.Choice, 0, 1, 0, ["No damage", "1 damage"],
             [new RuleSite(0x0022AEC4, s => s == 0 ? 0x0000A82Du : 0x24150001u, w => w == 0x0000A82Du ? 0 : w == 0x24150001u ? 1 : null)], confirmed: true)
-        { Group = DamageGroup, Short = "When attack does not beat defense" },
+        { Group = DamageGroup, Short = "When attack doesn't beat defense" },
         // Knives leave the stat out of attack and add a random amount from 0 up to it in battle (stat at 0x00227100, roll at 0x00227110).
         new GameRule(108, "knifeStat", "Stat knives add", "", RuleKind.Choice, 0, StatNames.Length - 1, 0, StatNames,
             [new RuleSite(0x00227100, s => Jal(PlainStatFunctions[s]), w => Array.FindIndex(PlainStatFunctions, f => Jal(f) == w) is var k and >= 0 ? k : null)], confirmed: true)
@@ -1131,7 +1131,7 @@ public static partial class GameRules
             [0x00229E24, 0x00229E34], [[0x10000050u, 0x14400022u], [0x10000005u, 0x14400022u], [0x10000050u, 0u], [0x10000005u, 0u]]),
         // Partner bonuses count partners closer than 3 hexes (slti at, s1, 3 at 0x001B8530).
         new GameRule(202, "partnerRange", "Partner range",
-            "A unit gets the hit and critical bonuses of its partners (set on the Characters page) while a partner is within this many hexes. The game uses 2.",
+            "Partners (set on the Characters page) give their hit and critical bonuses while within this many hexes. Default: 2.",
             RuleKind.Limit, 1, 10, 2, null,
             [new RuleSite(0x001B8530, n => 0x2A210000u | (uint)(n + 1), w => (w & 0xFFFF0000u) == 0x2A210000u && (w & 0xFFFF) is >= 2 and <= 11 ? (int)(w & 0xFFFF) - 1 : null)], confirmed: true),
         // Hurry: the move hook 0x001B7950 adds 10 tenths (addiu s0, s0, 10 at 0x001B798C) while the unit has the Hurry status (+0x5C bit 0x04000000).

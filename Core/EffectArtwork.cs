@@ -5,7 +5,7 @@ public sealed partial class AnimationSet
 {
     public IReadOnlyList<EffectTrack> EffectTracks(string motion)
     {
-        if (!Motions.Contains(motion)) throw new EditException("This motion is not in the animation set.");
+        if (!Motions.Contains(motion)) throw new EditException("This motion isn't in the animation set.");
         var result = new List<EffectTrack>();
         foreach (var file in files.Where(f => f.Key.StartsWith(motion + "_", StringComparison.Ordinal)))
         {

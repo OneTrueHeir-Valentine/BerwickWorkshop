@@ -78,7 +78,7 @@ public partial class MainWindow : Window
         new IsoPatchesWindow(()=>
         {
             if(primary is null || session is null)return null;
-            if(!primary.IsVerifiedOriginal)throw new EditException("Open the verified original disc before making a patch from this project.");
+            if(!primary.IsVerifiedOriginal)throw new EditException("Open the original disc before making a patch from this project.");
             if(editing is not null)throw new EditException("Finish editing the open record before making a patch from this project.");
             if(session.ChangeCount==0)throw new EditException("Make a project change before creating a patch from the project.");
             return new PatchProject(primary.Path,primary.Sha256,Exporter.PatchesFor(session,primary),ProjectTitle,primary.Edition,session.ChangeCount);
@@ -106,7 +106,7 @@ public partial class MainWindow : Window
             if(closing)return false;
             if(asComparison)
             {
-                if(!result.Supported) { Notify("This disc is not a supported edition. The current comparison has been kept.");Status.Text="Comparison not changed";return false; }
+                if(!result.Supported) { Notify("This disc isn't a supported edition. The current comparison has been kept.");Status.Text="Comparison not changed";return false; }
                 comparison=result;
             }
             else
@@ -117,15 +117,15 @@ public partial class MainWindow : Window
                 CharacterSearch.Clear();CharacterDifferencesOnly.IsChecked=false;
                 ClassSearch.Clear();ClassDifferencesOnly.IsChecked=false;StartingClassesOnly.IsChecked=true;
                 view=result.Supported?(view is View.Characters or View.Randomizer or View.Classes or View.Promotions?view:View.Items):View.Disc;
-                if(!result.Supported) Notify("This image does not match a supported edition. Disc details are available, but item data has not been loaded.");
+                if(!result.Supported) Notify("This image doesn't match a supported edition. Disc details are available, but item data hasn't been loaded.");
             }
             RefreshDocument();Status.Text="Disc checked. No files changed.";return true;
         }
         catch(OperationCanceledException) { if(!closing)Status.Text="Canceled. No files changed.";return false; }
-        catch(InvalidDataException ex) { if(!closing){Notify(ex.Message);Status.Text="Disc could not be opened";}return false; }
-        catch(UnauthorizedAccessException) { if(!closing){Notify("This file could not be opened. Choose a disc image you have permission to read.");Status.Text="Disc could not be opened";}return false; }
-        catch(IOException) { if(!closing){Notify("The disc could not be read. Check that the file is available and is not being changed by another program.");Status.Text="Disc could not be opened";}return false; }
-        catch(Exception) { if(!closing){Notify("The disc could not be opened. Try another ISO image.");Status.Text="Disc could not be opened";}return false; }
+        catch(InvalidDataException ex) { if(!closing){Notify(ex.Message);Status.Text="Disc couldn't be opened";}return false; }
+        catch(UnauthorizedAccessException) { if(!closing){Notify("This file couldn't be opened. Choose a disc image you have permission to read.");Status.Text="Disc couldn't be opened";}return false; }
+        catch(IOException) { if(!closing){Notify("The disc couldn't be read. Check that the file is available and isn't being changed by another program.");Status.Text="Disc couldn't be opened";}return false; }
+        catch(Exception) { if(!closing){Notify("The disc couldn't be opened. Try another ISO image.");Status.Text="Disc couldn't be opened";}return false; }
         finally { loading=null;if(!closing){SetBusy(false);NavigationPageChanged();} }
     }
     private void SetBusy(bool busy)
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         DiscStrip.Visibility=Visibility.Visible;EmptyState.Visibility=Visibility.Collapsed;DiscNav.IsEnabled=true;
         EditionText.Text=primary.Edition;FileText.Text=Path.GetFileName(primary.Path);FileText.ToolTip=primary.Path;
         VerifiedText.Text=!primary.Supported?"Unknown disc":primary.IsModified?"Modified disc":"Verified disc";
-        VerifiedText.ToolTip=primary.IsModified?$"Not an original release. Recognized from its game program and data layout as a modified copy of {primary.Profile!.Name}.":null;
+        VerifiedText.ToolTip=primary.IsModified?$"Not an original release. Its game code and data layout show it's a modified copy of {primary.Profile!.Name}.":null;
         VerifiedText.Foreground=!primary.Supported?ThemePalette.Brush("WarningInk"):primary.IsModified?ThemePalette.Brush("WarningInk"):ThemePalette.Brush("Accent");
         var items=session?.EditedItems()??primary.Items;
         var differences=comparison is null?[]:ItemComparison.Compare(items,comparison.Items);
@@ -220,7 +220,7 @@ public partial class MainWindow : Window
         DiscFields.Children.Clear();if(primary is null)return;
         AddInfo(DiscFields,"Edition",primary.Edition);
         if(primary.Supported && primary.RuleWords.Count>0) AddInfo(DiscFields,"Game rules",string.Join(", ",GameRules.All.Where(r=>r.Confirmed && r.Group.Length==0 && primary.RuleWords.ContainsKey(r.Id)).Select(r=>$"{r.Name}: {r.Describe(r.Decode(primary.RuleWords[r.Id].Span)??r.Default)}")));
-        if(primary.Supported) AddInfo(DiscFields,"Recognized by",primary.IsModified?"Game program and data layout. This disc differs from the original release.":"Exact match with the original release.");AddInfo(DiscFields,"Serial",primary.Serial);
+        if(primary.Supported) AddInfo(DiscFields,"Recognized by",primary.IsModified?"The game code and data layout match a supported edition, but this disc differs from the original release.":"Exact match with the original release.");AddInfo(DiscFields,"Serial",primary.Serial);
         AddInfo(DiscFields,"Disc version",primary.DiscVersion);AddInfo(DiscFields,"Size",$"{primary.Size:N0} bytes");
         AddInfo(DiscFields,"Executable CRC",primary.Crc);AddInfo(DiscFields,"Image SHA-256",primary.Sha256);
         AddInfo(DiscFields,"Executable SHA-256",primary.ExecutableSha256);AddInfo(DiscFields,"File",primary.Path);
@@ -317,7 +317,7 @@ public partial class MainWindow : Window
             actions.Children.Add(revert);
             DetailFields.Children.Add(actions);
         }
-        var helpButton = new Button { Content="Related in-game help", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="View this item's indexed in-game help." };
+        var helpButton = new Button { Content="Item help in the game", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="Show this item's help text from the game." };
         helpButton.Click += (_,_) => ShowItemHelp(item.Id);
         DetailFields.Children.Add(helpButton);
         ItemEffect.Text=item.EffectDescription;
@@ -357,13 +357,13 @@ public partial class MainWindow : Window
         {
             if (key.StartsWith(EnglishItemHelp.ArchivePath, StringComparison.Ordinal))
             {
-                GameTextNote.Text = "The translated item-help entry is unavailable or could not be read.";
+                GameTextNote.Text = "The translated item-help entry is unavailable or couldn't be read.";
                 return;
             }
             GameTextNote.Text = discTexts?.HelpStatus switch
             {
                 HelpArchiveStatus.Missing => "This disc has no item-help archive.",
-                HelpArchiveStatus.Unreadable => "The item-help archive could not be read.",
+                HelpArchiveStatus.Unreadable => "The item-help archive couldn't be read.",
                 _ => "No indexed help entry was found on this disc."
             };
             return;
@@ -419,7 +419,7 @@ public partial class MainWindow : Window
             shops=list;shopBattleNames=names;shopsPath=path;
             ApplyShopList();
         }
-        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){ShopCount.Text="The shops could not be read from this disc.";}
+        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){ShopCount.Text="The shops couldn't be read from this disc.";}
     }
     // Base shop descriptions, keyed by shop name.
     private static readonly Dictionary<string,string> GoodsNames=new()
@@ -462,6 +462,14 @@ public partial class MainWindow : Window
     private void ShopSelected(object sender,SelectionChangedEventArgs e)
     {
         ShopItemPicker.Visibility=Visibility.Collapsed;
+        bool pavilion=ShopGrid.SelectedItem is ShopRow{Event:PavilionRow};
+        bool specialized=ShopGrid.SelectedItem is ShopRow{Event:StableRow or AtelierWeapons or AtelierMagic or PavilionRow};
+        ShopDetailsScroll.HorizontalScrollBarVisibility=specialized?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
+        ShopDetailsRow.Height=new GridLength(specialized?2:1,GridUnitType.Star);
+        ShopItemActions.Visibility=specialized?Visibility.Collapsed:Visibility.Visible;
+        ShopItemList.Visibility=pavilion?Visibility.Collapsed:Visibility.Visible;
+        ShopListRow.MinHeight=pavilion?0:100;
+        ShopListRow.Height=pavilion?new GridLength(0):new GridLength(1,GridUnitType.Star);
         if(ShopGrid.SelectedItem is ShopRow{Event:StableRow}){ShowStable();return;}
         if(ShopGrid.SelectedItem is ShopRow{Event:AtelierWeapons or AtelierMagic} atelier){ShowAtelier(atelier.Event==AtelierWeapons?0:5);return;}
         if(ShopGrid.SelectedItem is ShopRow{Event:PavilionRow}){ShowPavilion();return;}
@@ -523,14 +531,17 @@ public partial class MainWindow : Window
         var catalog=(session?.EditedItems()??primary!.Items).ToDictionary(i=>i.Id);
         stableHorses=StablePrices.Slots.Select(s=>s.Item).Where(id=>primary!.StablePriceBytes.ContainsKey(id)).ToList();
         shownShopItems=[];
-        ShopName.Text="Stable";ShopWhere.Text="At the base · event 602";
+        ShopName.Text="Stable";ShopWhere.Text="At the base";
         ShopItemList.ItemsSource=stableHorses.Select((id,i)=>new Choice(i,$"{(catalog.TryGetValue(id,out var item)?item.DisplayName:$"Item 0x{id:X3}")}  {StablePrice(id):N0}{(session?.IsEdited(EditSession.StablePrices,id)==true?"  (edited)":"")}")).ToList();
         if(keep is int k && k<stableHorses.Count)ShopItemList.SelectedIndex=k;
         ShopNotes.Children.Clear();
-        AddText(ShopNotes,"These are all the horses the stable can sell. Select a horse to change what the stable charges. Its item price does not affect the stable.");
-        AddRelatedEventButton(ShopNotes, 602, "Stable shop script");
-        AddRelatedEventButton(ShopNotes, StableStock.Event, "Chapter horse stock");
+        AddText(ShopNotes,"The list above shows all 11 horses the stable can sell, not the current chapter\u0027s stock. Select a horse to edit its stable price. Changing its item price doesn't change this price.");
         AddStableStock();
+        var technical=new StackPanel();
+        AddRelatedEventButton(technical,602,"Stable prices");
+        AddRelatedEventButton(technical,StableStock.Event,"Chapter stock");
+        AddRelatedEventButton(technical,603,"Horse stock slots");
+        ShopNotes.Children.Add(new Expander{Header="Technical notes",Content=technical,Margin=new Thickness(0,12,0,0)});
         UpdateShopButtons();StableHorseSelected();
     }
     // Which horses are for sale each chapter: numbers in event 138, edited as script values.
@@ -556,15 +567,17 @@ public partial class MainWindow : Window
     private void AddStableStock()
     {
         var numbers=StableStockNumbers();
-        AddText(ShopNotes,"Horses for sale each chapter (event 138)");
-        AddText(ShopNotes,"Each chapter the stable picks its horses: the Plain Horse always, the Spry and Tough Horses on the chosen chapters, the Strong Horse at its chance, and at another chance one rare horse picked at random from six. Thin Horses fill the rest up to the number in all. Each kind counts once toward that number, whatever its stock. The numbers below are how many of each horse are for sale; 0 leaves it out.");
+        AddSection(ShopNotes,"Chapter stock");
+        AddText(ShopNotes,"The stable chooses its stock each chapter. Originally, Plain Horses are offered every chapter; Spry and Tough Horses are offered in odd chapters. There is a 25% chance of a Strong Horse and a separate 20% chance of one randomly selected rare horse.");
+        AddText(ShopNotes,"Thin Horses fill the remaining places up to the stock total. Each selected horse type counts once toward that total, regardless of the quantity set for that type. For example, in an original odd chapter with no Strong or rare horse selected, Plain, Spry and Tough account for three of the six places, leaving three Thin Horses.");
+        AddText(ShopNotes,"Set a quantity of 0 to leave a horse out. The rare horse chance is for the entire group of six, not for each horse separately. These controls edit the chapter stock rules, not a live save.");
         if(numbers is null){AddText(ShopNotes,"This project replaces event 138's script, so these numbers are edited on the Events page.");return;}
-        if(numbers.Count<=StableStock.Numbers.Max(n=>n.Index)){AddText(ShopNotes,"Event 138 does not have the layout this editor expects. Edit it on the Events page.");return;}
+        if(numbers.Count<=StableStock.Numbers.Max(n=>n.Index)){AddText(ShopNotes,"Event 138 doesn't have the layout this editor expects. Edit it on the Events page.");return;}
         bool edit=session is not null;
-        var chapter=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,6,0,0)};
-        chapter.Children.Add(new TextBlock{Text="Spry and Tough Horses",Width=260,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
+        var chapter=new StackPanel{Margin=new Thickness(0,8,0,0)};
+        chapter.Children.Add(new TextBlock{Text="Chapters with Spry and Tough Horses",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
         int? current=StableStock.ChapterChoice(numbers[StableStock.DivisorIndex].Value,numbers[StableStock.RemainderIndex].Value);
-        var pick=new ComboBox{Width=150,IsEnabled=edit && current is not null,ItemsSource=StableStock.ChapterChoices,SelectedIndex=current??-1};
+        var pick=new ComboBox{MaxWidth=180,HorizontalAlignment=HorizontalAlignment.Stretch,IsEnabled=edit && current is not null,ItemsSource=StableStock.ChapterChoices,SelectedIndex=current??-1};
         System.Windows.Automation.AutomationProperties.SetName(pick,"Chapters with the Spry and Tough Horses");
         pick.SelectionChanged+=(_,_)=>
         {
@@ -573,17 +586,18 @@ public partial class MainWindow : Window
             SetStableStock(new(){[StableStock.DivisorIndex]=d,[StableStock.RemainderIndex]=r},"Stable chapters changed.");
         };
         chapter.Children.Add(pick);
-        if(current is null)chapter.Children.Add(new TextBlock{Text="  (changed on the Events page)",VerticalAlignment=VerticalAlignment.Center});
+        if(current is null)AddText(chapter,"Custom chapter condition. Edit it on the Events page.");
         ShopNotes.Children.Add(chapter);
         foreach(var n in StableStock.Numbers)
         {
-            var line=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,4,0,0)};
+            var line=new StackPanel{Margin=new Thickness(0,8,0,0)};
+            var controls=new WrapPanel();
             int value=numbers[n.Index].Value;
             bool changed=value!=n.Original;
-            line.Children.Add(new TextBlock{Text=n.Label+(changed?$" (game: {n.Original})":""),Width=260,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
+            line.Children.Add(new TextBlock{Text=n.Label+(changed?$" (original: {n.Original})":""),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
             var box=new TextBox{Width=60,Text=value.ToString(),IsEnabled=edit,Margin=new Thickness(0,0,6,0)};
             System.Windows.Automation.AutomationProperties.SetName(box,n.Label);
-            line.Children.Add(box);
+            controls.Children.Add(box);
             if(edit)
             {
                 var set=new Button{Content="Set",Style=(Style)FindResource("SmallButton")};
@@ -592,8 +606,9 @@ public partial class MainWindow : Window
                     if(!int.TryParse(box.Text.Trim(),out int v) || v<n.Min || v>n.Max){Status.Text=$"{n.Label}: enter a whole number from {n.Min} to {n.Max}.";return;}
                     SetStableStock(new(){[n.Index]=v},"Stable stock changed.");
                 };
-                line.Children.Add(set);
+                controls.Children.Add(set);
             }
+            line.Children.Add(controls);
             ShopNotes.Children.Add(line);
         }
     }
@@ -606,7 +621,7 @@ public partial class MainWindow : Window
         int id=stableHorses[index];
         ShopItemNote.Text=session?.IsEdited(EditSession.StablePrices,id)==true?$"Stable price {StablePrice(id):N0}, was {session.OriginalValue(EditSession.StablePrices,id,StablePrices.Field.Key):N0}.":$"Stable price {StablePrice(id):N0}.";
         if(session is null)return;
-        var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0),Tag="stablePrice"};
+        var row=new WrapPanel{Margin=new Thickness(0,0,0,8),Tag="stablePrice"};
         var box=new TextBox{Width=110,Text=StablePrice(id).ToString(),Margin=new Thickness(0,0,6,0)};
         System.Windows.Automation.AutomationProperties.SetName(box,"Stable price");
         var apply=new Button{Content="Set price",Style=(Style)FindResource("SmallButton")};
@@ -616,7 +631,7 @@ public partial class MainWindow : Window
             {Status.Text=$"A stable price must be a whole number from {ScriptPrices.Minimum:N0} to {ScriptPrices.Maximum:N0}.";return;}
             if(session.Apply(EditSession.StablePrices,id,new Dictionary<string,int>{[StablePrices.Field.Key]=value})){RefreshDocument();Status.Text="Stable price changed. Save the project to keep this change.";}
         };
-        row.Children.Add(box);row.Children.Add(apply);ShopNotes.Children.Add(row);
+        row.Children.Add(box);row.Children.Add(apply);ShopNotes.Children.Insert(0,row);
     }
     // The Atelier makes items from recipes in the game program; each recipe is edited on the Items page of the item it makes.
     // The Kingfisher Pavilion serves meals; its options rewrite the server's event (659).
@@ -624,15 +639,16 @@ public partial class MainWindow : Window
     private void ShowPavilion()
     {
         shownShopItems=[];
-        ShopName.Text="Kingfisher Pavilion";ShopWhere.Text="At the base · meals · event 659";
+        ShopName.Text="Kingfisher Pavilion";ShopWhere.Text="At the base · meals";
         ShopItemList.ItemsSource=null;
         ShopNotes.Children.Clear();
-        AddRelatedEventButton(ShopNotes, 659, "Pavilion meal script");
-        AddText(ShopNotes,"The Pavilion serves meals while a mission is chosen. Units from your army sit at its eight seats, and talking to one lets it order from the menu. Each unit eats once a chapter, and the meal's effects last into the next battle. The seats stay the same until the game clears them.");
+        AddSection(ShopNotes,"Original behavior");
+        AddText(ShopNotes,"The Pavilion serves meals while a mission is selected. Eight units can occupy its seats. Talk to a seated unit to order a meal for it. Each unit can eat once per chapter, and food effects carry into the next battle. Seats stay taken until the game clears them.");
+        AddSection(ShopNotes,"Project settings");
         if(events is not { } library){UpdateShopButtons();return;}
         if(library.CommandNames is not { } commandNames)
         {
-            AddText(ShopNotes,"The Pavilion server event cannot be edited because its command list is unavailable.");
+            AddText(ShopNotes,"The Pavilion server event can't be edited because its command list is unavailable.");
             UpdateShopButtons();
             return;
         }
@@ -640,7 +656,7 @@ public partial class MainWindow : Window
         if(current is null){lock(library)current=library.Bytes(Pavilion.ServerEvent);}
         bool anyUnit=Pavilion.IsAnyUnit(current,commandNames);
         bool other=session?.HasScript(Pavilion.ServerEvent)==true && !anyUnit;
-        var box=new CheckBox{Content="Any unit can order: the server opens the unit list, so every unit in your army can eat, one after another",IsChecked=anyUnit,IsEnabled=session is not null && !other,Margin=new Thickness(0,8,0,0)};
+        var box=new CheckBox{Content=new TextBlock{Text="Any unit can order",TextWrapping=TextWrapping.Wrap},IsChecked=anyUnit,IsEnabled=session is not null && !other,Margin=new Thickness(0,8,0,0)};
         box.Click+=(_,_)=>
         {
             if(session is null)return;
@@ -654,11 +670,17 @@ public partial class MainWindow : Window
                 }
                 catch(EditException ex){Status.Text=ex.Message;box.IsChecked=false;}
             }
-            else{session.Revert((EditSession.Scripts,Pavilion.ServerEvent));RefreshDocument();Status.Text="The Pavilion's server is back to the game's own event.";}
+            else{session.Revert((EditSession.Scripts,Pavilion.ServerEvent));RefreshDocument();Status.Text="Original Pavilion ordering restored.";}
         };
         ShopNotes.Children.Add(box);
-        if(other)AddText(ShopNotes,"Event 659 is changed on the Events page in this project, so this option is off. Restore the event there to use it.");
-        AddText(ShopNotes,"With this option, talk to the server (not the owner) while the Pavilion is serving, choose a unit, and order. A unit that has eaten this chapter says so. Cancel the list to hear the server's usual line.");
+        if(other)AddText(ShopNotes,"This project replaces the ordering event. Restore event 659 on the Events page to use this option.");
+        AddText(ShopNotes,"When enabled, talk to the server (not the owner), select a unit and order a meal. The one-meal-per-chapter limit still applies. Cancel the unit list to return to the server's usual dialogue.");
+        var technical=new StackPanel();
+        AddRelatedEventButton(technical,659,"Ordering script");
+        AddRelatedEventButton(technical,648,"Serving availability");
+        AddRelatedEventButton(technical,667,"Seat assignments");
+        AddRelatedEventButton(technical,649,"Meal menu");
+        ShopNotes.Children.Add(new Expander{Header="Technical notes",Content=technical,Margin=new Thickness(0,12,0,0)});
         UpdateShopButtons();
     }
     private const int AtelierWeapons=-723,AtelierMagic=-732;
@@ -672,13 +694,14 @@ public partial class MainWindow : Window
         ShopItemList.ItemsSource=atelierShown.Select((id,i)=>new Choice(i,$"{ItemLabel(id)}{(session?.IsEdited(EditSession.Recipes,id)==true?"  (edited)":"")}")).ToList();
         if(keep is int k && k<atelierShown.Count)ShopItemList.SelectedIndex=k;
         ShopNotes.Children.Clear();
-        AddText(ShopNotes,$"{RecipeData.Craftsman(type)} makes these items once you bring every ingredient. To change a recipe, open the item it makes on the Items page and edit its Atelier recipe.");
+        AddSection(ShopNotes,"Recipes");
+        AddText(ShopNotes,$"{RecipeData.Craftsman(type)} crafts the items listed above when you bring all required ingredients. Select a product to see its current ingredients. To edit them, open that product on the Items page and change its Atelier recipe. The product list here can't be edited.");
         UpdateShopButtons();AtelierRecipeSelected();
     }
     private void AtelierRecipeSelected()
     {
         int index=ShopItemList.SelectedIndex;
-        ShopItemNote.Text=index<0 || index>=atelierShown.Count?"":$"Made from {string.Join(", ",RecipeIngredients(atelierShown[index]).Select(ItemLabel))}.";
+        ShopItemNote.Text=index<0 || index>=atelierShown.Count?"":$"Required ingredients:\n{string.Join("\n",RecipeIngredients(atelierShown[index]).Select(ItemLabel))}";
     }
     private bool shopAdding;
     private void BeginChangeShopItem(object sender,RoutedEventArgs e)=>OpenShopPicker(adding:false);
@@ -752,7 +775,7 @@ public partial class MainWindow : Window
         }
         catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            EventCount.Text="The event scripts could not be read from this disc.";
+            EventCount.Text="Couldn't read the event scripts. Check the ISO is still there and open it again.";
         }
     }
     private void ShowEventList(IReadOnlyList<int> numbers,string caption)
@@ -824,7 +847,7 @@ public partial class MainWindow : Window
             else if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
             else if (ScriptTabs.SelectedIndex == 5) await ShowEventRelatedRecords(library, number);
         }
-        catch(InvalidDataException){EventText.Text="This event could not be read.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
+        catch(InvalidDataException){EventText.Text="Couldn't read this event. Try selecting it again.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
         UpdateEditButtons();
     }
     private List<ScriptNumber> scriptNumbers=[];
@@ -920,7 +943,7 @@ public partial class MainWindow : Window
         ScriptLineNotes.Children.Clear();
         bool can=session is not null && editing is null && number is not (602 or 727);
         foreach(var b in new[]{AddLineButton,DuplicateLineButton,RemoveLineButton,LineUpButton,LineDownButton})b.IsEnabled=can && ScriptLineList.SelectedIndex>=0 && ScriptLineList.SelectedIndex<scriptLines.Count && scriptLines[ScriptLineList.SelectedIndex].Text!="else";
-        if(number is 602 or 727){AddText(ScriptLineNotes,"This event holds the shop's prices, which are changed on their own pages, so its lines are not changed here.");return;}
+        if(number is 602 or 727){AddText(ScriptLineNotes,"This event holds the shop's prices, which are changed on their own pages, so its lines aren't changed here.");return;}
         AddText(ScriptLineNotes,"Changing lines changes what the game does at this point. Removing an if or while removes the lines under it too.");
         if(session?.HasScript(number)==true)
         {
@@ -983,7 +1006,7 @@ public partial class MainWindow : Window
         ScriptNode node;
         try{node=ScriptLines.Command(chosen,AddLineArguments.Text);}
         catch(EditException ex){Fail(ex.Message);return;}
-        if(!counts.Contains(node.Args.Count)){Fail($"{ScriptText.Name(chosen,events?.CommandNames)} is not used with {node.Args.Count} {(node.Args.Count==1?"argument":"arguments")} in the game's scripts. {AddLineHint.Text}");return;}
+        if(!counts.Contains(node.Args.Count)){Fail($"{ScriptText.Name(chosen,events?.CommandNames)} isn't used with {node.Args.Count} {(node.Args.Count==1?"argument":"arguments")} in the game's scripts. {AddLineHint.Text}");return;}
         AddLinePanel.Visibility=Visibility.Collapsed;AddLineArguments.Text="";
         ChangeLines(b=>ScriptLines.InsertAfter(b,l.Path,node),"Line added.",Sibling(l.Path,1));
     }
@@ -1393,7 +1416,7 @@ public partial class MainWindow : Window
         catch(EditException ex){Notify(ex.Message);return false;}
         catch(Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify("The project could not be saved. Choose a folder you can write to.");return false;
+            Notify("The project couldn't be saved. Choose a folder you can write to.");return false;
         }
     }
     private void SaveProject(object sender,RoutedEventArgs e)=>SaveProjectFile(false);
@@ -1409,7 +1432,7 @@ public partial class MainWindow : Window
             RefreshDocument();Status.Text=$"Project opened with {session.ChangeCount} changes.";
         }
         catch(EditException ex){Notify(ex.Message);}
-        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){Notify("The project could not be opened. Check that the file is available.");}
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){Notify("The project couldn't be opened. Check that the file is available.");}
     }
     private void ReviewChanges(object sender,RoutedEventArgs e)
     {
@@ -1451,12 +1474,12 @@ public partial class MainWindow : Window
             var patches=Exporter.PatchesFor(edits,disc);
             var result=await Task.Run(()=>Exporter.Export(disc.Path,disc.Sha256,target,patches,progress,cancellation.Token));
             if(closing)return;
-            Status.Text="Disc exported. The original disc image was not changed.";
+            Status.Text="Disc exported. The original disc image wasn't changed.";
             Notify($"Exported {Path.GetFileName(result.Path)}. Load it in PCSX2 to play with your changes, or open it here to check it.");
         }
         catch(OperationCanceledException){if(!closing)Status.Text="Export canceled. No file was written.";}
         catch(EditException ex){if(!closing){Notify(ex.Message);Status.Text="Disc not exported";}}
-        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){if(!closing){Notify("The disc could not be exported. Check that the folder can be written to and that the original disc image is available.");Status.Text="Disc not exported";}}
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){if(!closing){Notify("The disc couldn't be exported. Check that the folder can be written to and that the original disc image is available.");Status.Text="Disc not exported";}}
         finally{loading=null;if(!closing){SetBusy(false);UpdateProjectBar();}}
     }
     private void UndoEdit(object sender,RoutedEventArgs e){if(session?.CanUndo!=true || loading is not null)return;EndEdit();session.Undo();RefreshDocument();Status.Text="Undone.";}
@@ -1501,7 +1524,7 @@ public partial class MainWindow : Window
         panel.Children.Add(Label("Name"));panel.Children.Add(name);
         panel.Children.Add(Label("Start from"));panel.Children.Add(template);
         panel.Children.Add(Label("Slot"));panel.Children.Add(slot);
-        panel.Children.Add(new TextBlock {Text="The new item starts as a full copy of the item you choose, then you can edit it like any other item. It uses one of the disc's unused item slots. Your name is saved in the project and shown in Berwick Workshop. The in-game name can be changed separately on the Text page.",
+        panel.Children.Add(new TextBlock {Text="The new item starts as a full copy of the item you choose, then you can edit it like any other item. It uses one of the disc's unused item slots. Your name is saved in the project and shown in Berwick Workshop. The name shown in the game can be changed on the Text page.",
             TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=12,LineHeight=18,Margin=new Thickness(0,0,0,14)});
         panel.Children.Add(error);
         var buttons=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
@@ -1649,7 +1672,7 @@ public partial class MainWindow : Window
             new("Stable",EditSession.StablePrices,session?.Disc.StablePriceBytes.ContainsKey(row.Item.Id)==true?[StablePrices.Field]:[]),
             new("Atelier recipe",EditSession.Recipes,session?.Disc.RecipeBytes.ContainsKey(row.Item.Id)==true?RecipeData.Fields:[]),
             new("Effects",EditSession.Items,ItemEncoder.Fields.Where(f=>f.Group=="Effects").ToList()),
-        ],"Effect flags can be combined. Special effect selects one effect with one amount; changing it replaces that selector. Experimental effects need separate gameplay tests. A Parry bonus is measured in percentage points, not a skill grant."));
+        ],"Effect flags can be combined. Special effect selects one effect with one amount; changing it replaces that selector. Experimental effects need testing in game. A Parry bonus is a % bonus; it doesn't give the skill."));
     }
     private void BeginCharacterEdit(object sender,RoutedEventArgs e)
     {
@@ -1670,7 +1693,7 @@ public partial class MainWindow : Window
             new("Partners",EditSession.Partners,session?.Disc.PartnerBytes.ContainsKey(row.Character.Id)==true?PartnerData.Editable:[]),
             new("Mercenary fee",EditSession.Mercenaries,session?.Disc.MercenaryBytes.ContainsKey(row.Character.Id)==true?MercenaryData.Fields:[]),
             new("Dish tastes",EditSession.Tastes,session?.Disc.TasteBytes.ContainsKey(row.Character.Id)==true?TasteData.Fields.Take(47).ToList():[]),
-        ],"Changing class changes base stats, movement and weapon access. Existing proficiency above the new class caps is retained. Learned skills, equipped slots and item flags still need gameplay tests on both editions."));
+        ],"Changing class changes base stats, movement and weapon access. Weapon levels above the new class caps are kept. Learned skills, equipped slots and item flags still need testing in game on both discs."));
     }
     private void BeginClassEdit(object sender,RoutedEventArgs e)
     {
@@ -1685,14 +1708,14 @@ public partial class MainWindow : Window
             new("Class growths (experimental)",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Class growths (experimental)").ToList()),
             new("Class skills",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Class skills").ToList()),
             new("Shield sizes",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Shield sizes").ToList()),
-        ],warning+" A shield size needs both its box ticked here and a shield level cap above 0. Experimental class growths are source-bound only and have not yet passed original-edition gameplay checks. Class mount and unit-type editing remain deferred."));
+        ],warning+" To use a shield size, enable it here and set its weapon level cap above 0. Experimental class growth settings haven't been tested in game yet. Class mount and unit type can't be edited yet."));
     }
     private void BeginMovementEdit(object sender,RoutedEventArgs e)
     {
         if(MovementGrid.SelectedItem is not MovementRow row)return;
         string warning=row.ClassCount==0
             ?"No class uses this movement type yet. Give a class this type on the Classes page to use these costs."
-            :$"Changes apply to every unit of these {row.ClassCount} classes, including enemies. Enter costs in movement points, such as 2 or 1.5, or × if the terrain cannot be entered.";
+            :$"Changes apply to every unit of these {row.ClassCount} classes, including enemies. Enter costs in movement points, such as 2 or 1.5, or × if the terrain can't be entered.";
         OpenEditor(new(View.Movement,row.Type.Id,"Movement type",MovementEditorPanel,MovementFields,EditMovementButton,
         [
             new("Cost per hex",EditSession.Terrain,TerrainData.Fields.Where(f=>f.Group.Length==0).ToList()),
@@ -1884,7 +1907,7 @@ public partial class MainWindow : Window
         MechanicsList.Children.Clear();
         MechanicsList.Children.Add(new Border {Background=ThemePalette.Brush("HelpSurface"),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="These formulas describe the original game, not the current project. Each entry lists its evidence and links to the settings you can edit. Use the Formula calculator to compare supported calculations with your project settings."}});
+                Text="How the original game works things out. Click a setting to edit it, or open the Formula calculator to compare the original with your project. Technical notes show where each entry comes from."}});
         foreach(var section in Mechanics.All.GroupBy(m=>m.Section))
         {
             MechanicsList.Children.Add(new TextBlock {Text=section.Key,FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,8,0,10)});
@@ -1904,6 +1927,7 @@ public partial class MainWindow : Window
                 DockPanel.SetDock(chip,Dock.Right);head.Children.Add(chip);
                 head.Children.Add(new TextBlock {Text=m.Name,FontSize=16,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center});
                 card.Children.Add(head);
+                card.Children.Add(new TextBlock {Text="Original behavior",FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,8,0,0)});
                 card.Children.Add(new Border {Background=ThemePalette.Brush("InsetSurface"),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,6,10,6),Margin=new Thickness(0,8,0,8),
                     Child=new TextBlock {Text=m.Formula,TextWrapping=TextWrapping.Wrap,FontFamily=new FontFamily("Consolas"),FontSize=13}});
                 card.Children.Add(new TextBlock {Text=m.Explanation,TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=13,LineHeight=20});
@@ -1941,7 +1965,7 @@ public partial class MainWindow : Window
                 }
                 if(m.NotYetEditable is { } note)
                     card.Children.Add(new TextBlock {Text=note,TextWrapping=TextWrapping.Wrap,FontSize=12,FontStyle=FontStyles.Italic,Foreground=ThemePalette.Brush("Muted"),Margin=new Thickness(0,8,0,0)});
-                card.Children.Add(new TextBlock {Text=$"Source: {m.Source}",FontSize=11,Foreground=ThemePalette.Brush("Muted"),Margin=new Thickness(0,6,0,0)});
+                card.Children.Add(new Expander {Header="Technical notes",Margin=new Thickness(0,8,0,0),Content=new TextBlock {Text=m.Source,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("Muted"),Margin=new Thickness(0,6,0,4)}});
             }
             if(section.Key=="Movement") MechanicsList.Children.Add(TerrainTable());
         }
@@ -1970,7 +1994,7 @@ public partial class MainWindow : Window
         }
         var stack=new StackPanel();
         stack.Children.Add(new DockPanel {Children={new TextBlock {Text="Terrain costs by movement type",FontSize=16,FontWeight=FontWeights.SemiBold}}});
-        stack.Children.Add(new TextBlock {Text="Movement points each hex costs, as published by players; × means the terrain cannot be entered. Avoid % is the terrain's avoid bonus. The game's own table matches these costs and can be edited on the Movement page.",
+        stack.Children.Add(new TextBlock {Text="Movement points each hex costs, as published by players; × means the terrain can't be entered. Avoid % is the terrain's avoid bonus. The game's own table matches these costs and can be edited on the Movement page.",
             TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("Muted"),Margin=new Thickness(0,4,0,8)});
         stack.Children.Add(new ScrollViewer {Content=grid,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
         foreach(var t in Mechanics.Terrain.Where(t=>t.Note.Length>0))
@@ -1986,7 +2010,7 @@ public partial class MainWindow : Window
         BuildSkillBrowser(characters,classes);
         var intro=new Border {Background=ThemePalette.Brush("HelpSurface"),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Rules affect the whole game, including enemies where applicable. Restore original uses the opened disc. Changes take effect on export. Test experimental rules on a separate ISO."}};
+                Text="Rules change how the game plays for every unit, enemies included. They're written into the game when you export. Try experimental rules on a spare ISO first."}};
         RulesList.Children.Add(intro);
         var formulas=new Button {Content="Formula calculator",HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(12,4,12,4),Margin=new Thickness(0,0,0,16),
             ToolTip="Compare original and project calculations. Editable terms are linked to their rule controls."};
@@ -2000,12 +2024,12 @@ public partial class MainWindow : Window
             var border=new Border {Background=ThemePalette.Brush("Surface"),BorderBrush=ThemePalette.Brush("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,16,18,16),Margin=new Thickness(0,0,0,12),Child=card};
             RulesList.Children.Add(border);
             ruleTargets[rule.Id]=border;
-            if(rule.ExperimentalEditor) card.Children.Add(new TextBlock {Text="Experimental: native binding located; gameplay validation pending.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
+            if(rule.ExperimentalEditor) card.Children.Add(new TextBlock {Text="Experimental: found in the game's code but not tested in play yet.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
             card.Children.Add(new TextBlock {Text=rule.Name,FontSize=17,FontWeight=FontWeights.SemiBold});
             card.Children.Add(new TextBlock {Text=rule.Description,TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
             if(session is null || !session.IsRuleAvailable(rule.Id))
             {
-                card.Children.Add(new TextBlock {Text="Unavailable for this disc: the executable does not match the expected instructions. No change will be made.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
+                card.Children.Add(new TextBlock {Text="Not available for this disc. Its game code is different here, so this rule is left alone.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
                 continue;
             }
             int current=session.Value(EditSession.Rules,rule.Id,rule.Key), original=session.OriginalValue(EditSession.Rules,rule.Id,rule.Key);
@@ -2154,12 +2178,12 @@ public partial class MainWindow : Window
         var rule = GameRules.ById(id);
         if (rule.Section == GameRules.SkillsSection)
         {
-            if (!SelectSkillForRule(rule.Group)) { Status.Text = "This rule is not exposed on this disc."; return; }
+            if (!SelectSkillForRule(rule.Group)) { Status.Text = "This rule isn't exposed on this disc."; return; }
             view = View.Skills;
         }
         else
         {
-            if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule is not exposed on this disc."; return; }
+            if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule isn't exposed on this disc."; return; }
             view = View.Rules;
             lastRuleKey = id.ToString();
             if (ruleSearch.Length > 0) ruleSearchBox?.Clear();
@@ -2185,17 +2209,18 @@ public partial class MainWindow : Window
             card.Children.Add(new TextBlock {Text=info.Summary,TextWrapping=TextWrapping.Wrap,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4)});
             var details=new StackPanel {Margin=new Thickness(0,6,0,0)};
             if(info.Details.Length>0) details.Children.Add(new TextBlock {Text=info.Details,TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,Margin=new Thickness(0,0,0,6)});
-            details.Children.Add(new TextBlock {Text=$"Sources: {info.Source}",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
+            var technical=new StackPanel {Margin=new Thickness(0,6,0,0)};
+            technical.Children.Add(new TextBlock {Text=info.Source,TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=12,Margin=new Thickness(0,0,0,8)});
             if (GameTexts.VerifiedSkillExplanation(Array.IndexOf(CharacterDecoder.SkillBits,group),primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } textKey)
             {
                 bool observed=SkillTextCatalog.FromPersonalBit(Array.IndexOf(CharacterDecoder.SkillBits,group))?.EnglishRuntimeObserved==true;
-                var relatedText=new Button {Content="Related in-game description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip=observed?"Open the description seen in the game. Check your changes in the game.":"Open the description mapped from game data. Check the display in the game."};
+                var relatedText=new Button {Content="Description in the game",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip=observed?"Open the skill's description in the game text. Check any changes in game.":"Open the skill's description in the game text. It hasn't been checked on screen yet, so test any changes in game."};
                 relatedText.Click+=(_,_)=>ShowRelatedText(textKey);
                 details.Children.Add(relatedText);
             }
             if (GameTexts.VerifiedSkillVariant(Array.IndexOf(CharacterDecoder.SkillBits,group),2,primary?.Edition.Contains("English",StringComparison.OrdinalIgnoreCase)==true) is { } variantKey)
             {
-                var variantText=new Button {Content="Sinon Stallion description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip="This description is shared by units using this horse. Check changes in the game."};
+                var variantText=new Button {Content="Sinon Stallion description",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),ToolTip="Every unit riding this horse shares this description. Check changes in game."};
                 variantText.Click+=(_,_)=>ShowRelatedText(variantKey);
                 details.Children.Add(variantText);
             }
@@ -2203,18 +2228,19 @@ public partial class MainWindow : Window
             var grants = SkillGrantBindings.ForSkill(group);
             if (grants.Count > 0)
             {
-                AddText(details, "Other known skill sources (read-only):");
+                AddText(technical, "Other ways to get this skill (can't be edited here):");
                 foreach (var grant in grants)
-                    AddText(details, $"{grant.Source}: {grant.Scope} (code {grant.Code})");
+                    AddText(technical, $"{grant.Source}: {grant.Scope} (code {grant.Code})");
             }
-            card.Children.Add(new Expander {Header="Vanilla mechanics and sources",Content=details,Margin=new Thickness(0,2,0,8)});
+            card.Children.Add(new Expander {Header="Original behavior",Content=details,Margin=new Thickness(0,2,0,8)});
+            card.Children.Add(new Expander {Header="Technical notes",Content=technical,Margin=new Thickness(0,2,0,8)});
             if(rules.Count==0)return;
         }
         if(onlyRule is null && GameRules.GroupDescriptions.TryGetValue(group,out var d) && d.Length>0)
             card.Children.Add(new TextBlock {Text=d,TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
         if(session is null || rules.All(r=>!session.IsRuleAvailable(r.Id)))
         {
-            card.Children.Add(new TextBlock {Text="Unavailable: the executable does not match the expected instructions.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
+            card.Children.Add(new TextBlock {Text="Not available for this disc. Its game code is different here, so these settings are left alone.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
             return;
         }
         var wrap=new WrapPanel();card.Children.Add(wrap);
@@ -2234,7 +2260,7 @@ public partial class MainWindow : Window
         {
             if(!session.IsRuleAvailable(r.Id))
             {
-                card.Children.Add(new TextBlock {Text=$"{r.Short}: unavailable for this disc (native code does not match).",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
+                card.Children.Add(new TextBlock {Text=$"{r.Short}: not available for this disc (its game code is different).",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
                 continue;
             }
             int current=session.Value(EditSession.Rules,r.Id,r.Key);
@@ -2306,7 +2332,7 @@ public partial class MainWindow : Window
             AddPair(panel,label,field.IsFlag?DescribeValue(field,c.Value):$"{DescribeValue(field,c.Original)} → {DescribeValue(field,c.Value)}");
         }
         var button=new Button {Content="Restore original values",Style=(Style)FindResource("SmallButton"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,4,0,0)};
-        button.Click+=(_,_)=>{if(loading is not null)return;restore();RefreshDocument();Status.Text="Original values restored. Save the project to keep this change.";};
+        button.Click+=(_,_)=>{if(loading is not null)return;restore();RefreshDocument();Status.Text="Original values restored.";};
         panel.Children.Add(button);
     }
     private async void OnDrop(object sender,DragEventArgs e)
@@ -2347,39 +2373,39 @@ public partial class MainWindow : Window
         var content=new StackPanel {Margin=new Thickness(28)};
         content.Children.Add(new TextBlock {Text="Berwick Workshop",FontFamily=new FontFamily("Georgia"),FontSize=26,Margin=new Thickness(0,0,0,18)});
         foreach(var (title,text) in new[]{
-            ("Opening a disc","Choose an uncompressed ISO of the Japanese retail release or the English v2.3 translation. Each disc is checked in full before its data is shown. Modified copies of those discs open too and are labeled as modified. Other images can be inspected, but their game data is not loaded."),
-            ("Browsing items","Search by name, decimal ID, or hexadecimal ID such as 0x022. Names follow the English translation catalog for both editions. Show unused includes placeholder entries. Base prices and durability grades come from the disc; shop prices and remaining durability may differ in play. Horses also show their stable price, which is what the stable charges."),
-            ("Characters","Shows each recruitable character's starting record: level, stat bonuses added to the class base, growth rates, weapon growth, weapon levels, personal skills, skills learned on level up, starting items with their durability or uses, bag contents, partners with their bond, and the fee of each mercenary. Class skills belong to the class and are not listed here. Mind growth is shown as the percentage the game uses when a character levels up; the disc stores twice this value."),
-            ("Armies","Lists every unit in the game's armies: enemies, bosses, guests and the units of story scenes, 3,042 units in 275 armies. Named units only shows units with a name of their own, such as bosses and leaders. Where the game's events show which battle places an army, its name says so, for example Army 371 (Quest 6: Cruel Brothers), and searching for a mission or quest title lists its armies. Each unit has a class, level, stat bonuses, weapon levels, personal skills, horse HP, up to seven items, and which items it drops when defeated. A unit given a mounted class also needs Horse HP and Horse max HP above 0, or its horse is lost on the first hit; the change review warns when they are 0. An army is stored twice on the disc; both copies are changed together."),
-            ("Text","The Text page lists the game's texts: names, skill explanations, quest titles and summaries, chapter and town texts, status words, mission and quest descriptions, event items, guide messages and dialogue. In longer texts a new line starts a new line in the game and codes in braces must stay where they are. Search or pick a kind, select a text and type the new wording. Characters the game's font does not have are named before anything changes. Apply keeps the change in the project; Restore original puts the disc's text back. Changed item and dish names show on the other pages too."),
-            ("Shops","The Shops page lists what each shop sells: the 13 shops at the base, named by their goods, and the 11 shops on battle maps, named by their battle. Each item is always for sale, sold from a stock that refills over time, or a special purchase that sets off an event when bought. Choose a shop and an item, then Change item to sell another item in its place (a stocked item keeps the stock of the one it replaces), Add item to add an item that is always for sale, or Remove item. Restore this shop puts the disc's version back. The changes are made in the shop's script, so they are kept in the project and written into every copy when you export a disc. The Stable lists every horse it can sell with its price, and below it the horses offered each chapter: how many of each, when the Spry and Tough Horses come, the chances of the Strong Horse and of one rare horse, and how many horses in all. The Kingfisher Pavilion entry has Any unit can order, which lets the server take orders for any unit in your army."),
-            ("Furniture","Lists the pieces the furniture shop sells with their prices, which can be changed from 1 to 99,999, and what each piece does while it is shown in Reese's room. The bonuses go to Reese only and supported effect values can be edited directly on this page or under Furniture in Reese's room on Game rules. Experimental effect values need gameplay tests. The shop's own script sets these prices; they are separate from item prices. The shop charges the price set here, and the export also writes it into the shop's list of pieces, which keeps the order of the original prices. Related events can be opened directly or investigated by searching literal furniture flag references."),
-            ("Classes","Lists base stats, movement, movement type, shield sizes, experience value, class skills and weapon level caps for every class on the disc. Starting classes only limits the list to classes the recruitable characters begin in. Mounted and dismounted forms are separate classes. A character's base stats on the Characters page are the class base plus that character's own bonus."),
-            ("Skills","Search by skill name, description or starting skill holder. Select a skill to view and edit its settings. Open Vanilla mechanics and sources for original mechanics and research notes. Skill assignments are edited on Characters and Classes. Experimental rules need gameplay testing; changing an activation setting does not necessarily change the outcome."),
-            ("Appearance and navigation","Use Appearance to change theme, default text size and table density. Drag the divider between a list and its details to save a preferred width. Find a record (Ctrl+Shift+F) searches across supported editors and includes bookmarks and recent records. Back and Forward revisit pages and indexed record selections. Ctrl+F searches the current supported page."),
-            ("Maps","The Maps page shows each battle's map as the game paints it, with the river and other water drawn the way the battle starts, and the hex grid over it. Hover over a hex to see its position and terrain. Numbered markers show the spots that add a command to a unit's menu, such as gates, chests, villages to search and places to seize, and the side panel lists them with the battle's armies. Terrain colors shade each hex by its terrain; turn off Map art to see the colors alone. Size changes how large the map is drawn. Units shows where every unit stands when the battle opens: red squares for enemies, green for other armies, a gold edge for leaders and bosses, and blue hexes where you can place your own units. Arrivals shows where units come in later, read from the battle's scripts: a white square with the turn it arrives on, the first turn and a plus when it comes every turn for a while, or no number when an event in the battle brings it. Hover over it for the unit, where it comes from and when: on a turn, each turn over a range of turns, when a unit uses a spot such as Withdraw, when one unit talks to another, or under conditions the battle checks, such as an event flag. Maps that no battle in the game uses are listed at the end. Edit deployment lets you click hexes to add or remove places where your units can start; the details show the most units you can deploy, which can be changed for each battle. The game marks only as many start hexes as that limit, the first ones in the order they were added, so extra hexes are drawn dashed. Move units lets you click a unit and then the hex where it should start the battle. Restore original position removes a unit's starting position or puts back one removed in this project, on the hex the original disc gives it; units with no starting position on the original disc cannot be added this way. Clicking a unit on the map shows it under Selected unit, where Edit changes it as on the Armies page. Right-clicking a hex or using the Every unit list selects a unit in any mode. A selected reinforcement can be given a new arrival hex and first turn."),
-            ("Battle animations","The Battle animations page shows which animation set each class plays in battle and the colors each character wears in it. The game first looks for rows made for the unit itself, then for rows for any unit in the class; within each it prefers a row for the exact item held, then one for the weapon type, then the row for any weapon. Colors follow the same order, with rows for the player, enemy and allied sides in between. Choose a set, a motion and colors to see it play at the game's speed. Motion names are the ones in the game files; m0_0 is the standing pose. Sets that no class uses are listed at the end, with every palette they carry. Choose Change beside a row to give it another set or other colors, for example a set no class uses or another character's palette; the change goes into the project and the exported disc. A battle stops when a class plays a motion its set does not have, so only sets with every motion of the row's own set are offered (checked in a running game: the Spear Knight given the mounted winged set froze after riding in; on foot, given the winged set that has all his motions, the fight played through). Units keep their map sprites. Each class also has a map sprite, the figure units of the class show on the battle map, with a second one while they hold a shield; Change gives the class another class's map sprite, copied whole with its frame count and size (checked in a running game: Spear Knights on foot given the Wyvern Knight's on-foot sprite showed it after dismounting). Export opens a separate window for transparent PNG frames, sprite sheets or both, for the current motion or every motion in the selected set. Choose Expanded canvas, a shared crop for each motion, or Legacy 288 by 288 for older dimensions. The preview and expanded exports keep visible art beyond the old canvas. JSON version 2 records the canvas origin; original coordinates are the canvas origin plus crop offset plus the pixel position within the frame. Each motion has JSON with the picture order, durations in 1/60-second ticks, crop offsets and sheet rectangles. Export uses native pixels and the selected colors, independent of preview zoom. Motions without display frames are skipped and counted. Effect layers with metadata exports separate untransformed effect PNGs using the effect palette, with hidden records, source duration counters, next-record links, offsets, scales, flips and blend settings in JSON. All motions includes separately linked effect motions. Keyframe and header bytes are preserved. Timing phase, branches and transforms are not simulated, and the effect PNGs do not reproduce the game composite. Legacy 288 by 288 exports can clip larger artwork. The sets of art 008, 021 (the winged rider), 023, 092, 103 and 120 have no map sprite of their own, so a class given one of them needs another class's map sprite. Changing a color row was checked in a running game: Adel given palette 6 fought in Leon's colors."),
-            ("Events","The Events page shows the game's event scripts as readable commands: story scenes, map events and base events. Type an event number and press Enter to jump to it, or text to list every event that contains it. Commands carry the names the game itself gives them, such as SetEventFlag or GUnitCalcMercenaryCost, read from the opened disc. Searching for a name lists the events that use it. The numbers in a script can be changed: the list on the right shows each number with the command it belongs to; select one and choose Edit. A turn, a hex, a unit, an item or an amount of gold in a script are all numbers. The change is saved in the project and written into every copy of the event when you export a disc. A script that becomes larger than its space on the disc makes room by moving the files stored after it, and when its archive runs out of room the archive moves to unused space on the disc. Events that are also stored with the game's base data can only grow a little. The Lines tab lists the event's commands: Add after adds a command chosen by name, with numbers, text in double quotes or local values such as v0 as its arguments (only argument counts the game's own scripts use are accepted); Duplicate copies a line; Remove deletes it, with the lines under it for if and while; Up and Down move it within its part of the script. Restore the event's lines puts the disc's version back. The shop price events are changed on their own pages. Edit text, above the script, lets you change the whole script as text: keep four spaces of indent for each level and the forms the page shows, then choose Apply text. A mistake is reported with its line, and the cursor moves there. Changing lines changes what the game does, so test the exported disc."),
-            ("Terrain","Each kind of terrain has an avoid bonus for the unit standing on it, a change to recovery while resting, and a flag that keeps flying units from ending their move there (houses and other buildings have it). Edit a terrain on the Terrain page. A flyer can only stop where its movement type can also enter, so check the Movement page too."),
-            ("Movement","Every class has a movement type, and each type has a cost for each of 64 kinds of terrain. A unit keeps moving while the costs it has paid stay within its Move. Edit a type on the Movement page to change its costs; tenths such as 1.5 work, and × means the terrain cannot be entered. Give a class another movement type on the Classes page to change where it can go. Terrain kinds are named after the published terrain they match, since the game does not store the names as text."),
-            ("Live game","The Live game page changes the game while it runs in PCSX2, which is useful for trying a change without playing up to it. Turn on PINE in PCSX2 (Settings, Advanced, slot 28011), start the game from the same edition as the opened disc, and choose Connect. The page lists the units on the current map; select one to change its class, level, current HP, stat bonuses, weapon levels, personal skills and items, then choose Apply to the game. Try this project's rules writes every rule you changed into the running game, so you can test it before exporting. To test on a map you have not reached, choose a battle under Next sortie loads (listed by their titles, in English on both editions) and Send sorties there while the game is at the base, then start any mission or quest: the game loads the chosen battle with its own map, units and events. Use each sortie's own battle puts the missions back. Undo all changes puts back everything the page changed. Nothing on the disc or in your saves changes, and loading a save state also undoes it. Berwick Workshop connects only to PCSX2 on this computer, and only when you choose Connect."),
-            ("Comparing discs","Open a second ISO with Compare ISO. Items are matched by ID, including entries that share a name. Comparison covers decoded item, character and class fields, not text, artwork, scripts, or the entire game. Unclassified effects are kept as numbers."),
-            ("Editing","Select an item, character or class and choose Edit. Items: might, accuracy, weight, range, critical, level, base price, durability grade, durability pool, bonuses while equipped, resistances, special effect and effects, and for horses the stable price. Armies: class, level, bonuses, weapon levels, skills, items and drops of any enemy, boss or guest unit. Furniture: the shop price and supported original effect values; nine existing effects can be reassigned experimentally between nine supported pieces. Characters: class, level, stat bonuses, growth rates, growth bracket, weapon levels, weapon growth, personal skills, eight starting item slots, bag contents, partners and, for mercenaries, the fee. Randomize items on the Characters page gives every character random starting items of the same type. Classes: base stats, move, movement type, experience value, weapon level caps, shield sizes and class skills. Apply updates the lists right away and marks the entry as edited. Undo and Redo step through your changes, and Restore original values puts an entry back the way the disc has it."),
-            ("Editing classes","A class is shared by every unit in it, including enemies, so a class change affects all of them. The editor names the recruitable characters who start in the class. To change one character only, edit that character's bonuses or personal skills instead."),
-            ("Randomizer","The Randomizer page changes starting items, character stats and growth rates, or weapon proficiency. Choose Set up next to one of them; its window explains each setting. Preview lists every proposed change by character, and nothing changes until you choose Apply to project, which adds them all as one step you can undo. The same seed and settings always give the same result. Horses are never handed out as ordinary items. Save new profile keeps the settings in a file for another time without changing the project, and profiles saved by earlier versions load as they were saved."),
-            ("Promotions","The Promotions page lists the 16 promotions found in the original events, with the quest, the level and weapon levels each one checks, and the class it leads to. Required levels and weapon levels can be changed, and so can the destination class for characters whose events have been checked for it. Changes go into the events and can be undone. Promotion changes have not been tested through a full playthrough, so try them on a separate disc image and save."),
-            ("Mechanics","The Mechanics page lists how the game's systems work: damage, hit and avoid, shields, critical hits, growth, experience and movement, with the formula, a short explanation, how well each is verified, and buttons to the values you can change today."),
-            ("Game rules","The Rules page changes how the game plays: parry and shield block can be left normal, made to always succeed or never succeed, shield guard can let part of a shield's Might count when a block fails, shield and weapon training speed set how fast levels rise in battle, failed attempts can train at every level, the critical hit bonus can be set, experience after a fight can follow the game's formula or be a fixed amount, and the stat limits set how far each stat can grow above the class base. Rules apply to every unit, enemies included, and are written into the game program on export. Confirmed rules and clearly marked experimental bindings are offered. A rule is left alone if a disc's program has different code at that point."),
-            ("New items","New item turns one of the disc's unused item slots into a new item. It starts as a full copy of an item you choose, including properties not shown in the editor, and can then be edited and given to characters as a starting item. Your name for it is saved in the project. To change the name shown in the game, edit the item name separately on the Text page. Remove new item frees the slot again."),
-            ("Growth bracket","Stats grow toward start value plus growth rate times levels gained, and the bracket keeps the result close to that expectation. Loose keeps HP, Strength and Mind within 3 of it and Defense and Agility within 2; Tight keeps every stat within 1; None lets them drift (only Daoud and Lynette use None). A stat too far ahead cannot rise, and one too far behind always rises. The Rules page can change both bands."),
-            ("Projects","Edits live in a project file, not in your disc image. Save project writes a small .bwproj file that lists only what you changed. A project only opens with the disc it was made for, and only if that disc still has the values the project expects."),
-            ("Bulk edit","Bulk edit (Ctrl+Shift+B) changes many records at once: items, characters' level, stat bonuses and weapon levels, or their growth rates and weapon growth. Choose records by name or number, by item group or type, and list any to leave out. Then add steps that run in order on the value as shown, such as Set to, Add, Multiply by or Keep between, and choose how results between two values are rounded. Preview lists every record and field with its original, current and new value, and the reason for anything blocked or left out; Apply is offered only for an up-to-date preview with nothing blocked, and applies as one undo step. Spare records, broken-weapon placeholders, personal weapons and items whose range differs from the rest of a group are left out of type and group selections unless you name them or include them on purpose. Recipes and selections can be saved and loaded; they hold record numbers and field names, so they work on either supported edition, and a recipe saved for fields or groups that have changed since is refused."),
-            ("ISO patches","ISO patches (Ctrl+Shift+P) makes a small patch from two disc images or from the open project, and applies one patch or several in order. A patch holds only the differences, so it can be shared without sharing a disc image; say which original disc it needs. Compatible is the default and adds no extra compression; Compact adds LZMA compression, needs a program that supports it, and is not always smaller. Each patch Workshop makes has a manifest next to it that records the original image, the patch and the result by SHA-256. A patch from elsewhere can be applied on its own without one; applying several in order needs a manifest for each, so every step is checked before the next. A manifest shows that a file is the one described, not who made it. The patches are made and applied by xdelta3 3.2.2 from the tools folder, which needs the Microsoft Visual C++ Redistributable (x64). Original images and existing files are never changed or replaced, and a failed or cancelled run leaves no new file."),
-            ("Exporting a disc","Export disc writes a new ISO with your changes applied, ready to load in PCSX2. The original image is read, checked against the fingerprint taken when it was opened, and copied; it is never changed. Both copies of each changed table on the disc are updated, and the changed bytes are read back from the new file before it is kept. Exporting needs free space for a full copy of the disc. Cancel stops the export and removes the unfinished file."),
-            ("Modified discs","A disc that is not an exact original release, such as an exported disc or another modification, is shown as a modified disc when its game program and data layout match a supported edition. Its data can be browsed, compared and edited, but it is read from the disc as it is, so values may differ from the original release."),
-            ("Keeping your files safe","Berwick Workshop never changes your ISO files, memory cards, save states, or emulator settings. No internet connection is used. The Live game page connects only to PCSX2 on this computer, and only when you choose Connect."),
-            ("License","Copyright © 2026 Berwick Workshop contributors. Berwick Workshop is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3 or any later version. It comes with no warranty. The license, the credit for the included reference data and the terms of the Microsoft .NET components included in the program are in Licenses.txt, next to the program."),
-            ("Keyboard shortcuts","Ctrl+O opens a disc. Ctrl+Shift+O chooses a comparison disc. Ctrl+F searches the current list. Ctrl+E edits the selected item, character, class or movement type. Ctrl+N creates a new item. Ctrl+Z and Ctrl+Y undo and redo. Ctrl+S saves the project, and Ctrl+Shift+S saves it under a new name. Ctrl+Shift+P opens ISO patches, and Ctrl+Shift+B opens Bulk edit. Escape cancels a disc check. F1 opens this help. Alt with the underlined letter of a page name opens that page, for example Alt+Z for the Randomizer.")})
+            ("Opening a disc","Open an uncompressed ISO of the Japanese retail release or the English v2.3 translation. The whole disc is checked before anything is shown. Modified copies of those discs open too and are marked as modified. Other images can be looked at, but their game data isn't loaded."),
+            ("Browsing items","Search by name, ID, or hex ID like 0x022. Names come from the English translation on both discs. Show unused adds placeholder entries.\n\nBase prices and durability grades are what's on the disc; shop prices and remaining durability can differ in play. Horses also show their stable price."),
+            ("Characters","Each recruitable character's starting record:\n• level, stat bonuses on top of the class base, growths and weapon growth\n• weapon levels, personal skills and skills learned on level up\n• starting items with their durability or uses, and bag contents\n• partners and bonds, and mercenary fees\n\nClass skills belong to the class, so they're on the Classes page. Mind growth shows the percentage the game actually uses; the disc stores twice that."),
+            ("Armies","Every unit in the game's armies: enemies, bosses, guests and story scene units (3,042 units in 275 armies). Named units shows only units with their own name, like bosses and leaders. When an event shows which battle uses an army, the army is named after it, for example Army 371 (Quest 6: Cruel Brothers), and you can search by mission or quest title.\n\nEach unit has a class, level, stat bonuses, weapon levels, personal skills, horse HP, up to seven items, and drops.\n\nIf you give a unit a mounted class, also set Horse HP and Horse max HP above 0, or its horse is lost on the first hit. The change review warns you if they're 0. Each army is stored twice on the disc, and both copies are changed together."),
+            ("Text","Names, skill text, quest titles and summaries, chapter and town text, status words, mission and quest descriptions, event items, guide messages and dialogue.\n\nSearch or pick a kind, select a text and type the new wording. In longer texts a new line is a new line in the game, and codes in braces have to stay where they are. If the game's font is missing a character you typed, you're told before anything changes.\n\nApply keeps the change in the project; Restore original puts the disc's text back. Renamed items and dishes show up on the other pages too."),
+            ("Shops","What each shop sells: the 13 shops at the base, named by their goods, and the 11 shops on battle maps, named by their battle. An item is always for sale, sold from stock that refills over time, or a special purchase that starts an event.\n\nPick a shop and an item, then:\n• Change item sells something else in its place (a stocked item keeps the old item's stock)\n• Add item adds an item that's always for sale\n• Remove item takes it out\n\nRestore this shop puts the disc's version back. Shop changes go into the shop's script, so they're saved in the project and written to every copy on export.\n\nThe Stable lists every horse it sells and its price, then what's offered each chapter: how many of each, when the Spry and Tough Horses arrive, the chances of the Strong Horse and of one rare horse, and the total. On the Kingfisher Pavilion, Any unit can order lets the server take orders for anyone in your army."),
+            ("Furniture","The pieces the furniture shop sells, their prices (1 to 99,999), and what each one does while it's on display in Reese's room. The bonuses go to Reese only. You can edit supported effect values here, or under Furniture in Reese's room on the Rules page; experimental ones need testing in game.\n\nThese prices come from the shop's own script and are separate from item prices. On export the price is also written into the shop's list of pieces, in the original order. Related events can be opened directly, or found by searching for the furniture flags."),
+            ("Classes","Base stats, Move, movement type, shield sizes, experience value, class skills and weapon level caps for every class. Starting classes shows only the classes recruitable characters start in. Mounted and on foot forms are separate classes. A character's base stats on the Characters page are the class base plus their own bonus."),
+            ("Skills","Search by skill name, description or who starts with it, then pick a skill to change its settings.\n\nOriginal behavior explains how the skill works in the unmodified game, and Technical notes say where that comes from. To give skills to units, use Characters or Classes.\n\nTest experimental settings in game. A higher activation chance doesn't always change what happens."),
+            ("Appearance and navigation","Appearance sets the theme, default text size and table density. Drag the divider between a list and its details to set the width you like.\n\n• Find a record (Ctrl+Shift+F) searches across the editors, plus bookmarks and recent records.\n• Back and Forward move through the pages and records you've looked at.\n• Ctrl+F searches the current page."),
+            ("Maps","Viewing: pick a battle in the list and hover over a hex to see its position and terrain. Map art shows the artwork and starting water; turn it off to see just the terrain colors. Size changes the scale. Numbered markers show command spots like gates, chests, villages and seize points. Unused maps are at the end of the list.\n\nUnits and reinforcements: Units shows starting positions (red for enemies, green for other armies, gold edges for leaders and bosses, blue for your deployment). Arrivals shows reinforcements from the scripts: a number is the arrival turn, a plus means repeated arrivals, and no number means an event brings them in. Hover over a marker for the unit and its arrival conditions.\n\nDeployment: turn on Edit deployment and click hexes to add or remove starting spaces, and set how many units can deploy in the details panel. Hexes past that limit are dashed, since the game uses the first ones in the order they were added.\n\nMoving units: turn on Move units, pick a unit, then its new hex. Restore original position puts it back, or removes a position the project added. Units with no starting position can't be added this way. To inspect a unit, select it on the map, right click a hex or use Every unit; Edit opens its record. For reinforcements you can change the arrival hex and first turn."),
+            ("Battle animations","Assignments: each class has battle animation sets, and each character can have its own colors. The game looks for rows made for the unit itself first, then rows for anyone in the class. Within each, it prefers a row for the exact item held, then the weapon type, then any weapon. Colors work the same way, with rows for the player, enemy and allied sides in between.\n\nPreview: pick a set, motion and colors to watch the animation at game speed. Motion names come from the game files; m0_0 is the standing pose. Sets no class uses are at the end of the list, with all their palettes.\n\nChanging an assignment: choose Change next to a row to pick another set or palette, such as an unused set or another character's colors. It goes into the project and the exported disc. A battle freezes if a class plays a motion its set doesn't have, so you're only offered sets that have every motion the row's own set has. For example, a Spear Knight given the mounted winged set froze after riding in, but on foot with a winged set that has all his motions, the fight played through. Battle animations don't change map sprites.\n\nMap sprites: each class has a map sprite, plus a second one for units holding a shield. Change gives the class another class's map sprite, copied whole with its frame count and size. Spear Knights on foot given the Wyvern Knight's sprite showed it after dismounting.\n\nExporting art: Export opens a window for transparent PNG frames, sprite sheets or both, for the current motion or the whole set. Canvas options:\n• Expanded canvas keeps art that goes past the old canvas\n• Crop to the whole motion uses one crop for every frame of a motion\n• Legacy 288 by 288 matches older exports, but can clip larger art\n\nEach motion gets a JSON file with frame order, durations in ticks of 1/60 second, crop offsets and sheet rectangles. JSON version 2 also records the canvas origin: original coordinates are the canvas origin plus the crop offset plus the pixel's position in the frame. Exports use the real pixels and the chosen colors, whatever the preview zoom. Motions with no frames to show are skipped and counted.\n\nEffect layers: Effect layers with metadata exports the effect art as separate, untransformed PNGs in the effect palette, with the rest in JSON: hidden records, duration counters, links to the next record, offsets, scales, flips and blend settings. All motions in this set includes effect motions that are linked separately. Keyframe and header bytes are kept as they are. Timing, branches and transforms aren't simulated, so the effect PNGs won't match what the game draws.\n\nCompatibility: sets 008, 021 (the winged rider), 023, 092, 103 and 120 have no map sprite of their own, so a class given one needs another class's map sprite. Changing a color row works in game: Adel given palette 6 fought in Leon's colors."),
+            ("Events","Finding an event: type its number and press Enter, or search for text or a command name like SetEventFlag or GUnitCalcMercenaryCost. Events include story scenes, battles and base events.\n\nEditing values: select a number in the list on the right and choose Edit. Values can be turns, hexes, units, items or gold. Changes go into the project and into every copy of the event on export. For shop prices, use the shop's own page.\n\nEditing commands: on the Lines tab you can add, duplicate, remove or reorder commands within their block. Add after takes numbers, quoted text and local values like v0. Only argument counts the original scripts use are supported. Removing an if or while removes the lines inside it too. Restore the event's lines brings back the original.\n\nEditing the whole script: choose Edit text, indent with four spaces per level, follow the syntax shown and choose Apply text. Errors name the line and move the cursor there.\n\nLimits: bigger scripts can push later files along in their archive, and an archive that outgrows its space can move to unused disc space. Events also stored with the base data have little room to grow. Test the exported ISO after editing commands."),
+            ("Terrain","Each terrain has an avoid bonus for the unit standing on it, a change to recovery while resting, and a flag that stops flying units from ending their move there (houses and other buildings have it). A flyer can only stop where its movement type can enter too, so check the Movement page as well."),
+            ("Movement","Every class has a movement type, and each type has a cost for each of 64 kinds of terrain. A unit can keep moving as long as the total cost stays within its Move. Edit a type to change its costs; tenths like 1.5 work, and × means the terrain can't be entered. To change where a class can go, give it another movement type on the Classes page. The game doesn't store terrain names, so they're named after the published terrain they match."),
+            ("Live game","Connecting: turn on PINE in PCSX2 (Settings, Advanced, slot 28011), start the same edition as the disc you opened, and choose Connect. Workshop only connects to PCSX2 on this computer, and only when you ask.\n\nTesting units: pick a unit on the current map, change its class, level, current HP, stat bonuses, weapon levels, personal skills or items, and choose Apply to the game. Try this project's rules puts your project's rule changes into the running game.\n\nTesting another battle: at the base, pick a battle under Next sortie loads and choose Send sorties there. Then start a mission or quest to load that battle with its units and events. Battle titles are in English on both discs. Use each sortie's own battle puts the normal destinations back.\n\nUndoing: Undo all changes restores everything Workshop changed, and loading a save state restores the game too. Live edits don't touch the ISO, memory card or save state files, but saving in the game can keep the changes."),
+            ("Comparing discs","Open a second ISO with Compare ISO. Items are matched by ID, even ones that share a name. The comparison covers item, character and class fields, not text, art, scripts or the rest of the game. Effects that haven't been identified are shown as numbers."),
+            ("Editing","Select an item, character or class and choose Edit.\n\n• Items: Might, accuracy, weight, range, critical, level, base price, durability grade and pool, bonuses while equipped, resistances, special effect and effects, and the stable price for horses.\n• Characters: class, level, stat bonuses, growths, growth bracket, weapon levels and growth, personal skills, eight starting item slots, bag contents, partners, and mercenary fees. Randomize items gives every character random starting items of the same type.\n• Armies: class, level, bonuses, weapon levels, skills, items and drops of any enemy, boss or guest.\n• Classes: base stats, Move, movement type, experience value, weapon level caps, shield sizes and class skills.\n• Furniture: shop price and supported effect values. Nine effects can be moved between nine pieces (experimental).\n\nApply updates the lists right away and marks the entry as edited. Undo and Redo step through your changes, and Restore original values puts an entry back the way the disc has it."),
+            ("Editing classes","Every unit in a class shares it, enemies included, so changing a class changes all of them. The editor lists the recruitable characters who start in it. To change just one character, edit their bonuses or personal skills instead."),
+            ("Randomizer","Randomizes starting items, character stats and growths, or weapon levels. Choose Set up next to one; its window explains each setting.\n\nPreview lists every change by character, and nothing happens until you choose Apply to project, which adds it all as one undo step. The same seed and settings always give the same result. Horses are never handed out as ordinary items.\n\nSave new profile keeps the settings in a file for later without touching the project. Profiles from older versions load as they were saved."),
+            ("Promotions","Shows the requirements, related quests and promoted class for the 16 promotions found in the original events.\n\nYou can change the required level and weapon levels where supported, and the promoted class when the character's promotion event allows it. Changes go into the project and can be undone.\n\nPromotion changes haven't been tested through a full playthrough. Test on a spare ISO first."),
+            ("Mechanics","The original formulas for damage, hit and avoid, shields, critical hits, growth, experience and movement. Each entry says how well it's confirmed and links to its settings. Technical notes show where the formula comes from."),
+            ("Game rules","Rules change combat, training and growth.\n\n• Parry and shield blocks can use their normal chance, always succeed, or never succeed.\n• Shield guard can keep part of the shield's Might on a failed block.\n• Weapon and shield training, training from failed attempts, critical damage, experience and stat limits can all be adjusted.\n\nRules apply to every unit, enemies included, and are written into the game on export. Experimental settings are marked. If a disc's game code doesn't match a supported version, the rule is left alone."),
+            ("New items","New item turns one of the disc's unused item slots into a new item. It starts as a full copy of an item you pick, including properties the editor doesn't show, and you can then edit it and give it to characters as a starting item. The name you give it is saved in the project; to change the name shown in the game, edit it on the Text page. Remove new item frees the slot again."),
+            ("Growth bracket","Stats grow toward their start value plus growth rate times levels gained, and the bracket keeps them close to that:\n• Loose: HP, Strength and Mind stay within 3, Defense and Agility within 2\n• Tight: every stat stays within 1\n• None: stats can drift (only Daoud and Lynette use it)\n\nA stat too far ahead can't go up, and one too far behind always does. Both bands can be changed on the Rules page."),
+            ("Projects","Your edits live in a project file, not in your disc image. Save project writes a small .bwproj file listing only what you changed. A project only opens with the disc it was made for, and only if that disc still has the values the project expects."),
+            ("Bulk edit","Bulk edit (Ctrl+Shift+B) changes many records at once: items, characters' level, stat bonuses and weapon levels, or their growths and weapon growth.\n\n1. Choose records by name or number, or by item group or type, and list any to leave out.\n2. Add steps that run in order on the value as shown, like Set to, Add, Multiply by or Keep between, and choose how results between two values are rounded.\n3. Preview lists every record and field with its original, current and new value, and why anything is blocked or left out.\n4. Apply works only on a current preview with nothing blocked, and makes it all one undo step.\n\nSpare records, broken weapon placeholders, personal weapons and items whose range differs from the rest of their group are left out of type and group selections unless you name them or include them on purpose.\n\nRecipes and selections can be saved and loaded. They store record numbers and field names, so they work on either disc. A recipe for fields or groups that have changed since it was saved is refused."),
+            ("ISO patches","ISO patches (Ctrl+Shift+P) makes a small patch from two disc images or from your project, and applies one patch or several in order. A patch holds only the differences, so you can share it without sharing a disc image. Say which original disc it needs.\n\n• Compatible (the default) adds no extra compression.\n• Compact adds LZMA compression. It needs a patcher that supports it, and isn't always smaller.\n\nEach patch Workshop makes gets a manifest next to it, recording the original image, the patch and the result by SHA-256. A patch from elsewhere can be applied on its own without one, but applying several in order needs a manifest for each, so every step is checked before the next. A manifest shows a file is the one described, not who made it.\n\nPatches are made and applied by xdelta3 3.2.2 from the tools folder, which needs the Microsoft Visual C++ Redistributable (x64). Your original images and existing files are never changed or replaced, and a failed or cancelled run leaves no new file."),
+            ("Exporting a disc","Export disc writes a new ISO with your changes, ready for PCSX2. The original image is checked against the fingerprint taken when you opened it, then copied; it's never changed. Both copies of each changed table are updated, and the changed bytes are read back from the new file before it's kept. You need enough free space for a full copy of the disc. Cancel stops the export and deletes the unfinished file."),
+            ("Modified discs","A disc that isn't an exact original release, like an exported disc or someone else's mod, shows as a modified disc if its game code and data layout match a supported edition. You can browse, compare and edit it, but values are read as they are on that disc, so they may differ from the original release."),
+            ("Keeping your files safe","Berwick Workshop never changes your ISO files, memory cards, save states or emulator settings, and never goes online. The Live game page only connects to PCSX2 on this computer, and only when you choose Connect."),
+            ("License","Copyright © 2026 Berwick Workshop contributors. Berwick Workshop is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3 or any later version. It comes with no warranty. Licenses.txt, next to the program, has the license, the credit for the included reference data, and the terms for the included Microsoft .NET components."),
+            ("Keyboard shortcuts","• Ctrl+O: open a disc\n• Ctrl+Shift+O: choose a comparison disc\n• Ctrl+F: search the current list\n• Ctrl+Shift+F: find a record\n• Ctrl+E: edit the selected item, character, class or movement type\n• Ctrl+N: new item\n• Ctrl+Z and Ctrl+Y: undo and redo\n• Ctrl+S: save the project; Ctrl+Shift+S: save it under a new name\n• Ctrl+Shift+P: ISO patches\n• Ctrl+Shift+B: Bulk edit\n• Escape: cancel a disc check\n• F1: this help\n• Alt and the underlined letter of a page name opens that page, like Alt+Z for the Randomizer")})
         {
             content.Children.Add(new TextBlock {Text=title,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,10,0,5)});
             content.Children.Add(new TextBlock {Text=text,TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),LineHeight=21});

@@ -231,7 +231,7 @@ Test("Every skill has an explanation in plain text",()=>{
     foreach(var s in SkillCatalog.All)
     {
         string text=s.Summary+s.Details+s.Source+s.Kind;
-        Equal(false,text.Contains('—')||text.Contains('–'));
+        Equal(false,text.Contains('\u2014')||text.Contains('\u2013'));
         Equal(true,s.Summary.Length>0 && s.Source.Length>0 && s.Kind.Length>0);
         Equal(true,s.Kind is "Command" or "Always on" or "Chance" or "Status");
     }
@@ -524,7 +524,7 @@ Test("Item encoder rejects out of range values",()=>{
     Throws<EditException>(()=>ItemEncoder.Write(new byte[56],ItemEncoder.Field("might"),64));
     Throws<EditException>(()=>ItemEncoder.Write(new byte[56],ItemEncoder.Field("durability"),-1));
     Throws<EditException>(()=>ItemEncoder.Field("nonsense"));
-    Equal("Minimum range cannot be greater than maximum range.",ItemEncoder.Validate(new Dictionary<string,int>{["minRange"]=2,["maxRange"]=1}));
+    Equal("Minimum range can't be greater than maximum range.",ItemEncoder.Validate(new Dictionary<string,int>{["minRange"]=2,["maxRange"]=1}));
 });
 ExportSafetyTests.Run(Test);
 FormulaTests.Run(Test);
@@ -1101,7 +1101,7 @@ foreach(var exportDisc in new[]{jp!,en!})
             Equal("5/18/18/18/18/0/3/1",$"{V(340,"fireResist")}/{V(388,"fireResist")}/{V(388,"thunderResist")}/{V(388,"windResist")}/{V(388,"holyResist")}/{V(388,"darkResist")}/{V(349,"mindBonus")}/{V(432,"defenseBonus")}");
             Equal("108/33/131/12/0/0",$"{V(0x0D,"effectKind")}/{V(0x0D,"effectAmount")}/{V(0x7B,"effectKind")}/{V(0x7B,"effectAmount")}/{V(1,"effectKind")}/{V(1,"effectAmount")}");
             Equal("1/1/1/0/1/1/1",$"{V(335,"effect1")}/{V(5,"effect2")}/{V(5,"effect10")}/{V(1,"effect2")}/{V(0x2A,"effect12")}/{V(0xF1,"effect20")}/{V(0xF1,"effect21")}");
-            // Verify the observed original carriers in both editions. This checks storage, not combat activation.
+            // Check the known original carriers on both discs. This checks storage, not what happens in battle.
             foreach(int id in new[]{0x0D6,0x106,0x10B}) Equal(1,V(id,"effect18"));
             Equal(1,V(0x0A3,"effect24")); Equal(1,V(0x068,"effect25")); Equal(1,V(0x132,"effect83"));
             Equal(1,V(0x064,"chargeMight")); Equal(3,V(0x06A,"chargeMight"));

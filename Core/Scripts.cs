@@ -145,7 +145,7 @@ public static class ScriptWriter
             {
                 byte[] text;
                 try { text = ShiftJis.GetBytes(n.Text ?? ""); }
-                catch (EncoderFallbackException) { throw new EditException("A text contains a character the game's text encoding does not have."); }
+                catch (EncoderFallbackException) { throw new EditException("A text contains a character the game's text encoding doesn't have."); }
                 int length = (text.Length + 1 + 3) & ~3;
                 Word(output, 12 + length); Word(output, n.Command); Word(output, length);
                 output.AddRange(text); output.AddRange(new byte[length - text.Length]);
@@ -204,7 +204,7 @@ public static class ScriptText
     // syntax, which the text shows in its own form.
     private const int NameArchive = 16, CommandCount = 0x4EF, SyntaxCommands = 0x18;
 
-    /// <summary>Native command names by opcode, or null if the disc lacks the table.</summary>
+    /// <summary>Command names by number, or null if the disc doesn't have the table.</summary>
     public static IReadOnlyList<string>? ReadCommandNames(GameArchives archives)
     {
         if (archives.Count <= NameArchive) return null;
@@ -403,12 +403,12 @@ public sealed class EventLibrary
     public byte[] Bytes(int number)
     {
         if (cache.TryGetValue(number, out var b)) return b;
-        if (!topOf.TryGetValue(number, out int top)) throw new InvalidDataException($"Event {number} is not on this disc.");
+        if (!topOf.TryGetValue(number, out int top)) throw new InvalidDataException($"Event {number} isn't on this disc.");
         var archive = archives.Top(top);
         foreach (var e in Tarc.Parse(archive))
             if (EventName.Match(e.Name) is { Success: true } m && topOf.ContainsKey(int.Parse(m.Groups[1].Value)) && !cache.ContainsKey(int.Parse(m.Groups[1].Value)))
                 cache[int.Parse(m.Groups[1].Value)] = Tarc.Extract(archive, e);
-        return cache.TryGetValue(number, out b) ? b : throw new InvalidDataException($"Event {number} could not be read.");
+        return cache.TryGetValue(number, out b) ? b : throw new InvalidDataException($"Event {number} couldn't be read.");
     }
 
     /// <summary>The game's names for its script commands, or null when the disc does not have them.</summary>
@@ -417,7 +417,7 @@ public sealed class EventLibrary
     public string Text(int number) => ScriptText.Format(ScriptParser.Parse(Bytes(number)), CommandNames);
 
     /// <summary>The top-level archive that holds an event; a battle's events share one archive.</summary>
-    public int TopOf(int number) => topOf.TryGetValue(number, out int top) ? top : throw new InvalidDataException($"Event {number} is not on this disc.");
+    public int TopOf(int number) => topOf.TryGetValue(number, out int top) ? top : throw new InvalidDataException($"Event {number} isn't on this disc.");
 
     // LaunchBMap takes (battle, file); LaunchBMap2 takes (mode, battle, file). PreloadUnitList,
     // PreloadUnit, AppearUnitOld, AppearUnit and AppearUnitEx name a unit file ("ud371" or "ud371.ar"), AppearUnitOld as its second argument.

@@ -42,7 +42,7 @@ public partial class MainWindow
                 results.Children.Clear();
                 AddText(results, $"{index.IndexedEvents:N0} events indexed; {index.UnreadableEvents.Count:N0} unreadable. Computed IDs and indirect calls may be missed.");
                 var links = discover(index).ToArray();
-                if (links.Length == 0) AddText(results, "No matching direct references found. This is not proof of absence.");
+                if (links.Length == 0) AddText(results, "No matching direct references found. This isn't proof of absence.");
                 foreach (var link in links) AddRelatedEventButton(results, link.Event, link.Reason);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or EditException)

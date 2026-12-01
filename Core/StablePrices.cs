@@ -69,7 +69,7 @@ public sealed class ScriptPrices(int eventNumber, string key, string label, stri
     public (IReadOnlyDictionary<int, int> Prices, byte[] Decoded, IReadOnlyList<StableCopy> Copies) Load(GameArchives archives)
     {
         var copies = Locate(archives);
-        if (copies.Count == 0) throw new InvalidDataException($"The {description} event was not found on this disc.");
+        if (copies.Count == 0) throw new InvalidDataException($"The {description} event wasn't found on this disc.");
         byte[]? first = null;
         foreach (var copy in copies)
         {

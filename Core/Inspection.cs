@@ -101,12 +101,12 @@ public static class Inspector
         using var iso = new IsoImage(stream);
         var config=Encoding.ASCII.GetString(iso.ReadFile("SYSTEM.CNF",64*1024));
         var boot=Regex.Match(config,@"(?im)^\s*BOOT2\s*=\s*cdrom0:[\\/]*([^;\r\n]+)");
-        if (!boot.Success) throw new InvalidDataException("This image does not contain a PlayStation 2 boot file.");
+        if (!boot.Success) throw new InvalidDataException("This image doesn't contain a PlayStation 2 boot file.");
         string bootName=boot.Groups[1].Value.Trim();
-        if (bootName.Contains('/') || bootName.Contains('\\')) throw new InvalidDataException("This boot file layout is not supported.");
+        if (bootName.Contains('/') || bootName.Contains('\\')) throw new InvalidDataException("This boot file layout isn't supported.");
         var exe=iso.ReadFile(bootName,32*1024*1024);
         if (exe.Length < 52 || !exe.AsSpan(0,4).SequenceEqual(new byte[]{127,69,76,70}) || exe[4]!=1 || exe[5]!=1 || BinaryPrimitives.ReadUInt16LittleEndian(exe.AsSpan(18))!=8)
-            throw new InvalidDataException("The disc does not contain a supported PS2 executable.");
+            throw new InvalidDataException("The disc doesn't contain a supported PS2 executable.");
         uint crc=0;for(int i=0;i+4<=exe.Length;i+=4)crc^=BinaryPrimitives.ReadUInt32LittleEndian(exe.AsSpan(i));
         string exeHash=Convert.ToHexString(SHA256.HashData(exe)).ToLowerInvariant();
         string normalExeHash=Convert.ToHexString(SHA256.HashData(GameRules.Normalize(exe))).ToLowerInvariant();

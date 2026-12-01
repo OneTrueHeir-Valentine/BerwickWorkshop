@@ -29,7 +29,7 @@ public sealed class FormulaWindow : Window
         list.SelectionChanged += (_, _) => { if (list.SelectedItem is ListBoxItem { Tag: Formula f }) Show(f); };
         var layout = new DockPanel { Margin = new(16) };
         var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12), Foreground = ThemePalette.Brush("Muted"),
-            Text = "How the game works out these values, using the same settings as the Game rules and Skills pages. Nothing here changes the project: open an editable part using its rule link, change it, then reopen the calculator. The calculator is a guide, not a replacement for testing in the game." };
+            Text = "Compare the original formulas with your project's settings. The calculator doesn't change anything. To edit a setting, choose Open rule, make the change and reopen the calculator. Test experimental settings in game." };
         DockPanel.SetDock(intro, Dock.Top); layout.Children.Add(intro);
         DockPanel.SetDock(list, Dock.Left); layout.Children.Add(list);
         layout.Children.Add(new ScrollViewer { Content = details, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
@@ -45,9 +45,9 @@ public sealed class FormulaWindow : Window
 
     private static string KindText(FormulaTermKind kind) => kind switch
     {
-        FormulaTermKind.Input => "From the situation",
+        FormulaTermKind.Input => "Input",
         FormulaTermKind.Fixed => "Fixed by the game",
-        FormulaTermKind.Editable => "Editable rule (see evidence)",
+        FormulaTermKind.Editable => "Editable setting",
         FormulaTermKind.Derived => "Worked out",
         FormulaTermKind.Conditional => "Only sometimes",
         FormulaTermKind.Limit => "Limit",
@@ -70,7 +70,7 @@ public sealed class FormulaWindow : Window
                 {
                     int original = session.OriginalValue(EditSession.Rules, id, r.Key), current = session.Value(EditSession.Rules, id, r.Key);
                     rule = $" Rule “{r.Name}”: original {r.Describe(original)}, project {r.Describe(current)}{(original == current ? "" : " (changed)")}.";
-                    if (r.ExperimentalEditor) rule += " Experimental; gameplay verification pending.";
+                    if (r.ExperimentalEditor) rule += " Experimental; not tested in game yet.";
                 }
                 else rule = $" Rule “{r.Name}”: unavailable for this disc.";
             }
@@ -83,7 +83,7 @@ public sealed class FormulaWindow : Window
                 details.Children.Add(edit);
             }
         }
-        details.Children.Add(Text("Limits of what is known", 15, true));
+        details.Children.Add(Text("Calculation notes", 15, true));
         foreach (string limit in formula.Limits) details.Children.Add(Text(limit, 13, false, ThemePalette.Brush("Muted")));
         details.Children.Add(Text("Evidence: " + formula.Evidence, 12, false, ThemePalette.Brush("Muted")));
         var records = new Button { Content = "Compare selected records", HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 8) };
@@ -124,13 +124,13 @@ public sealed class FormulaWindow : Window
                 Box("rank", "Item rank", "12"); Box("level", "Level it is compared with", "9");
                 break;
             case "parry":
-                Box("whole", "Effective whole weapon proficiency", "30"); Box("itemBonus", "Signed equipped weapon bonus (0 if none)", "0");
-                Tick("eligible", "Assume an ordinary eligible Parry attempt"); break;
+                Box("whole", "Weapon level (whole number)", "30"); Box("itemBonus", "Equipped weapon's bonus (0 if none, can be negative)", "0");
+                Tick("eligible", "Treat this as a normal Parry attempt"); break;
             case "maim":
-                Box("whole", "Effective whole weapon proficiency", "30");
-                Tick("eligible", "Assume an eligible Maim attempt with uses remaining"); break;
+                Box("whole", "Weapon level (whole number)", "30");
+                Tick("eligible", "Maim can activate and has uses left"); break;
             default:
-                Box("acc", "Shield accuracy", "30"); Box("lvl", "Shield level (for example 12.5)", 12.5m.ToString(System.Globalization.CultureInfo.CurrentCulture)); Tick("faire", "The unit has Shieldfaire"); Tick("eligible", "A shield block roll is eligible for this attack"); checks["eligible"].IsChecked = true;
+                Box("acc", "Shield accuracy", "30"); Box("lvl", "Shield level (for example 12.5)", 12.5m.ToString(System.Globalization.CultureInfo.CurrentCulture)); Tick("faire", "The unit has Shieldfaire"); Tick("eligible", "This attack gets a shield block roll"); checks["eligible"].IsChecked = true;
                 break;
         }
         var result = Text("", 14, true);

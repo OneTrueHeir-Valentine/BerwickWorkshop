@@ -74,7 +74,7 @@ public partial class MainWindow
         public void SetIds(int[] value)
         {
             if (value.Any(id => !roster.Any(c => c.Id == id)))
-                throw new EditException("The saved selection contains a character not found on this disc. The selection was not changed.");
+                throw new EditException("The saved selection contains a character not found on this disc. The selection wasn't changed.");
             ids = (int[])value.Clone();
             UpdateSummary();
         }
@@ -94,7 +94,7 @@ public partial class MainWindow
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
             var layout = new DockPanel { Margin = new Thickness(14) };
             var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); layout.Children.Add(top);
-            top.Children.Add(new TextBlock { Text = "Search by name, then tick the characters to change. Select all and Clear selection affect the entire roster. Searching does not change your selection.",
+            top.Children.Add(new TextBlock { Text = "Search by name, then tick the characters to change. Select all and Clear selection affect the entire roster. Searching doesn't change your selection.",
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) });
             var search = new TextBox { Margin = new Thickness(0, 0, 0, 7), ToolTip = "Search character names" };
             System.Windows.Automation.AutomationProperties.SetName(search, "Search character names");
@@ -167,7 +167,7 @@ public partial class MainWindow
         DockPanel.SetDock(headline, Dock.Top); root.Children.Add(headline);
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
             Foreground = ThemePalette.Brush("WarningInk"), Text =
-                "Nothing has been changed yet. Apply adds these changes to the project; it does not write to the original disc. Gameplay compatibility still needs checking." };
+                "Nothing has been changed yet. Apply adds these changes to the project; it doesn't write to the original disc. Gameplay compatibility still needs checking." };
         DockPanel.SetDock(warn, Dock.Top); root.Children.Add(warn);
         root.Children.Add(RandomizerReviewGrid(preview.Replacements.Select(c => new RandomizerReviewRow(
             names.TryGetValue(c.UnitId, out var name) ? name : $"Unknown character (ID {c.UnitId})",
@@ -177,11 +177,11 @@ public partial class MainWindow
             Content = $"I understand that {preview.ScriptReferences.Count} of these items are mentioned in game events." };
         if (preview.ScriptReferences.Count > 0) footer.Children.Add(ackReferences);
         var ackIncomplete = new CheckBox { Margin = new Thickness(0, 7, 0, 4),
-            Content = "I understand that some game events could not be checked." };
+            Content = "I understand that some game events couldn't be checked." };
         if (!preview.ScriptAuditComplete)
         {
             footer.Children.Add(new TextBlock { Text = auditError is not null
-                    ? "Script audit unavailable; this preview may be saved but cannot be applied: " + auditError
+                    ? "Script audit unavailable; this preview may be saved but can't be applied: " + auditError
                     : $"{preview.UnreadableEvents.Count} event scripts were unreadable; some references may be missing.",
                 Foreground = ThemePalette.Brush("ErrorInk"), TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 7, 0, 0) });

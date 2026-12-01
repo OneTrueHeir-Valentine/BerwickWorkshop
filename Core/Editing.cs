@@ -69,7 +69,7 @@ public static class FieldCodec
     {
         int max = field.SpecialValue == field.Max ? field.Max - 1 : field.Max;
         string range = $"{field.Label} must be between {Format(field, field.Min)} and {Format(field, max)}";
-        return field.SpecialValue is int ? $"{range}, or {field.SpecialText} if it cannot be entered." : range + ".";
+        return field.SpecialValue is int ? $"{range}, or {field.SpecialText} if it can't be entered." : range + ".";
     }
 
     public static string Format(TableField field, int value) =>
@@ -122,7 +122,7 @@ public static class ItemEncoder
     [
         (2, "Strikes twice"), (3, "Strikes three times"), (4, "Strikes four times"), (10, "Ignores defense"), (12, "Ignores shields"),
         (13, "Ignores armor"), (14, "Ignores horse defense"), (20, "No counterattack"), (21, "Not usable after moving"), (60, "Can be thrown"),
-        (27, "Drains HP"), (58, "Adds level to damage"), (56, "Cannot kill"), (84, "Cannot attack fliers"), (16, "Miracle"), (17, "Renewal"),
+        (27, "Drains HP"), (58, "Adds level to damage"), (56, "Can't kill"), (84, "Can't attack fliers"), (16, "Miracle"), (17, "Renewal"),
         (45, "Grants Hide"), (46, "Grants Overwatch"), (47, "Grants Parry"), (81, "Grants Horse-Lover"), (66, "Move +1"),
         (18, "Doubles base cripple rate [experimental]"), (24, "Shieldaxe-style block [experimental]"),
         (25, "Adjacent Doru-style bonus [experimental]"), (83, "Attacks first [experimental]"),
@@ -159,7 +159,7 @@ public static class ItemEncoder
         new("windResist", "Wind", 19, 2, 6, -32, 31) { Signed = true, Group = "Resistances" },
         new("holyResist", "Holy", 20, 6, 6, -32, 31) { Signed = true, Group = "Resistances" },
         new("darkResist", "Dark", 20, 0, 6, -32, 31) { Signed = true, Group = "Resistances" },
-        // Separate source-observed fields: not the x2/x3 strike flags or the special-effect selector.
+        // Separate fields seen in the data: not the x2/x3 strike flags or the special effect selector.
         new("chargeMight", "Might per hex moved [experimental]", 1, 3, 4, 0, 15) { Group = "Combat effects (experimental)" },
         new("additionalStrikes", "Additional strikes [experimental]", 17, 2, 4, 0, 15) { Group = "Combat effects (experimental)" },
         new("effectKind", "Effect", 27, 0, 8, 0, 255) { Group = "Special effect", Choices = SpecialEffects.Select(e => e.Name).ToArray(), ChoiceValues = SpecialEffects.Select(e => e.Value).ToArray() },
@@ -180,7 +180,7 @@ public static class ItemEncoder
             if (value < field.Min || value > field.Max) return $"{field.Label} must be between {field.Min} and {field.Max}.";
         }
         if (values.TryGetValue("minRange", out int min) && values.TryGetValue("maxRange", out int max) && min > max)
-            return "Minimum range cannot be greater than maximum range.";
+            return "Minimum range can't be greater than maximum range.";
         return "";
     }
 }
@@ -198,7 +198,7 @@ public static class CharacterFields
 
     /// <summary>Eight eight-byte starting item records end immediately before the bag structure.</summary>
     public const int ItemSlots = 8;
-    /// <summary>Slots populated on the original starting records. Legacy randomizer algorithms retain this scope; ordinary editing supports eight.</summary>
+    /// <summary>Slots used on the original starting records. The older randomizer methods stay within these; normal editing allows eight.</summary>
     public const int VerifiedItemSlots = 5;
     private static string SlotLabel(int slot) => $"Slot {slot + 1}";
 
@@ -225,11 +225,11 @@ public static class CharacterFields
         new("agilityBonus", "Agility bonus", 24, 0, 5, -16, 15) { Signed = true },
         new("mindBonus", "Mind bonus", 25, 7, 5, -16, 15) { Signed = true },
         new("luck", "Luck", 24, 5, 5, 0, 31),
-        // Source records map the 4-bit slot selectors at +26 bit4 / +27 bit0; zero means unequipped.
-        // Source-observed only: actual equipped-slot behavior still requires original-ISO and PCSX2 validation.
+        // The 4-bit equipped slot selectors at +26 bit 4 / +27 bit 0; zero means nothing equipped. Seen in the data only; still needs testing
+        // on an original ISO in PCSX2.
         new("mainhandSlot", "Mainhand starting slot (0 = none) [experimental]", 27, 0, 4, 0, ItemSlots) { Group = "Equipped slots (experimental)" },
         new("offhandSlot", "Offhand starting slot (0 = none) [experimental]", 26, 4, 4, 0, ItemSlots) { Group = "Equipped slots (experimental)" },
-        // The horse's HP, in the same layout as the running game's unit (see LiveHorse): current in 10 bits at +0x1C and the most
+        // The horse's HP, in the same layout as the running game's unit (see LiveHorse): current in 10 bits at +0x1C and the max
         // in the next 10 bits. Mounted units on the discs have both set to the horse's durability pool times 10; units on foot have 0.
         new("horseHp", "Horse HP", 0x1C, 0, 10, 0, 1023) { Group = "Horse" },
         new("horseMaxHp", "Horse max HP", 0x1D, 2, 10, 0, 1023) { Group = "Horse" },
@@ -246,8 +246,8 @@ public static class CharacterFields
         new(MindGrowth.Field, "Mind growth", 5, 0, 7, 0, 127) { StoredDoubled = true },
         new("bracket", "Growth bracket", 2, 5, 2, 1, 3) { Choices = ["None", "Loose", "Tight"] },
     }.Concat(CharacterDecoder.GrowthWeapons.Select((w, i) => new TableField(Key(w, "Growth"), w, 8 + i / 2, 4 * (i % 2), 4, 0, 15) { Display = 10, Group = "Weapon growth" }))
-     // Six 8-bit skill ids at +26..+31, with six 8-bit acquisition levels at +20..+25.
-     // 255 means no learned skill; retain any otherwise unknown original ID rather than mislabel it as verified.
+     // Six 8-bit skill IDs at +26..+31, with six 8-bit learn levels at +20..+25. 255 means no learned skill; keep any unknown original ID as
+     // it is rather than guess its name.
      .Concat(Enumerable.Range(0, 6).SelectMany(i => new TableField[]
      {
          new($"learned{i + 1}Skill", $"Learned skill slot {i + 1} [experimental]", 26 + i, 0, 8, 0, 255)
@@ -280,7 +280,7 @@ public static class ClassFields
         new("move", "Move", 8, 0, 4, 0, 15),
         new("experience", "Experience value", 4, 0, 7, 0, 127),
         new("movementType", "Movement type", 6, 1, 8, 0, TerrainData.Types - 1) { Choices = TerrainData.TypeNames },
-        // Packed class growths, source-observed; runtime behavior not yet verified.
+        // Packed class growths, seen in the data; not tested in game yet.
         new("hpGrowth", "HP growth [experimental]", 24, 0, 7, 0, 127) { Group = "Class growths (experimental)" },
         new("strengthGrowth", "Strength growth [experimental]", 24, 7, 7, 0, 127) { Group = "Class growths (experimental)" },
         new("agilityGrowth", "Agility growth [experimental]", 25, 6, 7, 0, 127) { Group = "Class growths (experimental)" },
@@ -346,10 +346,9 @@ public sealed class EditSession
     private readonly TextRecords textRecords;
     private readonly DeploymentRecords deploymentRecords, placementRecords;
     private readonly List<Step> steps = [];
-    // Project evidence is a durable annotation, not an override of patch/source validation.
-    // Entries loaded from older projects remain conservatively unverified.
+    // Project evidence is a note kept with the change; it never overrides the patch and source checks. Entries from older projects load as untested.
     private readonly Dictionary<(string Table, int Id, string Key), ChangeEvidence> storedEvidence = [];
-    // User research notes are untrusted text. They cannot change source evidence or export checks.
+    // Research notes are user text. They can't change the built-in evidence or the export checks.
     private readonly Dictionary<(string Table, int Id, string Key), string> researchNotes = [];
     private const int MaxResearchNotes = 256;
     private const int MaxResearchNoteLength = 4096;
@@ -361,7 +360,7 @@ public sealed class EditSession
         .Select(x => new ProjectResearchNote(x.Key.Table, x.Key.Id, x.Key.Key, x.Value))
         .ToList().AsReadOnly();
 
-    // Notes are independent of the undo stack, so undoing an edit cannot discard research text.
+    // Notes aren't part of undo, so undoing an edit never loses a note.
     public void SetResearchNote(string table, int id, string key, string? text)
     {
         ValidateResearchNoteTarget(table, id, key);
@@ -383,7 +382,7 @@ public sealed class EditSession
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > MaxResearchNoteLength
             || text.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t')))
-            throw new EditException($"Invalid research note for {location}: text is empty, too long or contains control characters.");
+            throw new EditException($"The research note for {location} is empty, too long, or has control characters in it.");
     }
 
     private void ValidateResearchNoteTarget(string table, int id, string key)
@@ -393,13 +392,13 @@ public sealed class EditSession
         if (table == Scripts)
         {
             if (key != "script" || scriptRecords.Bytes(id) is null)
-                throw new EditException($"Invalid research note target: script event {id}, field '{key}'.");
+                throw new EditException($"A research note points at something that doesn't exist: script event {id}, field '{key}'.");
             return;
         }
         if (table == Texts)
         {
             if (key != "text" || id < 0 || id >= TextList.Count)
-                throw new EditException($"Invalid research note target: text {id}, field '{key}'.");
+                throw new EditException($"A research note points at something that doesn't exist: text {id}, field '{key}'.");
             return;
         }
         _ = Record(table, id);
@@ -408,7 +407,7 @@ public sealed class EditSession
         if (table == Rules)
         {
             if (key == GameRules.ById(id).Field.Key) return;
-            throw new EditException($"Invalid research note target: {table} 0x{id:X}, field '{key}'.");
+            throw new EditException($"A research note points at something that doesn't exist: {table} 0x{id:X}, field '{key}'.");
         }
         _ = Table(table).Field(key);
     }
@@ -420,7 +419,7 @@ public sealed class EditSession
                 entry.Table == Items && ((entry.Key is "chargeMight" or "additionalStrikes" or "effect18" or "effect24" or "effect25" or "effect83") ||
                     (entry.Key is "effectKind" or "effectAmount") && Value(Items,entry.Id,"effectKind")==112))
                 ? new ChangeEvidence(EvidenceLevel.SourceObserved, EvidenceBinding.ExperimentalBound,
-                    EvidenceAcceptance.Untested, "Experimental field: source binding observed; modified-value and gameplay acceptance may be outstanding.")
+                    EvidenceAcceptance.Untested, "Experimental: found in the game's code, but changed values haven't been tested in play yet.")
                 : ChangeEvidence.ForEdit(entry.Table, entry.Kind);
 
     private HashSet<int>? armyClasses, armyItems;
@@ -513,10 +512,10 @@ public sealed class EditSession
     public bool CanRedo => position < steps.Count;
     public int ChangeCount => values.Count + copies.Count + names.Count + scripts.Count + texts.Count;
 
-    public EditTable Table(string name) => tables.TryGetValue(name, out var t) ? t : throw new EditException("This project contains changes this version cannot open.");
+    public EditTable Table(string name) => tables.TryGetValue(name, out var t) ? t : throw new EditException("This project contains changes this version can't open.");
 
     private ReadOnlyMemory<byte> Record(string table, int id) =>
-        Table(table).Records.TryGetValue(id, out var bytes) ? bytes : throw new EditException($"{Capitalize(Table(table).Noun)} 0x{id:X3} is not on this disc.");
+        Table(table).Records.TryGetValue(id, out var bytes) ? bytes : throw new EditException($"{Capitalize(Table(table).Noun)} 0x{id:X3} isn't on this disc.");
     private static string Capitalize(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 
     /// <summary>Base bytes for a record, from the original disc or its copy source.</summary>
@@ -722,9 +721,8 @@ public sealed class EditSession
         SetScripts(new Dictionary<int, byte[]> { [eventNumber] = decoded });
 
     /// <summary>
-    /// Writes a coordinated group of whole event scripts in one undoable step.
-    /// Validate every script and protected event before changing session state.
-    /// Existing numeric overlays for those events become part of their supplied scripts.
+    /// Writes several whole event scripts as one undo step. Every script and protected event is checked before anything changes. Number edits
+    /// already made to those events are folded into the new scripts.
     /// </summary>
     public bool SetScripts(IReadOnlyDictionary<int, byte[]> updates)
     {
@@ -732,9 +730,9 @@ public sealed class EditSession
         var originals = new Dictionary<int, byte[]>();
         foreach (var (number, decoded) in updates)
         {
-            var original = scriptRecords.Bytes(number) ?? throw new EditException($"Event {number} is not on this disc.");
+            var original = scriptRecords.Bytes(number) ?? throw new EditException($"Event {number} isn't on this disc.");
             if (number is StablePriceEvent or FurniturePriceEvent)
-                throw new EditException("This event holds shop prices and cannot be replaced as a script.");
+                throw new EditException("This event holds shop prices and can't be replaced as a script.");
             ScriptParser.Parse(decoded);
             originals[number] = original;
         }
@@ -774,16 +772,16 @@ public sealed class EditSession
         if (id >= 0 && id < TextList.Count && TextList[id].Archive.Path == EnglishItemHelp.ArchivePath)
         {
             if (text.Length > GameTexts.MostCharacters) throw new EditException($"A text can have at most {GameTexts.MostCharacters} characters.");
-            if (!EnglishItemHelp.TryDecode(OriginalTextBytes(id), out _)) throw new EditException("This description contains unverified characters or controls and cannot yet be edited safely.");
+            if (!EnglishItemHelp.TryDecode(OriginalTextBytes(id), out _)) throw new EditException("This description contains unverified characters or controls and can't yet be edited safely.");
             var edited = EnglishItemHelp.Encode(text);
             var originalHelp = OriginalTextBytes(id);
             return Record([(Texts, id)], () => { if (edited.AsSpan().SequenceEqual(originalHelp)) texts.Remove(id); else texts[id] = edited; });
         }
-        var font = FontOfText(id) ?? throw new EditException("This disc's texts could not be read.");
+        var font = FontOfText(id) ?? throw new EditException("This disc's texts couldn't be read.");
         if (!font.CanEditLosslessly(OriginalTextBytes(id), TextList[id].Archive.Codes) ||
             !font.CanEditLosslessly(TextBytes(id), TextList[id].Archive.Codes))
-            throw new EditException("This text contains characters or formatting that cannot be preserved safely, so it is read-only.");
-        if (text.Length == 0) throw new EditException("A text cannot be empty.");
+            throw new EditException("This text has characters or formatting that can't be kept safely, so it can't be edited.");
+        if (text.Length == 0) throw new EditException("A text can't be empty.");
         if (text.Length > GameTexts.MostCharacters) throw new EditException($"A text can have at most {GameTexts.MostCharacters} characters.");
         var bytes = font.Encode(text, TextList[id].Archive.Codes);
         var original = OriginalTextBytes(id);
@@ -806,7 +804,7 @@ public sealed class EditSession
         name = name.Trim();
         if (name.Length == 0) throw new EditException("Give the new item a name.");
         if (name.Length > 40) throw new EditException("Item names can be at most 40 characters.");
-        if (!FreeItemSlots().Contains(slot)) throw new EditException($"Slot 0x{slot:X3} is not a free item slot.");
+        if (!FreeItemSlots().Contains(slot)) throw new EditException($"Slot 0x{slot:X3} isn't a free item slot.");
         if (!originalItems.ContainsKey(template) || EditedItem(template).IsUnused) throw new EditException("Choose an existing item to start from.");
         // Copy the template as it currently stands in this project, including its own edits.
         var source = Capture(Items, template);
@@ -816,7 +814,7 @@ public sealed class EditSession
     public void Rename(string table, int id, string name)
     {
         name = name.Trim();
-        if (name.Length == 0) throw new EditException("Names cannot be empty.");
+        if (name.Length == 0) throw new EditException("Names can't be empty.");
         if (name.Length > 40) throw new EditException("Names can be at most 40 characters.");
         _ = Record(table, id);
         Record([(table, id)], () => names[(table, id)] = name);
@@ -874,8 +872,8 @@ public sealed class EditSession
     private ProjectFile BuildProjectFile(string? appVersion)
     {
         bool extended = copies.Count > 0 || names.Count > 0;
-        // Projects with changed scripts need this version; others stay readable by older ones.
-        // Source-derived evidence is reconstructed when opened. Only user notes require format 5.
+        // Projects with changed scripts need this version; others stay readable by older versions. Built-in evidence is rebuilt on open, so
+        // only user notes need format 5.
         int version = researchNotes.Count > 0 ? FormatVersion
             : texts.Count > 0 ? 4 : scripts.Count > 0 ? 3 : extended ? 2 : 1;
         return new ProjectFile(FormatName, version, disc.Edition, disc.Sha256, appVersion,
@@ -931,7 +929,7 @@ public sealed class EditSession
         EditSession session;
         if (otherBom)
         {
-            // Preserve support for projects saved with UTF-16 or UTF-32 encoding.
+            // Still read projects saved as UTF-16 or UTF-32.
             using var reader = new StreamReader(stream);
             session = FromJson(disc, reader.ReadToEnd());
         }
@@ -939,7 +937,7 @@ public sealed class EditSession
         {
             ProjectFile? file;
             try { file = JsonSerializer.Deserialize<ProjectFile>(stream, Json); }
-            catch (JsonException) { throw new EditException("This file is not a Berwick Workshop project."); }
+            catch (JsonException) { throw new EditException("This file isn't a Berwick Workshop project."); }
             session = FromProjectFile(disc, file);
         }
         session.FilePath = path;
@@ -950,13 +948,13 @@ public sealed class EditSession
     {
         ProjectFile? file;
         try { file = JsonSerializer.Deserialize<ProjectFile>(json, Json); }
-        catch (JsonException) { throw new EditException("This file is not a Berwick Workshop project."); }
+        catch (JsonException) { throw new EditException("This file isn't a Berwick Workshop project."); }
         return FromProjectFile(disc, file);
     }
 
     private static EditSession FromProjectFile(InspectionResult disc, ProjectFile? file)
     {
-        if (file is null || file.Format != FormatName || file.Changes is null) throw new EditException("This file is not a Berwick Workshop project.");
+        if (file is null || file.Format != FormatName || file.Changes is null) throw new EditException("This file isn't a Berwick Workshop project.");
         if (file.FormatVersion < 1 || file.FormatVersion > FormatVersion) throw new EditException("This project was saved by a newer version of Berwick Workshop.");
         if (!string.Equals(file.EditionSha256, disc.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new EditException($"This project was made for the {file.Edition} disc. Open that disc first, then open the project.");
@@ -965,8 +963,8 @@ public sealed class EditSession
         {
             if (copy is null) throw new EditException("This project contains an empty item copy.");
             var table = session.Table(copy.Table ?? "");
-            if (copy.Table != Items) throw new EditException("This project contains changes this version cannot open.");
-            if (!table.Records.ContainsKey(copy.Id) || !table.Records.ContainsKey(copy.From)) throw new EditException($"This project creates an item from a slot that is not on this disc.");
+            if (copy.Table != Items) throw new EditException("This project contains changes this version can't open.");
+            if (!table.Records.ContainsKey(copy.Id) || !table.Records.ContainsKey(copy.From)) throw new EditException($"This project creates an item from a slot that isn't on this disc.");
             if (!session.originalItems[copy.Id].IsUnused) throw new EditException($"This project places a new item in slot 0x{copy.Id:X3}, which is already a real item on this disc.");
             if (!session.copies.TryAdd((copy.Table!, copy.Id), copy.From)) throw new EditException("This project lists the same new item twice.");
         }
@@ -974,7 +972,7 @@ public sealed class EditSession
         {
             if (name is null) throw new EditException("This project contains an empty name entry.");
             var table = session.Table(name.Table ?? "");
-            if (!table.Records.ContainsKey(name.Id)) throw new EditException($"This project names {table.Noun} 0x{name.Id:X3}, which is not on this disc.");
+            if (!table.Records.ContainsKey(name.Id)) throw new EditException($"This project names {table.Noun} 0x{name.Id:X3}, which isn't on this disc.");
             if (string.IsNullOrWhiteSpace(name.Name) || name.Name.Trim().Length > 40) throw new EditException("This project contains a name that is empty or too long.");
             session.names[(name.Table!, name.Id)] = name.Name.Trim();
         }
@@ -983,12 +981,12 @@ public sealed class EditSession
         {
             if (change is null) throw new EditException("This project contains an empty change.");
             var table = session.Table(change.Table ?? "");
-            if (!table.Records.ContainsKey(change.Id)) throw new EditException($"This project changes {table.Noun} 0x{change.Id:X3}, which is not on this disc.");
+            if (!table.Records.ContainsKey(change.Id)) throw new EditException($"This project changes {table.Noun} 0x{change.Id:X3}, which isn't on this disc.");
             var field = table.Field(change.Field);
-            if (change.Table == Rules && GameRules.ById(change.Id).Key != change.Field) throw new EditException("This project contains a rule change this version cannot open.");
+            if (change.Table == Rules && GameRules.ById(change.Id).Key != change.Field) throw new EditException("This project contains a rule change this version can't open.");
             if (!seen.Add((change.Table!, change.Id, change.Field))) throw new EditException("This project lists the same change twice.");
             if (session.OriginalValue(change.Table!, change.Id, change.Field) != change.Original)
-                throw new EditException($"The disc does not match this project: {field.Label} of {table.Noun} 0x{change.Id:X3} differs from what the project expects.");
+                throw new EditException($"The disc doesn't match this project: {field.Label} of {table.Noun} 0x{change.Id:X3} differs from what the project expects.");
             if (change.Value < field.Min || change.Value > field.Max)
                 throw new EditException($"{Capitalize(table.Noun)} 0x{change.Id:X3}: {FieldCodec.RangeError(field)}");
             session.Set(change.Table!, change.Id, change.Field, change.Value);
@@ -996,9 +994,9 @@ public sealed class EditSession
         foreach (var script in file.Scripts ?? [])
         {
             if (script is null || script.Script is null || script.OriginalSha256 is null) throw new EditException("This project contains an empty script.");
-            var original = session.scriptRecords.Bytes(script.Event) ?? throw new EditException($"This project changes event {script.Event}, which is not on this disc.");
+            var original = session.scriptRecords.Bytes(script.Event) ?? throw new EditException($"This project changes event {script.Event}, which isn't on this disc.");
             if (!string.Equals(Sha(original), script.OriginalSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException($"The disc does not match this project: event {script.Event} differs from what the project expects.");
+                throw new EditException($"The disc doesn't match this project: event {script.Event} differs from what the project expects.");
             byte[] decoded;
             try { decoded = Convert.FromBase64String(script.Script); ScriptParser.Parse(decoded); }
             catch (Exception e) when (e is FormatException or InvalidDataException) { throw new EditException($"This project's script for event {script.Event} is damaged."); }
@@ -1010,7 +1008,7 @@ public sealed class EditSession
             if (text is null || text.Name is null || text.Glyphs is null || text.OriginalSha256 is null) throw new EditException("This project contains an empty text.");
             int id = session.TextId(text.Name);
             if (!string.Equals(Sha(session.OriginalTextBytes(id)), text.OriginalSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException($"The disc does not match this project: text {text.Name} differs from what the project expects.");
+                throw new EditException($"The disc doesn't match this project: text {text.Name} differs from what the project expects.");
             byte[] glyphs;
             try { glyphs = Convert.FromBase64String(text.Glyphs); }
             catch (FormatException) { throw new EditException($"This project's text {text.Name} is damaged."); }
@@ -1019,46 +1017,45 @@ public sealed class EditSession
             if (englishHelp)
             {
                 if (glyphs.Length > GameTexts.MostCharacters * 2 || !EnglishItemHelp.TryDecode(glyphs, out _) || !EnglishItemHelp.TryDecode(session.OriginalTextBytes(id), out _))
-                    throw new EditException($"This project's item help {text.Name} contains unsupported characters or controls.");
+                    throw new EditException($"This project's item help {text.Name} has characters or control codes the game can't show.");
             }
             else if (glyphs.Length == 0 || glyphs.Length % 2 != 0 || glyphs.Length > GameTexts.MostCharacters * 4 || session.FontOfText(id) is not { } font
                 || Enumerable.Range(0, glyphs.Length / 2).Any(i => BitConverter.ToUInt16(glyphs, i * 2) is var g && (g >= 0x8000 ? !codes : g >= font.Count)))
                 throw new EditException($"This project's text {text.Name} is damaged.");
             if (!session.texts.TryAdd(id, glyphs)) throw new EditException($"This project changes text {text.Name} twice.");
         }
-        // Imported classifications cannot establish provenance or game acceptance.
-        // Verify each imported value against evidence derived from the current source.
+        // A project file can't vouch for its own evidence. Check each imported value against the evidence built from the current disc.
         var trustedEvidence = ChangeManifest.Build(session)
             .GroupBy(c => (c.Table, c.Id, c.Key))
             .ToDictionary(g => g.Key, g => session.EvidenceFor(g.First()));
         foreach (var e in file.Evidence ?? [])
         {
             if (e is null)
-                throw new EditException("This project contains an empty evidence entry.");
+                throw new EditException("This project has an empty evidence entry.");
             if (string.IsNullOrWhiteSpace(e.Table) || string.IsNullOrWhiteSpace(e.Key))
-                throw new EditException("This project contains evidence without a table or field identifier.");
+                throw new EditException("This project has an evidence entry with no table or field.");
             var key = (e.Table, e.Id, e.Key);
             string location = $"{e.Table} 0x{e.Id:X}, field '{e.Key}'";
             if (e.Status is null)
-                throw new EditException($"Invalid evidence for {location}: property 'status' is missing.");
+                throw new EditException($"The evidence for {location} is missing its 'status'.");
             if (!Enum.IsDefined(e.Status.Interpretation))
-                throw new EditException($"Invalid evidence for {location}: property 'interpretation' is not recognized.");
+                throw new EditException($"The evidence for {location} has an unknown 'interpretation'.");
             if (!Enum.IsDefined(e.Status.Binding))
-                throw new EditException($"Invalid evidence for {location}: property 'binding' is not recognized.");
+                throw new EditException($"The evidence for {location} has an unknown 'binding'.");
             if (!Enum.IsDefined(e.Status.Gameplay))
-                throw new EditException($"Invalid evidence for {location}: property 'gameplay' is not recognized.");
+                throw new EditException($"The evidence for {location} has an unknown 'gameplay'.");
             if (string.IsNullOrWhiteSpace(e.Status.Basis))
-                throw new EditException($"Invalid evidence for {location}: property 'basis' is empty.");
+                throw new EditException($"The evidence for {location} has an empty 'basis'.");
             if (!trustedEvidence.TryGetValue(key, out var sourceEvidence))
-                throw new EditException($"This project has evidence for an unknown change: {location}.");
+                throw new EditException($"This project has evidence for a change it doesn't contain: {location}.");
             if (e.Status.Interpretation != sourceEvidence.Interpretation)
-                throw new EditException($"Unsupported evidence for {location}, property 'interpretation': verification cannot be established from imported project metadata.");
+                throw new EditException($"The evidence for {location} can't set 'interpretation'. That comes from Workshop, not from the project file.");
             if (e.Status.Binding != sourceEvidence.Binding)
-                throw new EditException($"Unsupported evidence for {location}, property 'binding': verification cannot be established from imported project metadata.");
+                throw new EditException($"The evidence for {location} can't set 'binding'. That comes from Workshop, not from the project file.");
             if (e.Status.Gameplay != sourceEvidence.Gameplay)
-                throw new EditException($"Unsupported evidence for {location}, property 'gameplay': verification cannot be established from imported project metadata.");
+                throw new EditException($"The evidence for {location} can't set 'gameplay'. That comes from Workshop, not from the project file.");
             if (e.Status.Basis != sourceEvidence.Basis)
-                throw new EditException($"Unsupported evidence for {location}, property 'basis': explanatory text differs from current source evidence. Preserve user research notes separately; imported wording cannot establish verification.");
+                throw new EditException($"The evidence for {location} can't set 'basis': it doesn't match Workshop's. Keep your own notes in a research note instead.");
             if (!session.storedEvidence.TryAdd(key, sourceEvidence))
                 throw new EditException($"This project lists evidence twice for {location}.");
         }

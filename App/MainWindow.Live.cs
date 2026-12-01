@@ -44,7 +44,7 @@ public partial class MainWindow
                 exe=iso.ReadRange(entry.Offset,(int)entry.Length,(int)entry.Length);
                 titles=ArmyData.LoadBattleTitles(new GameArchives(iso));
             }
-            if(!game.MatchesProgram(exe)){game.Dispose();SetLiveStatus($"PCSX2 is running a different edition of Berwick Saga than the opened disc ({primary.Edition}). Open the matching disc first.");return;}
+            if(!game.MatchesProgram(exe)){game.Dispose();SetLiveStatus($"The running game doesn't match the opened disc ({primary.Edition}). Open the matching ISO before connecting.");return;}
             live=game;SetLiveStatus($"Connected to Berwick Saga ({primary.Edition}) in PCSX2.");
             LiveBattleBox.ItemsSource=LiveGame.Battles(exe,titles).Select(b=>new Choice(b.Battle,$"{b.Text} (battle {b.Battle})")).ToList();LiveBattleBox.SelectedIndex=0;
             LiveRefresh(this,new());
@@ -55,7 +55,7 @@ public partial class MainWindow
     private void EndLive()
     {
         if(live is null)return;
-        if(live.ChangedWords>0 && MessageBox.Show(this,"Put back everything Berwick Workshop changed in the running game before disconnecting?","Disconnect",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+        if(live.ChangedWords>0 && MessageBox.Show(this,"Undo all Workshop changes in the running game before disconnecting?","Disconnect",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
             try{live.UndoAll();}catch(IOException){}
         live.Dispose();live=null;liveRows=[];LiveGrid.ItemsSource=null;LiveBattleBox.ItemsSource=null;LiveEditor.Children.Clear();LiveUnitName.Text="Select a unit";
         NoLiveUnits.Text="Connect to see the units on the current map.";NoLiveUnits.Visibility=Visibility.Visible;LiveCount.Text="";SetLiveStatus("Not connected.");UpdateLiveButtons();

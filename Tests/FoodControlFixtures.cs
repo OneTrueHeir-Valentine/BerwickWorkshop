@@ -1,6 +1,6 @@
 using Berwick.Core;
 
-// Uses the existing native Counter food effect only. The pair differs solely in that effect.
+// Uses only the game's own Counter food effect. The pair differs only in that effect.
 internal static class FoodControlFixtures
 {
     internal static void Create(InspectionResult disc, string folder, string edition)

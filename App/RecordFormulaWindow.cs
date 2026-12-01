@@ -5,7 +5,7 @@ using System.Windows.Controls;
 
 namespace Berwick.Workshop;
 
-/// <summary>Uses actual original and current records with explicit assumptions for runtime-only inputs.</summary>
+/// <summary>Uses the real original and current records, with stated assumptions for values only known in battle.</summary>
 public sealed class RecordFormulaWindow : Window
 {
     private sealed record Choice(int Id, string Name);
@@ -16,7 +16,7 @@ public sealed class RecordFormulaWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
         var panel = new StackPanel { Margin = new(16) };
         TextBlock Text(string s) => new() { Text = s, TextWrapping = TextWrapping.Wrap, Margin = new(0,0,0,8) };
-        panel.Children.Add(Text("Compare the same record IDs on the loaded disc and in the project. This is a starting-record estimate, not a live forecast. It does not prove item use, combat eligibility or exact rounding."));
+        panel.Children.Add(Text("Compare the same record IDs on the loaded disc and in the project. This is a starting-record estimate, not a live forecast. It doesn't check item use, whether the fight can happen, or exact rounding."));
         ComboBox Pick(string label, IEnumerable<Choice> values)
         {
             panel.Children.Add(Text(label));
@@ -40,7 +40,7 @@ public sealed class RecordFormulaWindow : Window
         }
         if (key == "hit")
         {
-            panel.Children.Add(Text("Supply the battle-only inputs for each side; attack speed is not inferred from raw Agility. Include ammunition, item, skill, food and other contributions in the bonus inputs as appropriate."));
+            panel.Children.Add(Text("Supply the battle-only inputs for each side; attack speed isn't inferred from raw Agility. Include ammunition, item, skill, food and other contributions in the bonus inputs as appropriate."));
             foreach (var side in new[] { "disc", "project" })
             {
                 Number(side+"hit",side+": other Hit bonuses"); Number(side+"speed",side+": target attack speed");
@@ -50,10 +50,10 @@ public sealed class RecordFormulaWindow : Window
         }
         else if (key == "block")
         {
-            panel.Children.Add(Text("Set eligibility and Shieldfaire for each scenario. The record alone does not prove the shield is usable in a particular battle."));
+            panel.Children.Add(Text("Set whether a block roll happens, and Shieldfaire, for each case. The record alone doesn't prove the shield is usable in a particular battle."));
             foreach(var side in new[]{"disc","project"}) { Tick(side+"eligible",side+": eligible shield roll"); Tick(side+"faire",side+": Shieldfaire applies"); }
         }
-        else panel.Children.Add(Text("Uses the recorded character level as the comparison level; Expert, Limited and other rank adjustments are not inferred."));
+        else panel.Children.Add(Text("Uses the recorded character level as the comparison level; Expert, Limited and other rank adjustments aren't inferred."));
         var result=Text(""); var calculate=new Button { Content="Calculate",Margin=new(0,4,0,8),HorizontalAlignment=HorizontalAlignment.Left };
         panel.Children.Add(calculate); panel.Children.Add(result);
         FormulaRecordPair Selected()

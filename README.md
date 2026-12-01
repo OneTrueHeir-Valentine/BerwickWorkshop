@@ -1,58 +1,48 @@
 # Berwick Workshop
 
-Berwick Workshop is an editor for *Berwick Saga: Lazberia Chronicle, Chapter 174* on PlayStation 2. It can read the Japanese retail game and the English v2.3 translation.
+An editor for *Berwick Saga: Lazberia Chronicle, Chapter 174* (PS2). Works with the Japanese retail disc and the English v2.3 translation.
 
-[Download the latest Windows release](https://github.com/OneTrueHeir-Valentine/BerwickWorkshop/releases/latest). Berwick Workshop needs the [Microsoft .NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). ISO patches also need the [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist), which many PCs already have. Install them first if you do not have them, then extract the archive and run `Berwick Workshop.exe`.
+**[Download the latest release](https://github.com/OneTrueHeir-Valentine/BerwickWorkshop/releases/latest)** (Windows)
+
+## Getting started
+
+1. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) if you don't have it. For ISO patches you also need the [Visual C++ Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist), which most PCs already have.
+2. Extract the zip and run `Berwick Workshop.exe`. Keep the `tools` folder next to it.
+3. Open your ISO. Your edits go in a project file (`.bwproj`); the ISO itself is never changed.
+4. Export a new ISO and play it in PCSX2, or make a patch to share.
 
 ## What you can edit
 
-The Items page covers weapon and equipment stats, durability, resistances, bonuses while equipped, and known special effects. Shop inventories, the Stable, Atelier recipes, and furniture prices have their own editors. Furniture also has experimental effect values and reassignment controls for known effects. The original conditions remain in effect.
+- **Items:** stats, durability, resistances, equip bonuses, and known special effects. Shops, the Stable, Atelier recipes and furniture prices have their own editors.
+- **Characters:** level, class, stat bonuses, Luck, growths, weapon levels, horse HP and items, plus bags, partners, bonds and mercenary fees. Expected stats are shown for each level.
+- **Armies:** enemies, bosses, guests and story units, including their items, drops and horse HP.
+- **Classes:** base stats, movement type, weapon caps, shield permissions and class skills. A class change affects every unit in that class.
+- **Movement and terrain:** move costs per terrain, terrain avoid and recovery, and where flying units can stop.
+- **Skills, Rules and Mechanics:** skill settings, combat and growth rules, durability and experience, with the original formulas explained. The Formula calculator compares the original game with your project.
+- **Promotions:** requirements and promoted classes, including story promotions (view only for now).
+- **Text:** names, dialogue, skill text and, on the English disc, item descriptions. Some entries can't be edited yet because their formatting can't be kept safely.
+- **Maps:** unit positions, deployment zones and limits, and some reinforcements.
+- **Events:** the game's scripts as readable commands. You can edit values, single commands or whole scripts. The Dependencies tab finds what uses a flag, quest, class or item.
+- **Battle animations:** play the animation sets, reassign them, and export frames as PNGs or sprite sheets.
 
-Characters have editable levels, classes, stat bonuses, Luck, growth rates, weapon proficiency, horse HP, and item slots. The page also covers bags, partners, bonds, and mercenary fees, with expected stats shown for each level. The Armies page gives similar access to enemies, bosses, guests, and story units, including their items, drops and horse HP. Class base stats, movement types, weapon caps, shield permissions and class skills are edited separately, so changes to a class can affect more than one unit.
+## Other tools
 
-Movement costs can be changed for each terrain type, along with terrain avoid, recovery, and the places where flying units may stop. The Skills page documents the game's skills and the parts of their effects that can be edited. The Rules and Mechanics pages cover combat calculations and settings such as Parry, shields, durability, experience, and stat limits. The Formula calculator compares selected original and project calculations and links to their editable rule controls.
+- **Bulk edit** (Ctrl+Shift+B): change many records at once, like the range of every bow. You get a preview of every change first, and it's a single undo step.
+- **Randomizer:** starting items, stat bonuses, growths and weapon levels, with seeds and a preview. Horses and event items are left alone.
+- **ISO patches** (Ctrl+Shift+P): make an xdelta patch from your project or from two discs, and apply patches. Uses the official [xdelta3 3.2.2](third-party/xdelta3/README.txt), which ships in the `tools` folder.
+- **Compare:** see item, character and class differences between two discs.
+- **Live Game:** with PCSX2 running, edit units in memory, try rule changes or pick the next sortie. Nothing is written to your disc, saves or memory cards.
+- **Find** (Ctrl+Shift+F), bookmarks, Back and Forward, and light and dark themes.
 
-The Promotions page lists all promotions, including story promotions. It shows the known requirements, promoted class, and related events. Required levels and weapon levels can be changed, and so can the promotion class for characters whose events have been checked for it. The class comparison shows differences in stats, equipment permissions, and potential equipment conflicts, not scripted rewards. Story promotions are currently read-only. Promotion changes have not been tested through a full playthrough.
+## Known issues
 
-The Text page includes names, skill explanations, dialogue and other game text. On the English translation it also includes indexed item descriptions; choose **Related in-game help** on an item to find its entry. Most skill cards link to their indexed explanation on the English disc. An optional reminder can prompt you to review an item description when its properties change; it does not automatically rewrite text. Descriptions can be added, changed, or cleared using supported characters. Some entries are read-only because their characters or formatting cannot currently be preserved safely. Descriptions that fit in the editor may not fit the game's display.
+- Promotion changes haven't been tested through a full playthrough.
+- Units that don't start on a map can't be added to it yet.
+- The Dependencies search can miss references the game works out at runtime.
+- Text that fits in the editor might still overflow the window in the game.
+- Anything marked experimental hasn't been tested in play. Try it on a spare ISO first.
 
-## Appearance and navigation
-
-Use Appearance to switch themes, change text size, or choose compact tables. Find a record (Ctrl+Shift+F) searches; Back, Forward, bookmarks, and recent help you go back to your recent work. Long equipment lists have a search field with category filters and a stats preview. 
-
-## Bulk edit
-
-Bulk edit (Ctrl+Shift+B) allows you to make many changes at once, such as the range of every bow or the growth rates of a group of characters. The preview shows each record's original, current, and new value and why anything is blocked or left out, and applying them is a single step you can undo. Personal weapons and items whose range differs from the rest of a group are only changed when you name them. Recipes and selections can be saved and reused.
-
-## Randomizer
-
-The Randomizer page changes starting items, character stat bonuses and growth rates, or starting weapon levels and weapon growth. Each option has its own settings and a seed, so the same settings give the same result. A preview lists every change by character before anything is applied. Horses are never handed out as ordinary items, and items that the game's events give to particular characters are left alone. Settings can be saved together as a plan and loaded again later. Occupied starting slots 6–8 can be included explicitly.
-
-## Maps and events
-
-Maps displays the battle maps, terrain, deployment zones, starting units, reinforcements, and event zones. Existing unit positions, deployment zones and limits, and some reinforcement locations and turns can be changed there. Units that have no starting position on the original disc cannot currently be added.
-
-The Events page opens the game's scripts as readable commands. The Dependencies tab searches references to flags, quests, classes, items, and other records. You can edit numbers, individual commands, and complete scripts, including the conditions that determine when units arrive. Some event structures still require direct work in the Events editor rather than the Maps control. Characters, Items, Classes, Promotions, Furniture, Shops, and Dishes provide links or searches for related scripts. Literal references can be conditional, and computed or indirect references may be missed.
-
-## Graphics
-
-Battle Animations plays the sets and palettes assigned to classes and characters, including sets that no class currently uses. Assignments can be changed, and the animation frames can be exported as transparent PNGs or sprite sheets. JSON files record frame order, timing and alignment. Effect artwork has a separate export with its palette and transform information.
-
-## ISO patches
-
-ISO patches (Ctrl+Shift+P) makes a small patch from two disc images or from the open project, and applies one patch or several in order, so changes can be shared without sharing a disc image.
-
-Each patch Workshop makes has a manifest next to it (`<patch>.json`) that records the original image, the patch, and the expected result by SHA-256.
-
-Patches are made and applied by the official xdelta3 3.2.2, which comes in the package's `tools` folder and is checked before every use. It needs the Microsoft Visual C++ Redistributable (x64). The exact program, its source, and its licenses are listed in [third-party/xdelta3](third-party/xdelta3/README.txt).
-
-## Projects and PCSX2
-
-A `.bwproj` file holds the edits, leaving the original ISO untouched. The change review shows what differs from the disc, including changes to scripts and text, and can export a JSON manifest. Export creates a new ISO that can be opened in PCSX2.
-
-Compare lets you inspect item, character and class differences between two discs. When PCSX2 is running on the same computer, the Live Game page can modify units in memory, try rule changes and select a different next sortie. These live changes do not rewrite the disc, saves or memory cards.
-
-Source changes and outstanding bugs are recorded in the [GitHub issues](https://github.com/OneTrueHeir-Valentine/BerwickWorkshop/issues).
+Found a bug or have a request? [Open an issue](https://github.com/OneTrueHeir-Valentine/BerwickWorkshop/issues).
 
 ## Building
 
@@ -64,10 +54,10 @@ dotnet Tests\bin\Release\net10.0\Berwick.Tests.dll "<Japanese ISO>" "<English IS
 dotnet publish App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "..\Berwick Workshop"
 ```
 
-The ISO arguments are optional. Without them, the tests use their offline fixtures. To run the additional Windows checks and build the application, run `tools/run-local-checks.ps1 -PublishApp` in PowerShell. A third path can check a modified English v2.3 disc. Game image tests make temporary exports and remove them afterward, so allow at least 9 GB of free space.
+The ISO paths are optional; without them the tests use offline fixtures. `tools/run-local-checks.ps1 -PublishApp` runs the extra Windows checks and builds the app. The disc tests write temporary exports, so leave about 9 GB free.
 
-No game files are needed to build the application. The `Core` project handles formats, editing and export; `App` contains the Windows interface; `Tests` holds the checks. The `reference` folder contains credited source data. Its licensing and attribution details are in [LICENSING.md](LICENSING.md).
+No game files are needed to build. `Core` handles the file formats and editing, `App` is the Windows UI, `Tests` has the checks, and `reference` holds credited source data (see [LICENSING.md](LICENSING.md)).
 
-## License and contributions
+## License and contributing
 
-Berwick Workshop's original source code is licensed under the [GNU GPL, version 3 or later](LICENSE). The [licensing notes](LICENSING.md) explain the separate rights for the game's content and credited reference material. To contribute code or corrections, see [Contributing](CONTRIBUTING.md). Contributors retain copyright in their work.
+The source code is [GPL-3.0-or-later](LICENSE). The game's content and the credited reference material have their own terms, covered in [LICENSING.md](LICENSING.md). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). You keep the copyright on your work.

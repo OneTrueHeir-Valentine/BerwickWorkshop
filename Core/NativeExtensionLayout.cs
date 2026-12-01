@@ -16,8 +16,7 @@ public static class NativeExtensionLayout
 {
     public static string Hash(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
-    // Derive reservations from the existing rules, including the shield display routines.
-    // The header and heap instructions remain shared activation sites outside this allocation space.
+    // Work out reservations from the existing rules, shield display routines included. The header and heap words are shared outside this space.
     public static IReadOnlyList<int> ExistingWordOffsets() => GameRules.All.SelectMany(r => r.Sites)
         .Where(s => s.FileOffset >= GameRules.ReservedFile && s.FileOffset < GameRules.ReservedFile + GameRules.ReservedLength)
         .Select(s => checked((int)(s.FileOffset - GameRules.ReservedFile))).Distinct().Order().ToArray();
@@ -41,7 +40,7 @@ public static class NativeExtensionLayout
             var jp = japanesePage.AsSpan(region.Offset, region.Length);
             var en = englishPage.AsSpan(region.Offset, region.Length);
             if (!jp.SequenceEqual(en) || !string.Equals(Hash(jp), region.OriginalSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException("Original-byte evidence does not match both editions.");
+                throw new EditException("Original-byte evidence doesn't match both editions.");
             for (int i = region.Offset; i < region.Offset + region.Length; i++)
             {
                 if (occupied[i] || allowed[i]) throw new EditException("Reviewed region overlaps an existing reservation or another region.");

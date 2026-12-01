@@ -52,7 +52,7 @@ public sealed record R0StartingItemChange(string Table, int UnitId, int Slot, in
     int FromUses, int ToUses);
 public sealed record R0ExpectedValue(string Table, int RecordId, string Field, int Value);
 
-/// <summary>Read-only preview. Serialized results describe proposed edits, not verified gameplay.</summary>
+/// <summary>View only. The saved results describe proposed edits, not tested gameplay.</summary>
 public sealed record R0StartingItemPreview(
     int SchemaVersion, string Algorithm, string SourceSha256, string ProjectStateSha256,
     string ScriptAuditSha256, int ChangeCountAtGeneration, RandomizeOptions Options, IReadOnlyList<FieldEdit> FieldEdits,
@@ -65,8 +65,8 @@ public sealed record R0StartingItemPreview(
 }
 
 /// <summary>
-/// Seeded starting-item previews bound to the source and project state, with guarded single-step application.
-/// Script references are warnings, not automatic exclusions or proof of a softlock.
+/// Seeded starting item previews tied to the disc and project, applied in one checked step. Script references are warnings: they don't exclude
+/// an item, and they don't mean the game will get stuck.
 /// </summary>
 public static class RandomizerR0
 {
@@ -113,7 +113,7 @@ public static class RandomizerR0
         if (options.Seed < 0) throw new EditException("R0 seed must be nonnegative.");
         var chosen = options.UnitIds is { Length: > 0 } list ? list.ToHashSet() : null;
         if (chosen is not null && (chosen.Count != options.UnitIds!.Length || chosen.Any(id => session.Disc.Characters.All(c => c.Id != id))))
-            throw new EditException("The starting item character list names a character twice or one that is not on this disc.");
+            throw new EditException("The starting item character list names a character twice or one that isn't on this disc.");
         var pool = Randomizer.Pool(session).OrderBy(x => x.Id).ToArray();
         var ids = pool.Select(x => x.Id).ToHashSet();
         var allItems = session.EditedItems().ToDictionary(x => x.Id);
@@ -170,7 +170,7 @@ public static class RandomizerR0
         if (preview is null || preview.SchemaVersion != 2 || preview.Algorithm != R0SeedStreams.Algorithm)
             throw new EditException("Unknown R0 preview format or seed algorithm. Regenerate the preview.");
         if (!LastPreview.TryGetValue(session, out var issued) || !ReferenceEquals(issued.Value, preview))
-            throw new EditException("This preview was not issued for the current session or has been superseded. Regenerate it.");
+            throw new EditException("This preview wasn't issued for the current session or has been superseded. Regenerate it.");
         if (freshScriptIndex is null || freshScriptIndex.IndexedEvents == 0
             || string.IsNullOrWhiteSpace(freshScriptIndex.SourceSha256)
             || string.IsNullOrWhiteSpace(preview.ScriptAuditSha256))
@@ -187,9 +187,9 @@ public static class RandomizerR0
         if (!SamePreview(preview, replay))
             throw new EditException("The preview differs from the deterministic replay. Regenerate it.");
         if (!replay.ScriptAuditComplete && !permitIncompleteScriptAudit)
-            throw new EditException("The source-script audit is incomplete; explicit approval required.");
+            throw new EditException("Not every script could be checked for items, so you need to confirm first.");
         if (replay.ScriptReferences.Count > 0 && !permitScriptReferences)
-            throw new EditException("Script-referenced item IDs require explicit approval before applying.");
+            throw new EditException("Some of these items are used by scripts, so you need to confirm before applying.");
         LastPreview.Remove(session);
         return session.Apply(replay.FieldEdits); // Use only recomputed edits in one undo step.
     }

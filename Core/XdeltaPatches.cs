@@ -21,7 +21,7 @@ public sealed record XdeltaTool(string Path, string Sha256, string Version)
     public const string BundledRelativePath = "tools\\xdelta3.exe";
 }
 
-/// <summary>Discovery and verification status of the bundled xdelta3 executable.</summary>
+/// <summary>Whether the bundled xdelta3 was found and passed its check.</summary>
 public enum BundledToolState { Verified, Missing, NotVerified }
 
 public sealed record BundledTool(BundledToolState State, string Path, XdeltaTool? Tool);
@@ -45,7 +45,7 @@ public enum PatchedIdentity
     ExpectedTarget,
     /// <summary>No manifest, but the output is a known edition.</summary>
     KnownEdition,
-    /// <summary>Decoded output has no verified target hash.</summary>
+    /// <summary>The output has no known target hash.</summary>
     Unrecognized,
 }
 
@@ -99,7 +99,7 @@ public static class XdeltaPatches
 
         phase?.Report("Running xdelta3 to write the patch");
         string finished = RunToPartial(tool, patch, partial => ["-e", .. EncodeOptions(profile), "-s", source, target, partial], cancellation,
-            "The patch could not be created");
+            "The patch couldn't be created");
         var manifest = new PatchManifest(ManifestFormat, 1, Path.GetFileName(patch), Hash(finished, cancellation), sourceSha256.ToLowerInvariant(),
             sourceLock.Length, targetSha, targetSize, profile.ToString(), "xdelta3 " + tool.Version, tool.Sha256);
         bool wroteManifest = false;
@@ -148,7 +148,7 @@ public static class XdeltaPatches
         string source = Path.GetFullPath(sourcePath), patch = Path.GetFullPath(patchPath), output = Path.GetFullPath(outputPath);
         RefuseDestination(output, source, patch);
         CheckTool(tool);
-        if (!File.Exists(patch)) throw new EditException("The patch file was not found.");
+        if (!File.Exists(patch)) throw new EditException("The patch file wasn't found.");
         using var sourceLock = Lock(source);
         using var patchLock = Lock(patch);
         phase?.Report("Checking the disc image and the patch");
@@ -157,17 +157,17 @@ public static class XdeltaPatches
         {
             Validate(manifest);
             if (!string.Equals(Hash(patchLock, cancellation), manifest.PatchSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException("The patch file does not match its manifest.");
+                throw new EditException("The patch file doesn't match its manifest.");
             if (!string.Equals(sourceSha, manifest.SourceSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException("This disc image is not the one the patch was made for.");
+                throw new EditException("This disc image isn't the one the patch was made for.");
         }
         else if (!KnownEditions.ContainsKey(sourceSha))
-            throw new EditException("The disc image is not a known edition, and the patch has no manifest that names its source.");
+            throw new EditException("The disc image isn't a known edition, and the patch has no manifest that names its source.");
         RequireSpace(output, manifest?.TargetSize ?? sourceLock.Length);
 
         phase?.Report("Running xdelta3 to apply the patch");
         string finished = RunToPartial(tool, output, partial => ["-d", "-s", source, patch, partial], cancellation,
-            "The patch could not be applied");
+            "The patch couldn't be applied");
         try
         {
             phase?.Report("Checking the new disc image");
@@ -176,7 +176,7 @@ public static class XdeltaPatches
             if (manifest is not null)
             {
                 if (!string.Equals(sha, manifest.TargetSha256, StringComparison.OrdinalIgnoreCase))
-                    throw new EditException("The patched disc image is not the one the manifest describes. Nothing was saved.");
+                    throw new EditException("The patched disc image isn't the one the manifest describes. Nothing was saved.");
                 identity = PatchedIdentity.ExpectedTarget;
             }
             else identity = KnownEditions.ContainsKey(sha) ? PatchedIdentity.KnownEdition : PatchedIdentity.Unrecognized;
@@ -203,7 +203,7 @@ public static class XdeltaPatches
         RefuseDestination(output, [Path.GetFullPath(sourcePath), .. steps.Select(s => Path.GetFullPath(s.Patch))]);
         for (int i = 1; i < steps.Count; i++)
             if (!string.Equals(steps[i].Manifest.SourceSha256, steps[i - 1].Manifest.TargetSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException($"Patch {i + 1} does not start from the result of patch {i}. Check the order of the patches.");
+                throw new EditException($"Patch {i + 1} doesn't start from the result of patch {i}. Check the order of the patches.");
         string folder = Path.GetDirectoryName(output)!;
         string current = sourcePath;
         var intermediates = new List<string>();
@@ -239,11 +239,11 @@ public static class XdeltaPatches
     public static PatchManifest ReadManifest(string path)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) throw new EditException("The patch manifest was not found.");
+        if (!info.Exists) throw new EditException("The patch manifest wasn't found.");
         if (info.Length > 64 * 1024) throw new EditException("The patch manifest is too large to be one.");
         PatchManifest? manifest;
         try { manifest = JsonSerializer.Deserialize<PatchManifest>(File.ReadAllBytes(path)); }
-        catch (JsonException) { throw new EditException("The patch manifest could not be read."); }
+        catch (JsonException) { throw new EditException("The patch manifest couldn't be read."); }
         if (manifest is null) throw new EditException("The patch manifest is empty.");
         Validate(manifest);
         return manifest;
@@ -252,7 +252,7 @@ public static class XdeltaPatches
     internal static void Validate(PatchManifest manifest)
     {
         if (manifest.Format != ManifestFormat || manifest.Version != 1)
-            throw new EditException("This is not a patch manifest this version can read.");
+            throw new EditException("This isn't a patch manifest this version can read.");
         if (string.IsNullOrWhiteSpace(manifest.Patch) || manifest.Patch != Path.GetFileName(manifest.Patch) ||
             manifest.Patch.IndexOfAny(['/', '\\', ':']) >= 0 || manifest.Patch is "." or "..")
             throw new EditException("The patch manifest names a folder, which it never should.");
@@ -262,7 +262,7 @@ public static class XdeltaPatches
         if (manifest.SourceSize <= 0 || manifest.TargetSize <= 0)
             throw new EditException("The patch manifest has an impossible file size.");
         if (!Enum.TryParse<XdeltaProfile>(manifest.Profile, out _))
-            throw new EditException("The patch manifest names a patch format this version does not know.");
+            throw new EditException("The patch manifest names a patch format this version doesn't know.");
     }
 
     public static string ManifestPathFor(string patchPath) => patchPath + ".json";
@@ -287,7 +287,7 @@ public static class XdeltaPatches
         foreach (string argument in arguments(partial)) start.ArgumentList.Add(argument);
         try
         {
-            using var process = Process.Start(start) ?? throw new EditException("xdelta3 could not be started.");
+            using var process = Process.Start(start) ?? throw new EditException("xdelta3 couldn't be started.");
             var errors = Tail(process.StandardError);
             var output = Tail(process.StandardOutput);
             void Stop() { try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } }
@@ -311,7 +311,7 @@ public static class XdeltaPatches
         }
     }
 
-    /// <summary>Drains a child process stream while retaining only its last 16 Ki characters.</summary>
+    /// <summary>Reads a child process's output, keeping only the last 16K characters.</summary>
     private static async Task<string> Tail(StreamReader reader)
     {
         const int Limit = 16 * 1024;
@@ -340,7 +340,7 @@ public static class XdeltaPatches
     private static FileStream Lock(string path)
     {
         try { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4 * 1024 * 1024, FileOptions.SequentialScan); }
-        catch (FileNotFoundException) { throw new EditException($"{Path.GetFileName(path)} was not found."); }
+        catch (FileNotFoundException) { throw new EditException($"{Path.GetFileName(path)} wasn't found."); }
         catch (IOException) { throw new EditException($"{Path.GetFileName(path)} is being changed by another program. Close it and try again."); }
     }
 
@@ -364,16 +364,16 @@ public static class XdeltaPatches
         // Windows ends a program with 0xC0000135 when a DLL it needs is missing. The official xdelta3 build needs the
         // Microsoft Visual C++ runtime (VCRUNTIME140.dll), which .NET does not provide under that name.
         if (exitCode == unchecked((int)0xC0000135))
-            return "xdelta3 could not start because a Windows component it needs is missing: the Microsoft Visual C++ Redistributable " +
+            return "xdelta3 couldn't start because a Windows component it needs is missing: the Microsoft Visual C++ Redistributable " +
                    "(x64). Install it from Microsoft's \"Latest supported Visual C++ Redistributable downloads\" page " +
                    "(learn.microsoft.com/cpp/windows/latest-supported-vc-redist) and try again.";
         if (message.Contains("unavailable secondary compressor", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("unknown secondary compressor", StringComparison.OrdinalIgnoreCase))
-            return "The patch uses a compression method this xdelta3 does not support.";
+            return "The patch uses a compression method this xdelta3 doesn't support.";
         if (message.Contains("target window checksum mismatch", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("source file too short", StringComparison.OrdinalIgnoreCase) ||
-            message.Contains("does not match", StringComparison.OrdinalIgnoreCase))
-            return "The patch does not fit this disc image, or the patch is damaged.";
+            message.Contains("doesn't match", StringComparison.OrdinalIgnoreCase))
+            return "The patch doesn't fit this disc image, or the patch is damaged.";
         if (message.Contains("not a VCDIFF input", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("unexpected end", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("invalid", StringComparison.OrdinalIgnoreCase))
@@ -390,11 +390,11 @@ public static class XdeltaPatches
     {
         FileStream handle;
         try { handle = new FileStream(tool.Path, FileMode.Open, FileAccess.Read, FileShare.Read); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new EditException("xdelta3 was not found or could not be opened."); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new EditException("xdelta3 wasn't found or couldn't be opened."); }
         if (!string.Equals(Hash(handle, default), tool.Sha256, StringComparison.OrdinalIgnoreCase))
         {
             handle.Dispose();
-            throw new EditException("The xdelta3 program is not the verified version, so it was not run.");
+            throw new EditException("The xdelta3 program isn't the expected version, so it wasn't run.");
         }
         return handle;
     }
@@ -409,7 +409,7 @@ public static class XdeltaPatches
         var buffer = new char[32768];
         uint length = GetFinalPathNameByHandle(handle.SafeFileHandle, buffer, (uint)buffer.Length, 0);
         if (length == 0 || length >= buffer.Length)
-            throw new EditException("Could not confirm where the xdelta3 program is, so it was not run.");
+            throw new EditException("Could not confirm where the xdelta3 program is, so it wasn't run.");
         string path = new(buffer, 0, (int)length);
         if (path.StartsWith(@"\\?\UNC\", StringComparison.Ordinal)) return @"\\" + path[8..];
         return path.StartsWith(@"\\?\", StringComparison.Ordinal) && path.Length - 4 < 260 ? path[4..] : path;
@@ -420,16 +420,16 @@ public static class XdeltaPatches
 
     private static void CheckTool(XdeltaTool tool)
     {
-        if (!File.Exists(tool.Path)) throw new EditException("xdelta3 was not found.");
+        if (!File.Exists(tool.Path)) throw new EditException("xdelta3 wasn't found.");
         if (!string.Equals(Hash(tool.Path, default), tool.Sha256, StringComparison.OrdinalIgnoreCase))
-            throw new EditException("The xdelta3 program is not the verified version, so it was not run.");
+            throw new EditException("The xdelta3 program isn't the expected version, so it wasn't run.");
     }
 
     /// <summary>Refuses a destination that exists, or that is one of the inputs under another name.</summary>
     private static void RefuseDestination(string destination, params string[] inputs)
     {
         string? folder = Path.GetDirectoryName(destination);
-        if (folder is null || !Directory.Exists(folder)) throw new EditException("The destination folder does not exist.");
+        if (folder is null || !Directory.Exists(folder)) throw new EditException("The destination folder doesn't exist.");
         foreach (string input in inputs)
             if (string.Equals(Path.GetFullPath(input), destination, StringComparison.OrdinalIgnoreCase))
                 throw new EditException("Choose a new file name. An input file is never overwritten.");
@@ -446,7 +446,7 @@ public static class XdeltaPatches
     {
         var drive = new DriveInfo(Path.GetPathRoot(destination)!);
         if (drive.IsReady && drive.AvailableFreeSpace < needed + SpaceMargin)
-            throw new EditException($"There is not enough free space on {drive.Name.TrimEnd('\\')}. This needs about {(needed + SpaceMargin) / (1024.0 * 1024 * 1024):0.0} GB.");
+            throw new EditException($"There isn't enough free space on {drive.Name.TrimEnd('\\')}. This needs about {(needed + SpaceMargin) / (1024.0 * 1024 * 1024):0.0} GB.");
     }
 
     private static void WriteNew(string path, byte[] bytes)

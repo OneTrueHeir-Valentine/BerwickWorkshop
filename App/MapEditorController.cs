@@ -39,7 +39,7 @@ internal sealed class MapEditorController
 
     internal Task<MapCatalogue> ReadCatalogueAsync(InspectionResult disc, EventLibrary library) => Task.Run(() =>
     {
-        var executable = disc.ExecutableFile ?? throw new InvalidDataException("Game program not found.");
+        var executable = disc.ExecutableFile ?? throw new InvalidDataException("Couldn't find the game program on the disc.");
         byte[] data;
         using (var stream = new FileStream(disc.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
         using (var iso = new IsoImage(stream))

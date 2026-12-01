@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 namespace Berwick.Core;
 
 /// <summary>
-/// Combined starting-item, stat, growth and proficiency modules. Each retains its profile, seed and random
-/// streams; locked characters remain unchanged.
+/// Starting items, stats, growths and weapon levels combined. Each part keeps its own profile, seed and random streams; locked characters don't
+/// change.
 /// </summary>
 public sealed record RandomizerPlan(
     int Version, string Name,
@@ -102,7 +102,7 @@ public static class RandomizerPlans
                 e => e.Field.EndsWith("Uses") ? Format(e, session.Value(e.Table, e.Id, e.Field)) : Item(session.Value(e.Table, e.Id, e.Field)),
                 e => e.Field.EndsWith("Uses") ? Format(e, e.Value) : Item(e.Value));
             scriptReferences = p.ScriptReferences;
-            if (scriptIndex is null) warnings.Add("Starting items were previewed without a check of the game's events, so items that events give or take are not listed.");
+            if (scriptIndex is null) warnings.Add("Starting items were previewed without a check of the game's events, so items that events give or take aren't listed.");
         }
         void Stats(string module, R0StatProfile? profile)
         {
@@ -199,7 +199,7 @@ public static class RandomizerPlans
     public static R0StatProfile UpdateStatSettings(R0StatProfile original, int seed, R0StatAlgorithm mode, int maximumChange, int[] ids, string[] fields)
         => original with { Seed = seed, Mode = mode, MaximumChange = maximumChange, UnitIds = ids, Fields = SelectedFields(original.Fields, fields) };
 
-    /// <summary>Keep the saved compatibility policy and transfer count; the explicit minimum selects the proficiency schema.</summary>
+    /// <summary>Keep the saved compatibility setting and transfer count; the minimum picks the weapon level schema.</summary>
     public static R0ProficiencyProfile UpdateProficiencySettings(R0ProficiencyProfile original, int seed, R0StatAlgorithm mode,
         int maximumChange, int minimum, int[] ids, string[] fields)
         => original with { Seed = seed, Mode = mode, MaximumChange = maximumChange, UnitIds = ids, Fields = SelectedFields(original.Fields, fields),
@@ -211,7 +211,7 @@ public static class RandomizerPlans
     {
         RandomizerPlan? plan;
         try { plan = JsonSerializer.Deserialize<RandomizerPlan>(json, Json); }
-        catch (JsonException) { throw new EditException("This file is not a Randomizer plan."); }
+        catch (JsonException) { throw new EditException("This file isn't a Randomizer plan."); }
         if (plan is null || plan.Version != RandomizerPlan.CurrentVersion || plan.Locked is null)
             throw new EditException("This plan uses an unsupported format. Open it with a compatible Workshop version.");
         ValidateShape(plan);
@@ -230,7 +230,7 @@ public static class RandomizerPlans
         if (plan.Locked.Distinct().Count() != plan.Locked.Count) throw new EditException("A character is locked twice.");
         plan.StatBonuses?.Validate(); plan.GrowthRates?.Validate(); plan.StartingProficiency?.Validate(); plan.ProficiencyGrowth?.Validate();
         if (plan.StartingItems is null && plan.StatBonuses is null && plan.GrowthRates is null && plan.StartingProficiency is null && plan.ProficiencyGrowth is null)
-            throw new EditException("Enable at least one randomizer module.");
+            throw new EditException("Turn on at least one part of the Randomizer.");
         if (plan.StatBonuses is { Target: not R0StatTarget.PersonalBonuses }) throw new EditException("The stat bonus part must use a stat bonus profile.");
         if (plan.GrowthRates is { Target: not R0StatTarget.GrowthRates }) throw new EditException("The growth rate part must use a growth rate profile.");
         if (plan.StartingProficiency is { Target: not R0ProficiencyTarget.StartingProficiencies }) throw new EditException("The starting weapon level part must use a starting weapon level profile.");
@@ -248,7 +248,7 @@ public static class RandomizerPlans
         foreach (var selection in new[] { plan.Locked, plan.StartingItems?.UnitIds, plan.StatBonuses?.UnitIds,
                      plan.GrowthRates?.UnitIds, plan.StartingProficiency?.UnitIds, plan.ProficiencyGrowth?.UnitIds })
             if (selection is not null && selection.Any(id => !ids.Contains(id)))
-                throw new EditException("A character in the plan is not on this disc.");
+                throw new EditException("A character in the plan isn't on this disc.");
     }
 
     /// <summary>
@@ -285,7 +285,7 @@ public static class RandomizerPlans
     /// <summary>
     /// Characters who could attack or heal with something they carry before the plan and with nothing after it (<see cref="Loadouts"/>):
     /// the class cannot use any weapon they carry, or a bow or crossbow has lost its ammunition. A weapon level of zero is not a
-    /// failure: the game still lets the character attack, with very low accuracy (observed in game). Characters with nothing to judge
+    /// failure: the game still lets the character attack, with very low accuracy (tested in game). Characters with nothing to judge
     /// before the plan are left alone, and low levels are warnings (<see cref="RandomizerPlan.WarnBelowLevel"/>).
     /// </summary>
     private static IReadOnlyList<RandomizerPlanProblem> Usability(EditSession session, IReadOnlyList<FieldEdit> edits)
@@ -317,7 +317,7 @@ public static class RandomizerPlans
             if (!after.Any(s => s.Viable)) continue; // reported as a problem instead
             string name = session.Disc.Characters.First(c => c.Id == group.Key).Name;
             foreach (var slot in after.Where(s => !s.Viable && s.Use != LoadoutUse.Other && before.TryGetValue(s.Slot, out var was) && was.Viable))
-                yield return $"{name}: {slot.Item} in slot {slot.Slot} could not be used ({slot.Reason}); other items still work.";
+                yield return $"{name}: {slot.Item} in slot {slot.Slot} couldn't be used ({slot.Reason}); other items still work.";
         }
     }
 }

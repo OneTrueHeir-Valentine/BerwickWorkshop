@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>A native personal-skill bit and its candidate text resources. Runtime observation is edition-specific.</summary>
+/// <summary>A personal skill bit and the text that may go with it. Whether it shows depends on the edition.</summary>
 public sealed record SkillTextAssociation(int PersonalBit, int ResourceId, string Name, string QualifiedBase,
     IReadOnlyList<string> Variants, bool EnglishRuntimeObserved, bool SkillListSpecialCase,
     IReadOnlyList<int>? SharedWithPersonalBits = null)

@@ -23,7 +23,7 @@ public static class Tarc
 
     public static IReadOnlyList<ArchiveEntry> Parse(ReadOnlySpan<byte> data)
     {
-        if (!IsArchive(data)) throw new InvalidDataException("This is not a game archive.");
+        if (!IsArchive(data)) throw new InvalidDataException("This isn't a game archive.");
         int count = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
         int names = BinaryPrimitives.ReadInt32LittleEndian(data[8..]);
         if (count <= 0 || count > 100000 || 16L + count * 12L > data.Length || names < 16 + count * 12 || names >= data.Length)
@@ -234,7 +234,7 @@ public sealed class GameArchives
     public long Data3Length => iso.Entries.First(e => e.Name.Equals("DATA3.DAT", StringComparison.OrdinalIgnoreCase)).Length;
     public const int Sector = SectorSize;
 
-    /// <summary>First sector after the last indexed archive. Callers must verify the contents before reusing this space.</summary>
+    /// <summary>First sector after the last indexed archive. Check what's there before reusing it.</summary>
     public uint FreeSector()
     {
         var rows = iso.ReadRange(data4 + IndexStart, Count * 12, Count * 12);

@@ -111,7 +111,7 @@ public sealed partial class TextFont
             {
                 int high = Convert.ToInt32(m.Groups[1].Value, 16);
                 var args = m.Groups[2].Success ? m.Groups[2].Value.Split(',').Select(int.Parse).ToArray() : [];
-                if (high < 0x80 || args.Length > 0xFF || args.Any(a => a > 0xFFFF)) throw new EditException($"{m.Value} is not a code the game uses.");
+                if (high < 0x80 || args.Length > 0xFF || args.Any(a => a > 0xFFFF)) throw new EditException($"{m.Value} isn't a code the game uses.");
                 parts.Add(new(null, [high << 8 | args.Length, .. args]));
                 i += m.Length; continue;
             }
@@ -131,7 +131,7 @@ public sealed partial class TextFont
         catch (EditException) { return ["{"]; }
     }
 
-    /// <summary>Whether decoding and re-encoding the stored entry preserves every byte and glyph identity.</summary>
+    /// <summary>Whether decoding and encoding the entry again gives back every byte and glyph.</summary>
     public bool CanEditLosslessly(ReadOnlySpan<byte> data, bool codes)
     {
         if ((data.Length & 1) != 0) return false;
@@ -139,7 +139,7 @@ public sealed partial class TextFont
         catch (EditException) { return false; }
     }
 
-    /// <summary>Preserve non-line-break controls, their arguments, and their word positions.</summary>
+    /// <summary>Keep every control code other than line breaks, with its arguments and position.</summary>
     public static bool ControlsPreserved(ReadOnlySpan<byte> original, ReadOnlySpan<byte> edited)
     {
         static List<(int Position, ushort[] Words)>? Controls(ReadOnlySpan<byte> data)
@@ -170,7 +170,7 @@ public sealed partial class TextFont
         var parts = Split(text);
         var missing = parts.Where(p => p.Character is { } c && !lookup.ContainsKey(c)).Select(p => p.Character!).Distinct().ToList();
         if (missing.Count > 0) throw new EditException($"The game's font has no {string.Join(" ", missing.Select(m => m == " " ? "space" : m))}. Use other characters.");
-        if (!codes && parts.Any(p => p.Words is not null)) throw new EditException("This text cannot have line breaks or codes.");
+        if (!codes && parts.Any(p => p.Words is not null)) throw new EditException("This text can't have line breaks or codes.");
         var words = parts.SelectMany(p => p.Words ?? [lookup[p.Character!]]).ToList();
         var bytes = new byte[words.Count * 2];
         for (int i = 0; i < words.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(i * 2), (ushort)words[i]);
@@ -196,7 +196,7 @@ public sealed record TextEntry(TextArchive Archive, string Name, byte[] Bytes)
 public static class GameTexts
 {
     public static readonly TextArchive SystemArchive = new("sysfont.ar", true, false, false, "");
-    /// <summary>Skill-list relationships established for the English edition; special cases remain separate.</summary>
+    /// <summary>Skill list links confirmed on the English disc; special cases stay separate.</summary>
     public static string? VerifiedSkillExplanation(int personalBit, bool english) =>
         english && SkillTextCatalog.FromPersonalBit(personalBit) is { SkillListStaticallyVerified: true } association ? association.ProjectKey : null;
     public static string? VerifiedSkillVariant(int personalBit, int variant, bool english)
@@ -265,7 +265,7 @@ public static class GameTexts
             fonts[archive.Path] = font;
             texts.AddRange(entries.Where(e => !NotText.Contains(e.Name)).Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
         }
-        // Preserve existing record ordering; add a complete read-only archive or none.
+        // Keep the existing record order; add the whole help archive as view only, or nothing.
         int helpTop = archives.Find("msg/helpmsg.ar");
         var help = HelpArchiveInspection.Read(helpTop, archives.Top);
         texts.AddRange(help.Entries);

@@ -8,15 +8,17 @@ public partial class MainWindow
 {
     private void AddFurnitureEvents(int piece)
     {
-        AddPair(FurnitureFields, "Related events", "Open a known event, or scan the current disc and project for literal furniture flag references. References may be conditional.");
+        var technical = new StackPanel();
+        AddText(technical, "Open a known event or search for other references to this piece's effect flag. A reference doesn't prove that the effect is active.");
         foreach (var reference in FurnitureEvents.Known(piece))
-            AddRelatedEventButton(FurnitureFields, reference.Event, reference.Reason);
+            AddRelatedEventButton(technical, reference.Event, reference.Reason);
         if (FurnitureEvents.EffectFlag(piece) is int flag)
-            AddPair(FurnitureFields, "Original effect flag", flag.ToString());
+            AddPair(technical, "Original effect flag", flag.ToString());
         else
-            AddPair(FurnitureFields, "Original effect flag", "Not mapped for this piece.");
-        AddRelatedEventSearch(FurnitureFields, View.Furniture, "Find related flag references",
+            AddPair(technical, "Original effect flag", "Not identified.");
+        AddRelatedEventSearch(technical, View.Furniture, "Find related flag references",
             index => FurnitureEvents.Discover(piece, index).Select(link => new RelatedEvent(link.Event, link.Reason)));
+        FurnitureFields.Children.Add(new Expander { Header = "Technical notes", Content = technical, Margin = new Thickness(0, 10, 0, 0) });
     }
 
     private void AddRelatedEventButton(Panel panel, int eventNumber, string reason)
@@ -41,7 +43,7 @@ public partial class MainWindow
                 await OpenEvents();
                 if (view != View.Events || session != source) return;
                 if (events is not { } library || !library.Numbers.Contains(eventNumber))
-                { Status.Text = $"Event {eventNumber} is not available on this disc."; return; }
+                { Status.Text = $"Event {eventNumber} isn't available on this disc."; return; }
                 EventSearch.Clear();
                 ShowEventList(library.Numbers, $"{library.Numbers.Count:N0} events");
                 EventList.SelectedValue = eventNumber;
