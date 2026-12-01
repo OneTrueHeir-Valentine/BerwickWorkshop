@@ -144,7 +144,7 @@ public static class Mechanics
             "The cooldown decreases once per turn of the unit. The command is available again at zero.",
             MechanicStatus.Confirmed, "Game code (0x001C34A0, countdown 0x001B6F10), tested in game", [new("Evasion wait", SkillsPage, 90)]),
         new("Skills", "Maim", "Activation: (weapon level + 10) ÷ 2; up to 5 activations per map",
-            "The base chance, proficiency contribution and use limit are experimental settings. The crippling formula itself is not yet known in full or editable.", MechanicStatus.Located,
+            "You can edit the base activation chance, weapon proficiency contribution and activation limit. These settings are experimental. Activation does not guarantee crippling; the full crippling formula is not confirmed or editable.", MechanicStatus.Located,
             "Game code (0x00226194 and 0x001C3914); activation and uses require gameplay verification", [new("Maim uses", SkillsPage, 145), new("Maim base chance", SkillsPage, 146), new("Weapon proficiency contribution", SkillsPage, 264)]),
         new("Skills", "Mug and Mug+", "Unit level ÷ 10 + 3 + item steal bonuses",
             "The two skills have separate base chance settings. Mug+ shares a map steal counter with Steal and Robbery. The level contribution is experimentally editable. Distance and item eligibility are not yet editable.", MechanicStatus.Located,
@@ -244,7 +244,7 @@ public static class Mechanics
     public static string StatusText(MechanicStatus status) => status switch
     {
         MechanicStatus.Confirmed => "Confirmed in game",
-        MechanicStatus.Located => "Found in the game program",
-        _ => "Published, not yet found in the game program",
+        MechanicStatus.Located => "Located in executable",
+        _ => "Published reference; implementation unconfirmed",
     };
 }
