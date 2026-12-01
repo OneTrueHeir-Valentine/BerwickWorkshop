@@ -6,7 +6,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string] $Evidence,
     [Parameter(Mandatory = $true)]
-    [string] $ReleaseNotes
+    [string] $ReleaseNotes,
+    # Publish as a pre-release; GitHub then doesn't mark it as Latest.
+    [switch] $Prerelease
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,11 +51,17 @@ if (@($existing | ConvertFrom-Json | Where-Object { $_.tagName -eq $tag }).Count
     throw "Release $tag already exists. Nothing was changed."
 }
 
-& gh release create $tag $packagePath --repo $repo --target $head --title "Berwick Workshop $Version" --notes-file $notesPath
+$createArgs = @($tag, $packagePath, '--repo', $repo, '--target', $head, '--title', "Berwick Workshop $Version", '--notes-file', $notesPath)
+if ($Prerelease) { $createArgs += '--prerelease' }
+& gh release create @createArgs
 if ($LASTEXITCODE -ne 0) { throw 'GitHub did not publish the release.' }
-$details = & gh release view $tag --repo $repo --json assets | ConvertFrom-Json
+$details = & gh release view $tag --repo $repo --json assets,isPrerelease | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or
     -not @($details.assets | Where-Object { $_.name -eq [IO.Path]::GetFileName($packagePath) }).Count) {
     throw 'The release is present, but the expected application archive could not be verified.'
 }
-Write-Host "Published $tag from $head with the verified application archive."
+if ([bool]$details.isPrerelease -ne [bool]$Prerelease) {
+    throw 'The release is present, but its pre-release setting is not the one requested.'
+}
+$kind = if ($Prerelease) { 'pre-release' } else { 'release' }
+Write-Host "Published $tag as a $kind from $head with the verified application archive."
