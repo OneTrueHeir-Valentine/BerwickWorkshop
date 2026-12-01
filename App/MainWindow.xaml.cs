@@ -462,7 +462,6 @@ public partial class MainWindow : Window
     private void ShopSelected(object sender,SelectionChangedEventArgs e)
     {
         ShopItemPicker.Visibility=Visibility.Collapsed;
-        bool stable=ShopGrid.SelectedItem is ShopRow{Event:StableRow};
         bool pavilion=ShopGrid.SelectedItem is ShopRow{Event:PavilionRow};
         bool specialized=ShopGrid.SelectedItem is ShopRow{Event:StableRow or AtelierWeapons or AtelierMagic or PavilionRow};
         ShopDetailsScroll.HorizontalScrollBarVisibility=specialized?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
