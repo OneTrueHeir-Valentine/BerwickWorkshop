@@ -198,31 +198,27 @@ public partial class MainWindow
             AddText(PromotionDetails, "Additional requirements may apply. Test any changes in the game.");
         AddSection(PromotionDetails, "Original requirements");
         AddText(PromotionDetails, $"Level {path.MinimumLevel} or higher. The character must be in the main team and not already in the destination class.");
-        if (path.UnitId == 124)
-        {
-            AddText(PromotionDetails, "Bow 20 and Crossbow 20 or higher. Chapter 10 must be complete and event flag 214 must be set.");
-            AddText(PromotionDetails, "Changing the campaign window alone will not remove the Chapter 10 requirement.");
-        }
-        else
+        var proficiency = path.KnownConditions.FirstOrDefault(c => c.Scope == "Shared destination, event 237");
+        if (proficiency is not null)
         {
             string ClassName(int id) => primary?.Classes.FirstOrDefault(c => c.Id == id)?.Name ?? $"Class {id}";
-            string requirements = path.DestinationClassId switch
-            {
-                37 => "Sword 20, Spear 20 and Small Shield 20.",
-                28 => "Spear 30 and Small Shield 20.",
-                24 => "Bow 20 and Crossbow 20.",
-                164 => "Axe 30, Small Shield 20 and Medium Shield 10.",
-                160 => $"From {ClassName(231)}: Sword 20, Small Shield 20 and Medium Shield 10.\nFrom other classes: Sword 20, Spear 20 and Small Shield 20.",
-                121 => "Effective Mind of at least 5.",
-                226 or 227 => "Bow 30.",
-                114 => "Holy 30.",
-                81 => "Sword 30.",
-                154 => "Axe 30.",
-                118 or 119 => "At least 30 proficiency in Fire, Thunder or Wind.",
-                4 or 85 => "No additional proficiency requirement has been found.",
-                _ => "The proficiency requirements for this class are not confirmed."
-            };
-            AddText(PromotionDetails, requirements);
+            string requirements = proficiency.Expression;
+            if (path.DestinationClassId == 160)
+                requirements = requirements.Replace("IF current class 231 THEN ", $"From {ClassName(231)}: ")
+                    .Replace("; ELSE ", "\nFrom other classes: ").Replace(", including current class 158", "");
+            if (requirements.StartsWith("No additional proficiency test"))
+                requirements = "No additional proficiency requirement has been found";
+            else if (requirements.StartsWith("Destination branch unverified"))
+                requirements = "The proficiency requirements for this class are not confirmed";
+            requirements = requirements.Replace("Effective derived Mind", "Effective Mind")
+                .Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or ")
+                .Replace("(", "").Replace(")", "");
+            AddText(PromotionDetails, requirements + ".");
+        }
+        if (path.UnitId == 124)
+        {
+            AddText(PromotionDetails, "Chapter 10 must be complete. An additional story condition applies (see Technical notes).");
+            AddText(PromotionDetails, "Changing the campaign window alone will not remove the Chapter 10 requirement.");
         }
         AddText(PromotionDetails, "These are minimum requirements. Story and recruitment conditions may also apply; see Technical notes.");
         AddPromotionClassComparison(path);
