@@ -463,9 +463,14 @@ public partial class MainWindow : Window
     {
         ShopItemPicker.Visibility=Visibility.Collapsed;
         bool stable=ShopGrid.SelectedItem is ShopRow{Event:StableRow};
-        ShopDetailsScroll.HorizontalScrollBarVisibility=stable?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
-        ShopDetailsRow.Height=new GridLength(stable?2:1,GridUnitType.Star);
-        ShopItemActions.Visibility=stable?Visibility.Collapsed:Visibility.Visible;
+        bool pavilion=ShopGrid.SelectedItem is ShopRow{Event:PavilionRow};
+        bool specialized=ShopGrid.SelectedItem is ShopRow{Event:StableRow or AtelierWeapons or AtelierMagic or PavilionRow};
+        ShopDetailsScroll.HorizontalScrollBarVisibility=specialized?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
+        ShopDetailsRow.Height=new GridLength(specialized?2:1,GridUnitType.Star);
+        ShopItemActions.Visibility=specialized?Visibility.Collapsed:Visibility.Visible;
+        ShopItemList.Visibility=pavilion?Visibility.Collapsed:Visibility.Visible;
+        ShopListRow.MinHeight=pavilion?0:100;
+        ShopListRow.Height=pavilion?new GridLength(0):new GridLength(1,GridUnitType.Star);
         if(ShopGrid.SelectedItem is ShopRow{Event:StableRow}){ShowStable();return;}
         if(ShopGrid.SelectedItem is ShopRow{Event:AtelierWeapons or AtelierMagic} atelier){ShowAtelier(atelier.Event==AtelierWeapons?0:5);return;}
         if(ShopGrid.SelectedItem is ShopRow{Event:PavilionRow}){ShowPavilion();return;}
@@ -635,11 +640,12 @@ public partial class MainWindow : Window
     private void ShowPavilion()
     {
         shownShopItems=[];
-        ShopName.Text="Kingfisher Pavilion";ShopWhere.Text="At the base · meals · event 659";
+        ShopName.Text="Kingfisher Pavilion";ShopWhere.Text="At the base · meals";
         ShopItemList.ItemsSource=null;
         ShopNotes.Children.Clear();
-        AddRelatedEventButton(ShopNotes, 659, "Pavilion meal script");
-        AddText(ShopNotes,"The Pavilion serves meals while a mission is chosen. Units from your army sit at its eight seats, and talking to one lets it order from the menu. Each unit eats once a chapter, and the meal's effects last into the next battle. The seats stay the same until the game clears them.");
+        AddSection(ShopNotes,"Original behavior");
+        AddText(ShopNotes,"The Pavilion serves meals while a mission is selected. Eight units can occupy its seats. Talk to a seated unit to order a meal for it. Each unit can eat once per chapter, and food effects carry into the next battle. Seats remain assigned until the game clears them.");
+        AddSection(ShopNotes,"Project settings");
         if(events is not { } library){UpdateShopButtons();return;}
         if(library.CommandNames is not { } commandNames)
         {
@@ -651,7 +657,7 @@ public partial class MainWindow : Window
         if(current is null){lock(library)current=library.Bytes(Pavilion.ServerEvent);}
         bool anyUnit=Pavilion.IsAnyUnit(current,commandNames);
         bool other=session?.HasScript(Pavilion.ServerEvent)==true && !anyUnit;
-        var box=new CheckBox{Content="Any unit can order: the server opens the unit list, so every unit in your army can eat, one after another",IsChecked=anyUnit,IsEnabled=session is not null && !other,Margin=new Thickness(0,8,0,0)};
+        var box=new CheckBox{Content=new TextBlock{Text="Any unit can order",TextWrapping=TextWrapping.Wrap},IsChecked=anyUnit,IsEnabled=session is not null && !other,Margin=new Thickness(0,8,0,0)};
         box.Click+=(_,_)=>
         {
             if(session is null)return;
@@ -665,11 +671,17 @@ public partial class MainWindow : Window
                 }
                 catch(EditException ex){Status.Text=ex.Message;box.IsChecked=false;}
             }
-            else{session.Revert((EditSession.Scripts,Pavilion.ServerEvent));RefreshDocument();Status.Text="The Pavilion's server is back to the game's own event.";}
+            else{session.Revert((EditSession.Scripts,Pavilion.ServerEvent));RefreshDocument();Status.Text="Original Pavilion ordering restored.";}
         };
         ShopNotes.Children.Add(box);
-        if(other)AddText(ShopNotes,"Event 659 is changed on the Events page in this project, so this option is off. Restore the event there to use it.");
-        AddText(ShopNotes,"With this option, talk to the server (not the owner) while the Pavilion is serving, choose a unit, and order. A unit that has eaten this chapter says so. Cancel the list to hear the server's usual line.");
+        if(other)AddText(ShopNotes,"This project replaces the ordering event. Restore event 659 on the Events page to use this option.");
+        AddText(ShopNotes,"When enabled, talk to the server (not the owner), select a unit and order a meal. The one-meal-per-chapter limit still applies. Cancel the unit list to return to the server's usual dialogue.");
+        var technical=new StackPanel();
+        AddRelatedEventButton(technical,659,"Ordering script");
+        AddRelatedEventButton(technical,648,"Serving availability");
+        AddRelatedEventButton(technical,667,"Seat assignments");
+        AddRelatedEventButton(technical,649,"Meal menu");
+        ShopNotes.Children.Add(new Expander{Header="Technical notes",Content=technical,Margin=new Thickness(0,12,0,0)});
         UpdateShopButtons();
     }
     private const int AtelierWeapons=-723,AtelierMagic=-732;
@@ -683,13 +695,14 @@ public partial class MainWindow : Window
         ShopItemList.ItemsSource=atelierShown.Select((id,i)=>new Choice(i,$"{ItemLabel(id)}{(session?.IsEdited(EditSession.Recipes,id)==true?"  (edited)":"")}")).ToList();
         if(keep is int k && k<atelierShown.Count)ShopItemList.SelectedIndex=k;
         ShopNotes.Children.Clear();
-        AddText(ShopNotes,$"{RecipeData.Craftsman(type)} makes these items once you bring every ingredient. To change a recipe, open the item it makes on the Items page and edit its Atelier recipe.");
+        AddSection(ShopNotes,"Recipes");
+        AddText(ShopNotes,$"{RecipeData.Craftsman(type)} crafts the items listed above when you bring all required ingredients. Select a product to see its current ingredients. To edit them, open that product on the Items page and change its Atelier recipe. The product list here is read-only.");
         UpdateShopButtons();AtelierRecipeSelected();
     }
     private void AtelierRecipeSelected()
     {
         int index=ShopItemList.SelectedIndex;
-        ShopItemNote.Text=index<0 || index>=atelierShown.Count?"":$"Made from {string.Join(", ",RecipeIngredients(atelierShown[index]).Select(ItemLabel))}.";
+        ShopItemNote.Text=index<0 || index>=atelierShown.Count?"":$"Required ingredients:\n{string.Join("\n",RecipeIngredients(atelierShown[index]).Select(ItemLabel))}";
     }
     private bool shopAdding;
     private void BeginChangeShopItem(object sender,RoutedEventArgs e)=>OpenShopPicker(adding:false);
