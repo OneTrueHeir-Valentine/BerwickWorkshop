@@ -125,15 +125,15 @@ public partial class MainWindow
             : "Open a verified original ISO to view these class changes.";
         PromotionSourceText.Text = catalogue.SourceDescription
             + (session?.ChangeCount > 0 && catalogue.OriginalSourceVerified
-                ? " Editable fields show project values. Listed requirements are from the original game."
+                ? " Editable fields show your project settings. Original requirements are listed separately."
                 : "");
         int? prior = (PromotionGrid.SelectedItem as PromotionPath)?.UnitId;
         PromotionGrid.ItemsSource = promotionRows;
         PromotionCount.Text = catalogue.OriginalSourceVerified
-            ? $"{promotionRows.Count} promotion routes found. Other routes may exist."
+            ? $"{promotionRows.Count} known promotions"
             : "Original promotion requirements are unavailable for this disc.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? catalogue.StoryPaths.Count > 0 ? "Story promotions are read-only. Some requirements still need checking." : "Story promotions still need checking for this edition."
+            ? catalogue.StoryPaths.Count > 0 ? "Story promotions are read-only." : "Story promotions have not been catalogued for this edition."
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
@@ -180,7 +180,7 @@ public partial class MainWindow
         if (path.StoryPromotion)
         {
             AddSection(PromotionDetails, "Requirements");
-            AddText(PromotionDetails, "This promotion is triggered by a story event and is currently read-only.");
+            AddText(PromotionDetails, "This story promotion cannot be edited yet.");
             foreach (var condition in path.KnownConditions) AddText(PromotionDetails, condition.Expression);
             AddSection(PromotionDetails, "What changes");
             foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
@@ -192,10 +192,10 @@ public partial class MainWindow
         }
         AddSection(PromotionDetails, "Verification");
         AddText(PromotionDetails, path.Evidence == EvidenceLevel.Verified
-            ? "Promotion scripts traced. Not tested in game."
-            : "Only part of the promotion script has been traced.");
+            ? "Promotion events identified. Full gameplay verification is pending."
+            : "Some promotion events have not been identified.");
         if (path.Evidence != EvidenceLevel.Verified)
-            AddText(PromotionDetails, "Not all requirements have been identified. Test experimental changes in the game.");
+            AddText(PromotionDetails, "Additional requirements may apply. Test any changes in the game.");
         AddPromotionClassComparison(path);
         AddPromotionDestinationEditor(path);
         AddPromotionLevelEditor(path);
@@ -214,11 +214,11 @@ public partial class MainWindow
             if (proficiency is not null)
                 AddText(PromotionDetails, proficiency.Expression.Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or "));
         }
-        AddText(PromotionDetails, "Other story or recruitment requirements may apply. Expand event details below.");
+        AddText(PromotionDetails, "See Technical notes for known story and recruitment requirements.");
         var details = new StackPanel();
-        PromotionDetails.Children.Add(new Expander { Header = "Event details", Content = details, Margin = new Thickness(0, 10, 0, 0) });
+        PromotionDetails.Children.Add(new Expander { Header = "Technical notes", Content = details, Margin = new Thickness(0, 10, 0, 0) });
         AddSection(details, "Original requirements");
-        AddText(details, "Every condition group must be satisfied. Within an OR group, satisfying any one condition is enough.");
+        AddText(details, "AND means all listed conditions must be met. OR means at least one must be met.");
         foreach (var condition in path.KnownConditions)
         {
             AddText(details, condition.Scope);
@@ -241,7 +241,7 @@ public partial class MainWindow
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
             AddSection(details, "Quest and ceremony data");
-            AddText(details, "The quest table matches both original editions. Script behavior, quest availability updates and gameplay still need verification.");
+            AddText(details, "Quest data matches both original editions. Some event behavior and quest refresh timing still need testing.");
             AddPair(details, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
             AddPair(details, "Promotion event", $"{native.ApplicationText} / {native.ApplicationHash}");
             if (native.IntroEvent is int intro)
@@ -253,18 +253,18 @@ public partial class MainWindow
                 AddPair(details, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
             AddText(details, native.ResearchNote);
             if (!native.ResolvedApplication)
-                AddText(details, "The application event could not be identified. Its address cannot be edited.");
+                AddText(details, "The event that applies this promotion has not been identified. Its address is read-only.");
         }
         AddSection(details, "Shared destination");
-        AddText(details, "Units known to use this destination: " + string.Join(", ", path.ConfirmedDestinationUsers
+        AddText(details, "Known promotions to this class: " + string.Join(", ", path.ConfirmedDestinationUsers
             .Select(id => CharacterDecoder.LoadRoster().FirstOrDefault(c => c.Id == id)?.Name ?? $"Unit 0x{id:X3}")) + ".");
         AddText(details, "Other units may promote to this class.");
         AddSection(details, "Effects on later events");
         if (path.KnownConsequences.Count == 0) AddText(details, "Not fully traced.");
         else foreach (var detail in path.KnownConsequences) AddText(details, detail);
-        AddSection(details, "Still to check");
+        AddSection(details, "Unverified details");
         foreach (var unknown in path.UnresolvedConditions) AddText(details, unknown);
-        AddSection(details, "Live eligibility");
-        AddText(details, "This page does not check whether a character can promote in your current save.");
+        AddSection(details, "Current save");
+        AddText(details, "Workshop does not read promotion eligibility from your save.");
     }
 }
