@@ -123,7 +123,7 @@ public static class XdeltaPatchTests
             string findstr = Path.Combine(Environment.SystemDirectory, "findstr.exe");
             var failing = new XdeltaTool(findstr, Sha(File.ReadAllBytes(findstr)), "test");
             var error = Catch(() => XdeltaPatches.Create(failing, a, Sha(data), b, dir.Path("p.xdelta")));
-            Equal(true, error.Message.StartsWith("The patch could not be created."));
+            Equal(true, error.Message.StartsWith("The patch couldn't be created."));
             Equal(false, File.Exists(dir.Path("p.xdelta")) || File.Exists(XdeltaPatches.ManifestPathFor(dir.Path("p.xdelta"))));
             Equal(0, dir.Partials());
         });
@@ -311,7 +311,7 @@ public static class XdeltaPatchTests
             run.Wait();
             Equal(true, File.Exists(slow.Path) && File.Exists(dir.Path("p.xdelta")));
             var missing = tool with { Path = dir.Path("no xdelta3 here.exe") };
-            Equal(true, Catch(() => XdeltaPatches.Create(missing, a, Sha(data), b, dir.Path("q.xdelta"))).Message.Contains("not found"));
+            Equal(true, Catch(() => XdeltaPatches.Create(missing, a, Sha(data), b, dir.Path("q.xdelta"))).Message.Contains("wasn't found"));
             Equal(0, dir.Partials());
         });
 
@@ -333,7 +333,7 @@ public static class XdeltaPatchTests
             var tampered = XdeltaPatches.FindBundled(dir.Root);
             Equal(BundledToolState.NotVerified, tampered.State);
             Equal(null, tampered.Tool);
-            Equal(true, Catch(() => XdeltaPatches.Create(found.Tool, a, Sha(data), b, dir.Path("q.xdelta"))).Message.Contains("not the verified version"));
+            Equal(true, Catch(() => XdeltaPatches.Create(found.Tool, a, Sha(data), b, dir.Path("q.xdelta"))).Message.Contains("isn't the expected version"));
             Equal(false, File.Exists(dir.Path("q.xdelta")));
         });
 
@@ -397,7 +397,7 @@ public static class XdeltaPatchTests
         test("xdelta3 messages are explained in plain words", () =>
         {
             Equal(true, XdeltaPatches.Explain("xdelta3: unavailable secondary compressor: LZMA: XD3_INTERNAL", 1).Contains("compression method"));
-            Equal(true, XdeltaPatches.Explain("xdelta3: target window checksum mismatch: XD3_INVALID_INPUT", 1).Contains("does not fit"));
+            Equal(true, XdeltaPatches.Explain("xdelta3: target window checksum mismatch: XD3_INVALID_INPUT", 1).Contains("doesn't fit"));
             Equal(true, XdeltaPatches.Explain("xdelta3: write failed: No space left on device", 1).Contains("ran out of space"));
             Equal("xdelta3 stopped with exit code 3.", XdeltaPatches.Explain("", 3));
             Equal(true, XdeltaPatches.Explain("", unchecked((int)0xC0000135)).Contains("Visual C++ Redistributable"));
