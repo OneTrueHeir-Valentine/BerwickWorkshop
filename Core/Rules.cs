@@ -283,7 +283,7 @@ public static partial class GameRules
         ["Scotopic"] = "Increases vision range on fog maps. The original bonus is 1 hex.",
         ["Our Bond"] = "The game raises Reese's critical chance to this value while Lynette stands next to him; it checks Lynette herself, not the skill. The game's value is 100.",
         ["Hateful"] = "When a unit with Hateful is attacked, it becomes Provoked at its attacker for this many of its own turns. The game uses 10.",
-        ["Provoke"] = "Set the range, duration in the target's own turns, and availability after moving. Originally, Provoke has a range of 5 hexes, lasts 10 turns and is available only before moving.",
+        ["Provoke"] = "Set when Provoke can be used, its range and how long the target remains Provoked. The original range is 5 hexes and duration is 10 of the target's turns. The documented combat bonuses are 3 Attack and 10 Hit; these bonuses cannot currently be edited.",
         ["Evasion"] = "Grants the selected Avoid bonus while active. Originally, Evasion adds 50 Avoid, is available only before moving and has a cooldown of 4 turns. Allow after moving to extend command availability. A cooldown of 1 allows use every turn.",
         ["Silence"] = "Silence is originally available only before moving, with a cooldown of 10 of the user's turns. The movement restriction and cooldown can be changed separately.",
         ["One-Two"] = "Sets the cooldown in the user's own turns. The original cooldown is 6 turns.",
