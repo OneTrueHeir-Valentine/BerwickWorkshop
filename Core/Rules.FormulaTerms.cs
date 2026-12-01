@@ -138,7 +138,7 @@ public static partial class GameRules
     // The initializer creates the horse instance, sets HP using that instance, then checks the
     // same item ID for effect 65. Change both ID loads together, not the HP or riding checks.
     private static GameRule InitialHorse() => new(265, "initialHorse", "Default horse when assigned",
-        "The horse the game hands out when it gives a unit its default horse. Doesn't change who can ride or how horse HP is worked out, and it isn't a per-character setting. Default: Thin Horse.",
+        "The horse the game hands out when it gives a unit its default horse. Doesn't change who can ride or how horse HP is worked out, and it isn't set per character. Default: Thin Horse.",
         RuleKind.Choice, 0, 15, 0,
         Enumerable.Range(0x205, 16).Select(id => $"{GameNames.Item(id) ?? $"Horse {id:X}"} (0x{id:X})").ToArray(),
         new uint[] { 0x00172C74, 0x00172CA8 }.Select(address => new RuleSite(address,

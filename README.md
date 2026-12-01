@@ -19,7 +19,7 @@ An editor for *Berwick Saga: Lazberia Chronicle, Chapter 174* (PS2). Works with 
 - **Classes:** base stats, movement type, weapon caps, shield permissions and class skills. A class change affects every unit in that class.
 - **Movement and terrain:** move costs per terrain, terrain avoid and recovery, and where flying units can stop.
 - **Skills, Rules and Mechanics:** skill settings, combat and growth rules, durability and experience, with the original formulas explained. The Formula calculator compares the original game with your project.
-- **Promotions:** requirements and promoted classes, including story promotions (read-only for now).
+- **Promotions:** requirements and promoted classes, including story promotions (view only for now).
 - **Text:** names, dialogue, skill text and, on the English disc, item descriptions. Some entries can't be edited yet because their formatting can't be kept safely.
 - **Maps:** unit positions, deployment zones and limits, and some reinforcements.
 - **Events:** the game's scripts as readable commands. You can edit values, single commands or whole scripts. The Dependencies tab finds what uses a flag, quest, class or item.
@@ -39,7 +39,7 @@ An editor for *Berwick Saga: Lazberia Chronicle, Chapter 174* (PS2). Works with 
 - Promotion changes haven't been tested through a full playthrough.
 - Units that don't start on a map can't be added to it yet.
 - The Dependencies search can miss references the game works out at runtime.
-- Text that fits in the editor might still overflow the in-game window.
+- Text that fits in the editor might still overflow the window in the game.
 - Anything marked experimental hasn't been tested in play. Try it on a spare ISO first.
 
 Found a bug or have a request? [Open an issue](https://github.com/OneTrueHeir-Valentine/BerwickWorkshop/issues).
