@@ -180,7 +180,7 @@ public partial class MainWindow
         if (path.StoryPromotion)
         {
             AddSection(PromotionDetails, "Requirements");
-            AddText(PromotionDetails, "This promotion takes place during a story event. Editing is not available yet.");
+            AddText(PromotionDetails, "This promotion is triggered by a story event and is currently read-only.");
             foreach (var condition in path.KnownConditions) AddText(PromotionDetails, condition.Expression);
             AddSection(PromotionDetails, "What changes");
             foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
@@ -195,7 +195,7 @@ public partial class MainWindow
             ? "Promotion scripts traced. Not tested in game."
             : "Only part of the promotion script has been traced.");
         if (path.Evidence != EvidenceLevel.Verified)
-            AddText(PromotionDetails, "Some requirements are still unknown. Test any experimental edits in game.");
+            AddText(PromotionDetails, "Not all requirements have been identified. Test experimental changes in the game.");
         AddPromotionClassComparison(path);
         AddPromotionDestinationEditor(path);
         AddPromotionLevelEditor(path);
@@ -218,7 +218,7 @@ public partial class MainWindow
         var details = new StackPanel();
         PromotionDetails.Children.Add(new Expander { Header = "Event details", Content = details, Margin = new Thickness(0, 10, 0, 0) });
         AddSection(details, "Original requirements");
-        AddText(details, "All groups must pass. For an OR group, any one condition is enough.");
+        AddText(details, "Every condition group must be satisfied. Within an OR group, satisfying any one condition is enough.");
         foreach (var condition in path.KnownConditions)
         {
             AddText(details, condition.Scope);
@@ -241,7 +241,7 @@ public partial class MainWindow
         if (NativePromotionRoutes.ForUnit(path.UnitId) is { } native)
         {
             AddSection(details, "Quest and ceremony data");
-            AddText(details, "Quest table checked on both original editions. Scripts, quest refresh and gameplay still need comparison.");
+            AddText(details, "The quest table matches both original editions. Script behavior, quest availability updates and gameplay still need verification.");
             AddPair(details, "Quest check", $"Event {native.CheckEvent} / {native.CheckHash}");
             AddPair(details, "Promotion event", $"{native.ApplicationText} / {native.ApplicationHash}");
             if (native.IntroEvent is int intro)
