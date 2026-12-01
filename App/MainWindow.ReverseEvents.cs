@@ -20,7 +20,7 @@ public partial class MainWindow
         try
         {
             byte[]? edited = source.EventScript(number);
-            var index = await Task.Run(() => ScriptDependencyIndex.Build([number], n =>
+            var index = await ReadLifetime<EventLibrary>.RunAsync(library, () => ScriptDependencyIndex.Build([number], n =>
             {
                 if (edited is not null) return edited;
                 lock (library) return library.Bytes(n);
