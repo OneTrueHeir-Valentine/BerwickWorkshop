@@ -44,7 +44,7 @@ public partial class MainWindow
                 exe=iso.ReadRange(entry.Offset,(int)entry.Length,(int)entry.Length);
                 titles=ArmyData.LoadBattleTitles(new GameArchives(iso));
             }
-            if(!game.MatchesProgram(exe)){game.Dispose();SetLiveStatus($"The running game does not match the opened disc ({primary.Edition}). Open the matching ISO before connecting.");return;}
+            if(!game.MatchesProgram(exe)){game.Dispose();SetLiveStatus($"The running game doesn't match the opened disc ({primary.Edition}). Open the matching ISO before connecting.");return;}
             live=game;SetLiveStatus($"Connected to Berwick Saga ({primary.Edition}) in PCSX2.");
             LiveBattleBox.ItemsSource=LiveGame.Battles(exe,titles).Select(b=>new Choice(b.Battle,$"{b.Text} (battle {b.Battle})")).ToList();LiveBattleBox.SelectedIndex=0;
             LiveRefresh(this,new());

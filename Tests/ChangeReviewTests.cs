@@ -92,7 +92,7 @@ internal static class ChangeReviewTests
                 var error = LoadError(root);
                 Check(error is not null && error.Contains("items", StringComparison.OrdinalIgnoreCase)
                     && error.Contains("might", StringComparison.OrdinalIgnoreCase)
-                    && error.Contains("unsupported evidence", StringComparison.OrdinalIgnoreCase)
+                    && error.Contains("can't set", StringComparison.OrdinalIgnoreCase)
                     && error.Contains($"'{property}'", StringComparison.Ordinal),
                     "Forged evidence was accepted or its exact property was not identified.");
             }
@@ -104,7 +104,7 @@ internal static class ChangeReviewTests
 
             var unknown = System.Text.Json.Nodes.JsonNode.Parse(json)!;
             ((System.Text.Json.Nodes.JsonObject)((System.Text.Json.Nodes.JsonArray)unknown["evidence"]!)[0]!)["key"] = "not-an-edited-field";
-            Check(LoadError(unknown)?.Contains("unknown change", StringComparison.OrdinalIgnoreCase) == true,
+            Check(LoadError(unknown)?.Contains("change it doesn't contain", StringComparison.OrdinalIgnoreCase) == true,
                 "Unknown evidence entry was accepted.");
 
             var duplicate = System.Text.Json.Nodes.JsonNode.Parse(json)!;

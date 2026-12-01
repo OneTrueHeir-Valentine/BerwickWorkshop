@@ -41,7 +41,7 @@ public static class PromotionPredicates
     {
         var fields = Read(session, unitId);
         var field = fields.SingleOrDefault(f => f.LiteralIndex == literalIndex)
-            ?? throw new EditException("This threshold does not belong to the selected promotion.");
+            ?? throw new EditException("This threshold doesn't belong to the selected promotion.");
         if (field.Minimum == value) return false;
         int destination = PromotionDestinations.TryCurrentTarget(session, unitId) ?? PromotionCatalogue.Caller(unitId).Target;
         var edited = Change(destination, session.EventScript(237)!, literalIndex, value);
@@ -55,7 +55,7 @@ public static class PromotionPredicates
     public static IReadOnlyList<int> KnownUsers(EditSession session, int unitId, int literalIndex)
     {
         if (!Read(session, unitId).Any(f => f.LiteralIndex == literalIndex))
-            throw new EditException("This threshold does not belong to the selected promotion.");
+            throw new EditException("This threshold doesn't belong to the selected promotion.");
         var original = session.OriginalEventScript(237)!;
         return PromotionCatalogue.Read(session.Disc).Paths
             .Where(p => Read(PromotionDestinations.TryCurrentTarget(session, p.UnitId)
@@ -82,18 +82,18 @@ public static class PromotionPredicates
                 {
                     if (info.Args is not [[{ Command: ScriptParser.Variable, Variable: 3 }],
                         [{ Command: ScriptParser.Variable, Variable: 0 }], [{ Command: ScriptParser.Number, Value: int selector }]])
-                        throw new EditException("A promotion stat query has computed or unsupported arguments.");
+                        throw new EditException("A promotion stat check uses values Workshop can't follow.");
                     selectors[variable] = selector;
                 }
                 if (node.Command != ScriptParser.If) continue;
                 if (node.Args.Count != 3 || node.Args[0].Count != 1)
-                    throw new EditException("A shared promotion condition has an unsupported structure.");
+                    throw new EditException("A shared promotion condition is built in a way Workshop can't edit.");
                 var condition = node.Args[0][0];
                 if (ContainsComparison(condition))
                 {
                     if (node.Args[1] is not [{ Command: ScriptParser.Assign, Variable: 2,
                         Args: [[{ Command: ScriptParser.Number, Value: 0 }]] }] || node.Args[2].Count != 0)
-                        throw new EditException("A promotion threshold has an unsupported result branch.");
+                        throw new EditException("A promotion requirement has a branch Workshop can't edit.");
                     int combination = condition.Command is 8 or 9 ? condition.Command : 9;
                     void ReadComparisons(ScriptNode expression)
                     {
@@ -107,7 +107,7 @@ public static class PromotionPredicates
                             [{ Command: ScriptParser.Number, Value: int minimum } literal]] }
                             || !selectors.TryGetValue(stat, out int selector) || !Names.TryGetValue(selector, out string? name)
                             || minimum is < 0 or > 63)
-                            throw new EditException("A promotion threshold uses unsupported values or mixed condition grouping.");
+                            throw new EditException("A promotion requirement mixes conditions in a way Workshop can't edit.");
                         result.Add(new(selector, name, sourceClasses, combination == 9, minimum,
                             PromotionRequirements.NumberIndex(nodes, literal)));
                     }
@@ -130,14 +130,14 @@ public static class PromotionPredicates
 
     public static byte[] Change(int destination, ReadOnlySpan<byte> script, int literalIndex, int value)
     {
-        if (value is < 0 or > 63) throw new EditException("Proficiency requirements must be between 0 and 63 whole points.");
+        if (value is < 0 or > 63) throw new EditException("Weapon level requirements must be whole numbers from 0 to 63.");
         var field = Read(destination, script).SingleOrDefault(f => f.LiteralIndex == literalIndex)
             ?? throw new EditException("The selected promotion threshold is missing.");
-        if (!field.Editable) throw new EditException("Derived Mind editing is not verified.");
+        if (!field.Editable) throw new EditException("Editing this Mind requirement hasn't been checked.");
         if (field.Minimum == value) return script.ToArray();
         var changed = ScriptValues.Apply(script, new Dictionary<int, int> { [literalIndex] = value });
         if (Read(destination, changed).Single(f => f.LiteralIndex == literalIndex).Minimum != value)
-            throw new EditException("The promotion threshold could not be verified after editing.");
+            throw new EditException("The promotion requirement failed its check after editing.");
         return changed;
     }
 

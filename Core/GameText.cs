@@ -111,7 +111,7 @@ public sealed partial class TextFont
             {
                 int high = Convert.ToInt32(m.Groups[1].Value, 16);
                 var args = m.Groups[2].Success ? m.Groups[2].Value.Split(',').Select(int.Parse).ToArray() : [];
-                if (high < 0x80 || args.Length > 0xFF || args.Any(a => a > 0xFFFF)) throw new EditException($"{m.Value} is not a code the game uses.");
+                if (high < 0x80 || args.Length > 0xFF || args.Any(a => a > 0xFFFF)) throw new EditException($"{m.Value} isn't a code the game uses.");
                 parts.Add(new(null, [high << 8 | args.Length, .. args]));
                 i += m.Length; continue;
             }
@@ -170,7 +170,7 @@ public sealed partial class TextFont
         var parts = Split(text);
         var missing = parts.Where(p => p.Character is { } c && !lookup.ContainsKey(c)).Select(p => p.Character!).Distinct().ToList();
         if (missing.Count > 0) throw new EditException($"The game's font has no {string.Join(" ", missing.Select(m => m == " " ? "space" : m))}. Use other characters.");
-        if (!codes && parts.Any(p => p.Words is not null)) throw new EditException("This text cannot have line breaks or codes.");
+        if (!codes && parts.Any(p => p.Words is not null)) throw new EditException("This text can't have line breaks or codes.");
         var words = parts.SelectMany(p => p.Words ?? [lookup[p.Character!]]).ToList();
         var bytes = new byte[words.Count * 2];
         for (int i = 0; i < words.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(i * 2), (ushort)words[i]);

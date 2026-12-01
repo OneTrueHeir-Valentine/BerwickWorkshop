@@ -45,7 +45,7 @@ public sealed class AnimationTable
             return BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(index * 4));
         }
         int setClasses = Word(0), paletteClasses = Word(1);
-        if (setClasses <= 0 || setClasses > 1000 || paletteClasses <= 0 || paletteClasses > 1000) throw new InvalidDataException("The animation table header is not valid.");
+        if (setClasses <= 0 || setClasses > 1000 || paletteClasses <= 0 || paletteClasses > 1000) throw new InvalidDataException("The animation table header isn't valid.");
         int w = HeaderWords;
         (List<AnimationEntry>[] Rows, List<int>[] Offsets) Read(int classes)
         {

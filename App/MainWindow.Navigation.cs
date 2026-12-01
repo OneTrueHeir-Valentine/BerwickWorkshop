@@ -179,7 +179,7 @@ public partial class MainWindow
         {
             if (!await Visit(target) || primary != source)
             {
-                Status.Text = "This record is not available on the opened disc."; return;
+                Status.Text = "This record isn't available on the opened disc."; return;
             }
             if (direction < 0)
             {
@@ -225,7 +225,7 @@ public partial class MainWindow
             foreach (int number in library.Numbers) Add(View.Events, number.ToString(), $"Event {number}");
         else if (primary is not null && ViewPreferences.Current.Bookmarks.TryGetValue(primary.Sha256, out var saved) && saved is not null)
             foreach (string key in saved.Where(k => k is not null && k.StartsWith("Events:", StringComparison.Ordinal)).Distinct())
-                if (int.TryParse(key.AsSpan(7), out int number)) Add(View.Events, number.ToString(), $"Event {number}", "Bookmark; verified when opened");
+                if (int.TryParse(key.AsSpan(7), out int number)) Add(View.Events, number.ToString(), $"Event {number}", "Bookmark; checked when opened");
         return result;
     }
 

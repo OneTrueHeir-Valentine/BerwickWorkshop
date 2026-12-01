@@ -15,7 +15,7 @@ public sealed class CombatRecordWindow : Window
         var panel=new StackPanel{Margin=new(16)};
         TextBlock Text(string s)=>new(){Text=s,TextWrapping=TextWrapping.Wrap,Margin=new(0,0,0,8)};
         bool defense=key is "physical-defense" or "magic-defense";
-        panel.Children.Add(Text(defense?"Select the defender and an incoming weapon or spell for reference. Enter the effective selected defense stat after nonshield adjustments, and other bonuses not already included. Do not use this estimate for attacks that ignore defense. Shield outcomes are explicit; this is not a damage forecast.":"Might and weight come from the original and modified item records. Starting class plus personal stats are displayed for reference; enter effective stats and additional attack or weight contributions for each scenario. This is not a battle forecast."));
+        panel.Children.Add(Text(defense?"Select the defender and an incoming weapon or spell for reference. Enter the defense stat after any adjustments other than the shield, plus bonuses not already included. Don't use this for attacks that ignore defense. Shield outcomes are explicit; this isn't a damage forecast.":"Might and weight come from the original and modified item records. Starting class plus personal stats are displayed for reference; enter effective stats and additional attack or weight contributions for each scenario. This isn't a battle forecast."));
         ComboBox Pick(string label,IEnumerable<Choice> values)
         {
             panel.Children.Add(Text(label));var b=new ComboBox{ItemsSource=values.ToList(),DisplayMemberPath=nameof(Choice.Name),Margin=new(0,0,0,8)};

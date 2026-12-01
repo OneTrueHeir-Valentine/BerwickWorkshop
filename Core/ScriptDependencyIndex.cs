@@ -187,8 +187,8 @@ public sealed class ScriptDependencyIndex
                                 hasSourceLiteral ? EvidenceBinding.ExperimentalBound : EvidenceBinding.Unbound,
                                 EvidenceAcceptance.Untested,
                                 hasSourceLiteral
-                                    ? "Only explicitly identified source-number operands are structurally editable; computed operands and gameplay effects are unverified."
-                                    : "No directly writable numeric operand is identified; this operation is read-only research.")));
+                                    ? "Only plain numbers in the script can be edited. Worked out values, and what they do in game, haven't been checked."
+                                    : "There's no plain number here to edit, so this is view only.")));
                     }
                     bool nested = conditional || node.Command is ScriptParser.If or ScriptParser.While;
                     foreach (var arg in node.Args) ScanOperations(arg, nested);

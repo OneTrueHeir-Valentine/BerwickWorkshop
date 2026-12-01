@@ -76,11 +76,11 @@ public static class ScriptValues
             };
         }
         var rebuilt = nodes.Select(Rebuild).ToList();
-        if (values.Keys.Any(k => k < 0 || k >= count)) throw new EditException("A changed number is not in this event's script.");
+        if (values.Keys.Any(k => k < 0 || k >= count)) throw new EditException("A changed number isn't in this event's script.");
         var bytes = ScriptWriter.Write(rebuilt);
         // The structure is unchanged, so the script must read back with the new values in the same places.
         var check = Numbers(0, ScriptParser.Parse(bytes));
-        if (check.Count != count || values.Any(v => check[v.Key].Value != v.Value)) throw new InvalidDataException("The edited script could not be verified.");
+        if (check.Count != count || values.Any(v => check[v.Key].Value != v.Value)) throw new InvalidDataException("The edited script couldn't be verified.");
         return bytes;
     }
 }
@@ -137,7 +137,7 @@ public static class EventCopies
     public static (byte[] Decoded, IReadOnlyList<StableCopy> Copies) Load(GameArchives archives, int eventNumber)
     {
         var copies = Locate(archives, eventNumber);
-        if (copies.Count == 0) throw new InvalidDataException($"Event {eventNumber} was not found on this disc.");
+        if (copies.Count == 0) throw new InvalidDataException($"Event {eventNumber} wasn't found on this disc.");
         byte[]? first = null;
         foreach (var copy in copies)
         {
@@ -158,7 +158,7 @@ public static class EventCopies
     private static ArchiveEntry Single(IReadOnlyList<ArchiveEntry> entries, string name)
     {
         var matches = entries.Where(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
-        return matches.Count == 1 ? matches[0] : throw new InvalidDataException("An event could not be found in its archive.");
+        return matches.Count == 1 ? matches[0] : throw new InvalidDataException("An event couldn't be found in its archive.");
     }
 }
 
@@ -334,7 +334,7 @@ public static class ScriptLines
                 if (item.Length > 1 && (item[0] == 'v' || item[0] == 'V') && int.TryParse(item[1..], out int local) && local >= 0)
                     args.Add([new ScriptNode { Command = ScriptParser.Variable, Variable = local }]);
                 else if (TryNumber(item, out int value)) args.Add([new ScriptNode { Command = ScriptParser.Number, Value = value }]);
-                else throw new EditException($"\"{item}\" is not a number, a text in quotes or a local value such as v0.");
+                else throw new EditException($"\"{item}\" isn't a number, a text in quotes or a local value such as v0.");
                 at = end;
             }
             while (at < text.Length && char.IsWhiteSpace(text[at])) at++;

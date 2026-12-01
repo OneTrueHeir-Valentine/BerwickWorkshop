@@ -46,11 +46,11 @@ public static class ManualParityGuards
             bool touched = changed.Contains(skill) || changed.Contains(level);
             if (!touched) continue;
             if (id != 255 && id >= CharacterDecoder.LearnedSkillIds.Length)
-                throw new EditException($"Learned skill slot {slot}: unknown skill ID {id} is read-only until mapped.");
+                throw new EditException($"Learned skill slot {slot}: unknown skill ID {id}, so it can't be edited yet.");
             if (id == 255 && atLevel != 0)
                 throw new EditException($"Learned skill slot {slot} is empty; set its learning level to 0 too.");
             if (id != 255 && atLevel > 63)
-                throw new EditException($"Learned skill slot {slot}: acquisition levels over 63 need native verification.");
+                throw new EditException($"Learned skill slot {slot}: levels over 63 haven't been checked in the game's code.");
         }
         // Reject a newly introduced duplicate in either changed or unchanged other slots.
         // Existing duplicate rows not touched by an edit are preserved for research.

@@ -41,7 +41,7 @@ public static class NativeExtensionLayout
             var jp = japanesePage.AsSpan(region.Offset, region.Length);
             var en = englishPage.AsSpan(region.Offset, region.Length);
             if (!jp.SequenceEqual(en) || !string.Equals(Hash(jp), region.OriginalSha256, StringComparison.OrdinalIgnoreCase))
-                throw new EditException("Original-byte evidence does not match both editions.");
+                throw new EditException("Original-byte evidence doesn't match both editions.");
             for (int i = region.Offset; i < region.Offset + region.Length; i++)
             {
                 if (occupied[i] || allowed[i]) throw new EditException("Reviewed region overlaps an existing reservation or another region.");

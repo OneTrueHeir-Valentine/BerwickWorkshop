@@ -32,7 +32,7 @@ internal sealed class MapRenderer(Canvas canvas, StackPanel details)
         details.Children.Add(new TextBlock { Text = title, FontFamily = new("Georgia"), FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new(0,0,0,8) });
         if (map is null)
         {
-            details.Children.Add(new TextBlock { Text = "This battle's map could not be read.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("Muted") });
+            details.Children.Add(new TextBlock { Text = "This battle's map couldn't be read.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("Muted") });
             return;
         }
         var geometry = MapGeometry.ForSize(options.Size);

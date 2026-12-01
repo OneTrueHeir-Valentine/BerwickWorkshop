@@ -14,7 +14,7 @@ public partial class MainWindow
         AddSection(PromotionDetails, "Destination class (experimental)");
         if (!PromotionDestinations.Supports(path.UnitId))
         {
-            AddText(PromotionDetails, "The promotion class is read-only until its events are verified for editing.");
+            AddText(PromotionDetails, "The promotion class can't be edited until its events have been checked.");
             return;
         }
         PromotionDestinationBinding binding;
@@ -27,8 +27,8 @@ public partial class MainWindow
         AddText(PromotionDetails, $"Original class: 0x{path.DestinationClassId:X2}. Project class: 0x{binding.Destination:X2}. "
             + $"Changes events {binding.CallerEvent} and {binding.ApplicationEvent} together. Undo restores both.");
         AddText(PromotionDetails, "Only classes supported by the original promotion requirements are listed. "
-            + "Before testing, check the new class's proficiency caps, weapon access, mount and promotion requirements. Check the original rewards and story events too. "
-            + "Changing the destination does not change the ceremony, equipment or rewards.");
+            + "Before testing, check the new class's weapon level caps, weapon access, mount and promotion requirements. Check the original rewards and story events too. "
+            + "Changing the destination doesn't change the ceremony, equipment or rewards.");
         var candidates = session.EditedClasses().Where(c =>
         {
             try { _ = PromotionPredicates.Read(c.Id, session.OriginalEventScript(237)!); return true; }
@@ -53,7 +53,7 @@ public partial class MainWindow
                 + "The new class's weapon access, mounted status and effective skills may differ.\n"
                 + $"Mount: {oldClass?.MountText ?? "unknown"} → {cls.MountText}. "
                 + $"Spear cap: {cls.WeaponCaps.FirstOrDefault(v => v.Weapon == "Spear")?.Value ?? 0}.\n\n"
-                + "Existing saves may contain cached promotion quests. This operation has not passed in-game acceptance.";
+                + "Existing saves may already have promotion quests waiting. This hasn't been tested in game yet.";
             if (MessageBox.Show(this, warning, "Change promotion class",
                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
             try
@@ -80,7 +80,7 @@ public partial class MainWindow
             return;
         }
 
-        AddText(PromotionDetails, "Changes this character's level requirement only. Proficiency and story requirements still apply.");
+        AddText(PromotionDetails, "Changes this character's level requirement only. Weapon level and story requirements still apply.");
         AddText(PromotionDetails, $"Original minimum: {path.MinimumLevel}. Project minimum: {binding.Level}.");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 8) };
         row.Children.Add(new TextBlock { Text = "Minimum level", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
@@ -121,7 +121,7 @@ public partial class MainWindow
         }
         if (fields.Count == 0)
         {
-            AddText(PromotionDetails, "No additional proficiency requirement has been found for this class.");
+            AddText(PromotionDetails, "No other weapon level requirement was found for this class.");
             return;
         }
         int projectClass = PromotionDestinations.TryCurrentTarget(session, path.UnitId) ?? path.DestinationClassId;
@@ -138,7 +138,7 @@ public partial class MainWindow
                     .Select(id => roster.GetValueOrDefault(id, $"Unit {id}")));
                 if (!field.Editable)
                 {
-                    AddText(PromotionDetails, $"{field.Name} >= {field.Minimum}. This stat requirement is read-only.");
+                    AddText(PromotionDetails, $"{field.Name} >= {field.Minimum}. This stat requirement can't be edited.");
                     continue;
                 }
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
@@ -164,7 +164,7 @@ public partial class MainWindow
         if (session is null || loading is not null) return;
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) || value is < 0 or > 63)
         {
-            Status.Text = "Enter a whole proficiency requirement from 0 to 63.";
+            Status.Text = "Enter a whole number from 0 to 63.";
             return;
         }
         if (value == field.Minimum) { Status.Text = "The promotion requirement is unchanged."; return; }

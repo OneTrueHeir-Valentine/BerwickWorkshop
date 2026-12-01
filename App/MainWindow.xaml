@@ -215,7 +215,7 @@
         <StackPanel>
          <TextBlock Text="Weapon proficiency" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
          <TextBlock Text="Randomizes starting weapon and shield levels or their growth. Weapon types a character hasn't trained stay untrained unless you change that." TextWrapping="Wrap" Margin="0,0,0,12"/>
-         <Button Content="Set up weapon proficiency" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Configure proficiency changes with class-aware limits."/>
+         <Button Content="Set up weapon levels" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Randomize weapon levels within each class's limits."/>
         </StackPanel>
        </Border>
       </UniformGrid>
@@ -371,7 +371,7 @@
           <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
          </DataGrid.Columns>
         </DataGrid>
-        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="These class changes cannot be edited yet."/>
+        <TextBlock Grid.Row="2" Margin="12,12,12,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="These class changes can't be edited yet."/>
        </Grid>
       </TabItem>
      </TabControl>

@@ -21,7 +21,7 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock { Text = "Default text size", FontWeight = FontWeights.SemiBold });
         panel.Children.Add(sizes);
         panel.Children.Add(density);
-        panel.Children.Add(new TextBlock { Text = "Changes apply immediately and do not affect your project.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
+        panel.Children.Add(new TextBlock { Text = "Changes apply immediately and don't affect your project.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
         panel.Children.Add(save);
         var window = new Window { Title = "Appearance", Owner = this, Width = 360, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Content = panel };
         save.Click += (_, _) =>

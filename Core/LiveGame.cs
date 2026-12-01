@@ -271,7 +271,7 @@ public sealed class LiveGame : IDisposable
     {
         if (slot is < 0 or > 7) throw new ArgumentOutOfRangeException(nameof(slot));
         uint list = ReadWord(unit.Address + ItemList);
-        if (list < 0x00100000 || list >= PoolEnd) throw new IOException("This unit's items could not be found.");
+        if (list < 0x00100000 || list >= PoolEnd) throw new IOException("This unit's items couldn't be found.");
         uint at = list + 4 + (uint)slot * 8;
         uint current = ReadWord(at);
         uint w = (current & ~0x3FFu & ~0x0FF00000u) | ((uint)itemId & 0x3FF) | ((uint)Math.Clamp(uses, 0, 255) << 20);
@@ -323,7 +323,7 @@ public sealed class LiveGame : IDisposable
     {
         var missions = ReadRange(MissionTable, MissionCount * MissionLength);
         var quests = ReadRange(QuestTable, QuestCount * QuestLength);
-        var records = SortieRecords(missions, quests) ?? throw new IOException("The game's list of missions is not where Berwick Workshop expects it, so it was left alone.");
+        var records = SortieRecords(missions, quests) ?? throw new IOException("The game's list of missions isn't where Berwick Workshop expects it, so it was left alone.");
         // A record already changed through this connection keeps its own battle in the remembered original.
         return records.Select(r => (r.Address, r.Name, originals.TryGetValue(r.Address, out var known) ? known.Original : r.Word)).ToList();
     }

@@ -29,7 +29,7 @@ public partial class MainWindow
                 ScriptTabs.SelectedIndex != 5 || EventList.SelectedValue is not int selected || selected != number) return;
             EventRelatedRecords.Children.Clear();
             AddText(EventRelatedRecords, "Literal references in this event. Conditional or indirect relationships may be incomplete.");
-            if (index.UnreadableEvents.Count > 0) AddText(EventRelatedRecords, "This event could not be indexed completely.");
+            if (index.UnreadableEvents.Count > 0) AddText(EventRelatedRecords, "This event couldn't be indexed completely.");
             foreach (var reference in RelatedEvents.RecordsInEvent(number, index))
             {
                 int id = reference.Id;

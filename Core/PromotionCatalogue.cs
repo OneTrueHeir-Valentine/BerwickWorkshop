@@ -72,7 +72,7 @@ public static class PromotionCatalogue
     internal static (int Target, int Minimum, int Event) Caller(int unitId)
     {
         var caller = Callers.SingleOrDefault(c => c.Unit == unitId);
-        if (caller.Unit == 0) throw new EditException("This unit has no verified promotion caller.");
+        if (caller.Unit == 0) throw new EditException("No checked promotion event was found for this unit.");
         return (caller.Target, caller.Minimum, caller.Caller);
     }
 
@@ -90,8 +90,8 @@ public static class PromotionCatalogue
         81 => "Sword >= 30",
         154 => "Axe >= 30",
         118 or 119 => "(Fire >= 30 OR Thunder >= 30 OR Wind >= 30)",
-        4 or 85 => "No additional proficiency test in the examined event-237 branch",
-        _ => "Destination branch unverified; helper default success is not proof this class is a valid promotion"
+        4 or 85 => "No other weapon level check in event 237",
+        _ => "Destination branch unverified; helper default success isn't proof this class is a valid promotion"
     };
 
     // Confirmed gaps in the finite literal-caller index. They are not invented promotion
@@ -100,11 +100,11 @@ public static class PromotionCatalogue
         Array.AsReadOnly(new[]
         {
             new PromotionCoverageGap("Inherited script routes",
-                "Wrapper event 187 and its inherited callers have not been resolved into a complete set of distinct promotion paths."),
+                "Wrapper event 187 and its inherited callers haven't been resolved into a complete set of distinct promotion paths."),
             new PromotionCoverageGap("Computed or native calls",
-                "Computed event references and native dispatch can reach promotion logic without a literal caller in this catalog."),
+                "Some events reach the promotion code in ways this list can't follow."),
             new PromotionCoverageGap("Scripted and historical cases",
-                "Story-only and historical class changes may bypass the ordinary eligibility helper; their complete pathways are not verified here.")
+                "Story class changes may skip the usual promotion check; not all of them have been followed.")
         });
 
     // Owen's class toggle is documented behavior, not a verified script binding or a normal promotion path.
@@ -112,14 +112,14 @@ public static class PromotionCatalogue
         Array.AsReadOnly(new[]
         {
             new OtherClassChange("Owen", "Convert", "Class toggle, not promotion",
-                "Reported in a gameplay reference. The game code has not yet been traced.",
-                "Activation, destination classes, duration, save persistence and script identity remain unverified"),
+                "Reported in a gameplay reference. The game code hasn't yet been traced.",
+                "How it starts, which classes, how long it lasts, whether it's saved and which script it is haven't been checked"),
             new OtherClassChange("Unknown", "UnitChangeClass (event 189)", "Scripted class change",
-                "Event 189 uses UnitChangeClass (0x3C2). Its purpose is not yet confirmed.",
+                "Event 189 uses UnitChangeClass (0x3C2). Its purpose isn't yet confirmed.",
                 "Resolve battle-context arguments, caller conditions and save persistence before allowing a structured writer."),
             new OtherClassChange("Unknown", "ChangeUnitClass (event 419)", "Scripted class change",
                 "Event 419 uses ChangeUnitClass (0x14A), outside the usual event 188 route.",
-                "Trace event 419 callers, parameter semantics and applicability to original editions before an editor binding is asserted.")
+                "Event 419 needs to be followed further before it can be edited.")
         });
 
     public static PromotionCatalogueResult Read(InspectionResult? disc)
@@ -138,7 +138,7 @@ public static class PromotionCatalogue
         if (modified || profile is null || recognized is null
             || !string.Equals(recognized.Sha256, profile.Sha256, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(executableHash, recognized.ExecutableSha256, StringComparison.OrdinalIgnoreCase))
-            return Unavailable("Original promotion conditions are not verified for this disc. Open an unmodified Japanese retail or English v2.3 image.");
+            return Unavailable("The original promotion conditions can't be checked on this disc. Open an unmodified Japanese retail or English v2.3 image.");
 
         var roster = CharacterDecoder.LoadRoster().ToDictionary(c => c.Id, c => c.Name);
         var users = Callers.GroupBy(c => c.Target).ToDictionary(
@@ -150,7 +150,7 @@ public static class PromotionCatalogue
             {
                 new("Caller, event 236", $"Level >= {minimum} AND member of primary team AND current class != destination class"),
                 new("Mercenary gate, event 236",
-                    "(Not from mercenaries) OR (original mercenary unit AND not currently mercenary AND mercenary-level-up) OR (unit is one of 149, 109, 90, 129, 113)"),
+                    "(Not a mercenary) OR (was a mercenary, isn't one now, and leveled up as a mercenary) OR (unit is one of 149, 109, 90, 129, 113)"),
                 new("Source-class gate, event 236", "Original required-source-class literal is 0 (wildcard); any current class passes this clause"),
                 new("Shared destination, event 237", SharedRequirement(destination)),
                 new("Proficiency semantics", "Weapon and shield comparisons use effective capped whole points, not raw tenths")
@@ -174,7 +174,7 @@ public static class PromotionCatalogue
                     facts.Add(new("Caller gate", "(Flag 214 is set AND mission 10 is completed)"));
                     break;
                 case 377 or 401 or 402:
-                    facts.Add(new("Caller gate", "(Flag 214 is set AND quest 84 is not offered)"));
+                    facts.Add(new("Caller gate", "(Flag 214 is set AND quest 84 isn't offered)"));
                     break;
                 case 364:
                     facts.Add(new("Caller gate", "Enid primary-team check AND Perceval in either team AND NOT flag 296 AND flag 297"));
@@ -186,7 +186,7 @@ public static class PromotionCatalogue
                     facts.Add(new("Caller gate", "No additional outer predicate in the inspected caller; shared helper gates still apply"));
                     break;
                 default:
-                    unknown.Add("Some conditions in the calling event remain unconfirmed.");
+                    unknown.Add("Some conditions in the calling event aren't confirmed.");
                     break;
             }
             switch (unit)
@@ -194,14 +194,14 @@ public static class PromotionCatalogue
                 case 87: // Adel: native quest 164 check/clear hashes resolved in both executables.
                     (quest,check,application,root) = (164,370,167,1353);
                     consequences.Add("Application event 167 changes unit 87 to class 28 through helper 188, then enters town setup 1353 and scene 1354.");
-                    consequences.Add("Scene 1354 requests an Iron Lance (item 106) for Adel via event 168 and shared delivery events 129 and 131.");
+                    consequences.Add("Scene 1354 requests an Iron Lance (item 106) for Adel through event 168 and the shared delivery events 129 and 131.");
                     unknown.Add("Town event timing still needs testing.");
                     unknown.Add("Japanese quest hashes match. Scene content and gameplay still need checking.");
                     break;
                 case 88: // Leon: native quest 165 application and English gameplay observed.
                     (quest,check,application,root) = (165,371,169,1367);
                     consequences.Add("Application event 169 changes unit 88 to class 28 through helper 188, then enters town setup 1367 and scene 1368.");
-                    consequences.Add("Scene 1368 requests an Iron Lance (item 106) for Leon via event 170 and shared delivery events 129 and 131.");
+                    consequences.Add("Scene 1368 requests an Iron Lance (item 106) for Leon through event 170 and the shared delivery events 129 and 131.");
                     unknown.Add("Japanese promotion scenes and gameplay still need checking.");
                     break;
                 case 134: // Ruby
@@ -214,13 +214,13 @@ public static class PromotionCatalogue
                     break;
                 case 83: // Reese
                     (quest,check,application,root) = (162,368,163,1083);
-                    facts.Add(new("Quest", "Normal executable quest window T from 1 through 9; phase and quest-history filters also apply"));
+                    facts.Add(new("Quest", "Normal quest window T from 1 to 9; phase and quest history also apply"));
                     consequences.Add("The class-change event adjusts team mercenary favor and branches into Larentia's recruitment sequence.");
                     unknown.Add("Additional class requirements and the normal town entry sequence still need gameplay tests.");
                     break;
                 case 132: // Enid: event 876 is native QUEST INTRO, not a resolved clear/application hash.
                     (quest,check,application,root) = (158,364,null,1129);
-                    consequences.Add("Quest 158 introduction event 876 requests unit 132 / class 121 conversion via helper 188, branches into scenes and contains an item-256 reference.");
+                    consequences.Add("Quest 158 introduction event 876 requests unit 132 / class 121 conversion through helper 188, branches into scenes and refers to item 256.");
                     unknown.Add("The quest 158 completion hash 0x7057955C has no known event ID. Event 876 is the introduction, not a confirmed completion event.");
                     facts.Add(new("Quest", "Campaign counter T from 7 through 12; internal phase filter 1 and quest history also apply"));
                     facts.Add(new("Offer order", "Quest 140 can take priority before Enid's promotion offer"));
@@ -228,8 +228,8 @@ public static class PromotionCatalogue
                     unknown.Add("Town battle, item recipient, alternate event paths and reload behavior still need testing.");
                     break;
                 default:
-                    unknown.Add("Other story and quest requirements have not been fully traced.");
-                    unknown.Add("The promotion event and town entry have not been fully traced.");
+                    unknown.Add("Other story and quest requirements haven't been fully traced.");
+                    unknown.Add("The promotion event and town entry haven't been fully traced.");
                     break;
             }
             var name = roster.TryGetValue(unit, out var displayed) ? displayed : $"Unit 0x{unit:X3}";
@@ -237,7 +237,7 @@ public static class PromotionCatalogue
                 facts.AsReadOnly(), consequences.AsReadOnly(), unknown.AsReadOnly(), users[destination]));
         }
         return new(true,
-            $"Original promotion requirements ({recognized.Name}). Does not check live eligibility or edited scripts.",
+            $"Original promotion requirements ({recognized.Name}). Doesn't check your save or edited scripts.",
             paths.OrderBy(p => p.CharacterName, StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly(), KnownGaps,
             recognized.Name == "English v2.3" ? StoryPromotions.OtherChanges(DocumentedOtherChanges) : DocumentedOtherChanges)
         {

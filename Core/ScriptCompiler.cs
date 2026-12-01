@@ -62,7 +62,7 @@ public static partial class ScriptCompiler
 
         public void End()
         {
-            if (Peek is { } extra) throw new EditException($"Line {extra.Number}: this line is not part of the event.");
+            if (Peek is { } extra) throw new EditException($"Line {extra.Number}: this line isn't part of the event.");
         }
 
         public List<ScriptNode> Block(int depth)
@@ -117,7 +117,7 @@ public static partial class ScriptCompiler
                 var args = new List<IReadOnlyList<ScriptNode>>();
                 while (true)
                 {
-                    if (Peek is not { } next) throw new EditException($"Line {line.Number}: the arguments of this command are not closed with a line holding ).");
+                    if (Peek is not { } next) throw new EditException($"Line {line.Number}: the arguments of this command aren't closed with a line holding ).");
                     if (next.Depth == depth && next.Text == ")") { at++; break; }
                     if (next.Depth != depth + 1) throw new EditException($"Line {next.Number}: each argument goes on its own line, one level in.");
                     at++;
@@ -125,7 +125,7 @@ public static partial class ScriptCompiler
                     {
                         args.Add(Block(depth + 2));
                         if (Peek is not { } close || close.Depth != depth + 1 || close.Text is not ("}" or "},"))
-                            throw new EditException($"Line {next.Number}: the lines opened with {{ are not closed with }}.");
+                            throw new EditException($"Line {next.Number}: the lines opened with {{ aren't closed with }}.");
                         at++;
                     }
                     else args.Add(Inline(next.Text.EndsWith(',') ? next.Text[..^1] : next.Text, next));
@@ -145,7 +145,7 @@ public static partial class ScriptCompiler
         }
 
         private static int Number(string text, SourceLine line) =>
-            int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) ? value : throw new EditException($"Line {line.Number}: {text} is not a whole number the game can hold.");
+            int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) ? value : throw new EditException($"Line {line.Number}: {text} isn't a whole number the game can hold.");
 
         // One value as a block: "nothing" is an empty block, anything else a block of one command.
         private List<ScriptNode> Inline(string text, SourceLine line)
@@ -269,7 +269,7 @@ public static partial class ScriptCompiler
                     if (c != '\\') { sb.Append(c); continue; }
                     if (AtEnd) throw Error("a text ends with a backslash.");
                     char e = text[Position++];
-                    sb.Append(e switch { '\\' => '\\', '"' => '"', 'r' => '\r', 'n' => '\n', 't' => '\t', _ => throw Error($"\\{e} is not a known escape; use \\\\, \\\", \\r, \\n or \\t.") });
+                    sb.Append(e switch { '\\' => '\\', '"' => '"', 'r' => '\r', 'n' => '\n', 't' => '\t', _ => throw Error($"\\{e} isn't a known escape; use \\\\, \\\", \\r, \\n or \\t.") });
                 }
             }
         }

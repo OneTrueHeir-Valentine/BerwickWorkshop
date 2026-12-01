@@ -94,7 +94,7 @@ public partial class MainWindow
         var usePreset = new Button { Content = "Use preset", Padding = new Thickness(9, 3, 9, 3) };
         presetRow.Children.Add(usePreset);
         panel.Children.Add(presetRow);
-        panel.Children.Add(Note("Light makes small changes and leaves items alone. Balanced preserves each character's selected growth and proficiency totals, varies personal stat bonuses, and limits replacement item rank. Wild makes larger changes and removes the rank limit. All presets protect existing training. Applying a preset replaces the settings below."));
+        panel.Children.Add(Note("Light makes small changes and leaves items alone. Balanced keeps each character's chosen growth and weapon level totals, varies personal stat bonuses, and limits replacement item rank. Wild makes larger changes and removes the rank limit. All presets protect existing training. Applying a preset replaces the settings below."));
 
         var items = Part("Starting items", "Replace the items characters start with. Items that events give or take are listed before you apply.");
         items.Body.Children.Add(Header("Seed")); var itemSeed = Box("1729"); items.Body.Children.Add(itemSeed);
@@ -106,16 +106,16 @@ public partial class MainWindow
         var itemLevel = new CheckBox { Content = "Only pick items no higher in level than the one replaced", Margin = new Thickness(0, 0, 0, 6) };
         foreach (var c in new[] { itemWeapons, itemAmmo, itemOther, itemBags, itemExtended, itemLevel }) items.Body.Children.Add(c);
 
-        var bonuses = Part("Stat bonuses", "Change each character's personal stat bonuses. Class base stats are not changed.");
+        var bonuses = Part("Stat bonuses", "Change each character's personal stat bonuses. Class base stats aren't changed.");
         bonuses.Body.Children.Add(Header("Seed")); var bonusSeed = Box("1730"); bonuses.Body.Children.Add(bonusSeed);
         bonuses.Body.Children.Add(Header("Randomization method")); var bonusMethod = Method(); bonuses.Body.Children.Add(bonusMethod);
         bonuses.Body.Children.Add(Header("Largest change (1 to 63 points)")); var bonusMax = Box("2"); bonuses.Body.Children.Add(bonusMax);
         bonuses.Body.Children.Add(Header("Stats to change")); var bonusFields = Fields(R0StatProfile.BonusFieldKeys); bonuses.Body.Children.Add(bonusFields.View);
 
-        var growths = Part("Growth rates", "Change each character's personal growth rates, in percentage points.");
+        var growths = Part("Growth rates", "Change each character's personal growth rates.");
         growths.Body.Children.Add(Header("Seed")); var growthSeed = Box("1731"); growths.Body.Children.Add(growthSeed);
         growths.Body.Children.Add(Header("Randomization method")); var growthMethod = Method(); growths.Body.Children.Add(growthMethod);
-        var growthChangeHeading = Header("Largest change (1 to 63 percentage points)"); growths.Body.Children.Add(growthChangeHeading); var growthMax = Box("10"); growths.Body.Children.Add(growthMax);
+        var growthChangeHeading = Header("Largest change (1 to 63%)"); growths.Body.Children.Add(growthChangeHeading); var growthMax = Box("10"); growths.Body.Children.Add(growthMax);
         growths.Body.Children.Add(Header("Growth rates to change")); var growthFields = Fields(R0StatProfile.GrowthFieldKeys); growths.Body.Children.Add(growthFields.View);
 
         var levels = Part("Starting weapon levels", "Change the weapon and shield levels characters start with. Changes stay within class limits. The saved profile determines whether untrained types can change.");
@@ -123,14 +123,14 @@ public partial class MainWindow
         levels.Body.Children.Add(Header("Randomization method")); var levelMethod = Method(); levels.Body.Children.Add(levelMethod);
         levels.Body.Children.Add(Header("Largest change (1 to 50 levels)")); var levelMax = Box("5"); levels.Body.Children.Add(levelMax);
         levels.Body.Children.Add(Header("Keep trained levels at least (0 to 15, 0 = no minimum)")); var levelLowest = Box("1"); levels.Body.Children.Add(levelLowest);
-        levels.Body.Children.Add(Note("Keep trained proficiencies at or above this minimum, or at their original value if lower, subject to class limits. A minimum of 0 matches version 1 profiles: trained proficiencies may fall to zero, with confirmation before applying. If the plan preserves existing training, untrained types stay unchanged."));
+        levels.Body.Children.Add(Note("Keep trained weapon levels at or above this, or at their original value if lower, within class limits. A minimum of 0 matches version 1 profiles: trained levels can drop to 0, and you're asked before applying. If the plan preserves existing training, untrained types stay unchanged."));
         levels.Body.Children.Add(Header("Weapon and shield types")); var levelFields = Fields(R0ProficiencyProfile.StartingKeys); levels.Body.Children.Add(levelFields.View);
 
-        var weaponGrowth = Part("Weapon growth", "Change how quickly weapon and shield levels improve, in steps of 10 percentage points.");
+        var weaponGrowth = Part("Weapon growth", "Change how fast weapon and shield levels go up, in steps of 10%.");
         weaponGrowth.Body.Children.Add(Header("Seed")); var wgSeed = Box("1733"); weaponGrowth.Body.Children.Add(wgSeed);
         weaponGrowth.Body.Children.Add(Header("Randomization method")); var wgMethod = Method(); weaponGrowth.Body.Children.Add(wgMethod);
         weaponGrowth.Body.Children.Add(Header("Largest change (1 to 50 steps)")); var wgMax = Box("2"); weaponGrowth.Body.Children.Add(wgMax);
-        weaponGrowth.Body.Children.Add(Header("Keep trained rates at least (0 to 15 steps of 10 percentage points)")); var wgLowest = Box("1"); weaponGrowth.Body.Children.Add(wgLowest);
+        weaponGrowth.Body.Children.Add(Header("Keep trained growth at least (0 to 15 steps of 10%)")); var wgLowest = Box("1"); weaponGrowth.Body.Children.Add(wgLowest);
         weaponGrowth.Body.Children.Add(Header("Weapon and shield types")); var wgFields = Fields(R0ProficiencyProfile.GrowthKeys); weaponGrowth.Body.Children.Add(wgFields.View);
 
         panel.Children.Add(Header("Default characters", 15));
@@ -157,7 +157,7 @@ public partial class MainWindow
         panel.Children.Add(locks.View);
         panel.Children.Add(Header("Warn when a character's best weapon level would end below (0 to 30, 0 = off)"));
         var weak = Box("2", 80); panel.Children.Add(weak);
-        panel.Children.Add(Note("Low proficiency produces a warning. Losing the last usable attack or healing item blocks application. The check covers class permissions and ammunition, not animations or every equipment restriction."));
+        panel.Children.Add(Note("A low weapon level gives a warning. Losing the last usable attack or healing item stops the plan from applying. The check covers class permissions and ammunition, not animations or every equipment rule."));
 
         RandomizerPlan loaded = RandomizerPlans.Preset("Balanced", 1729);
         var replayNote = Note("");
@@ -170,7 +170,7 @@ public partial class MainWindow
                 ? "This plan uses the older growth algorithm: Mind changes are stored points, two per percentage point. Its original algorithm is kept. Choose a preset to start a new percentage-based plan."
                 : "Each part keeps its saved algorithm and compatibility settings.";
             growthChangeHeading.Text = plan.GrowthRates?.UsesStoredMindPoints == true
-                ? "Largest change (1 to 63 stored points)" : "Largest change (1 to 63 percentage points)";
+                ? "Largest change (1 to 63 stored points)" : "Largest change (1 to 63%)";
             string Policy(R0ProficiencyProfile? p) => p?.Compatibility == R0ProficiencyCompatibility.AllowClassPermittedChannels
                 ? "allow class-permitted untrained types" : "preserve trained types";
             replayNote.Text += $" Weapon levels: {Policy(plan.StartingProficiency)}; weapon growth: {Policy(plan.ProficiencyGrowth)}.";
@@ -313,7 +313,7 @@ public partial class MainWindow
                 }
             }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException or InvalidOperationException)
-            { error.Text = "Unable to preview or apply the plan: " + ex.Message; }
+            { error.Text = "Couldn't preview or apply the plan: " + ex.Message; }
             finally { previewButton.IsEnabled = true; }
         };
         actions.Children.Add(close); actions.Children.Add(previewButton);
@@ -389,7 +389,7 @@ public partial class MainWindow
                 File.WriteAllText(picker.FileName, System.Text.Json.JsonSerializer.Serialize(new { preview.Plan.Name, preview.Rows, preview.Warnings, preview.Problems },
                     new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MessageBox.Show(dialog, ex.Message, "The report was not saved"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MessageBox.Show(dialog, ex.Message, "The report wasn't saved"); }
         };
         lockProblems.Click += (_, _) => { result = PlanReview.LockProblems; dialog.DialogResult = true; };
         apply.Click += (_, _) => { result = PlanReview.Apply; dialog.DialogResult = true; };
@@ -429,7 +429,7 @@ public partial class MainWindow
         public void SetIds(int[] value)
         {
             if (value.Any(id => !roster.Any(c => c.Id == id)))
-                throw new EditException("A locked character in this plan is not on this disc.");
+                throw new EditException("A locked character in this plan isn't on this disc.");
             ids = value.Distinct().Order().ToArray();
             Update();
         }
@@ -444,7 +444,7 @@ public partial class MainWindow
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
             var layout = new DockPanel { Margin = new Thickness(14) };
             var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); layout.Children.Add(top);
-            top.Children.Add(new TextBlock { Text = "Tick the characters every part must leave alone. Searching does not change your selection.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) });
+            top.Children.Add(new TextBlock { Text = "Tick the characters every part must leave alone. Searching doesn't change your selection.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) });
             var search = new TextBox { Margin = new Thickness(0, 0, 0, 7) };
             AutomationProperties.SetName(search, "Search character names");
             top.Children.Add(search);

@@ -26,7 +26,7 @@ public static class NativePatchConflicts
             bool equal = a.Original.AsSpan(ai, length).SequenceEqual(b.Original.AsSpan(bi, length)) &&
                 a.Replacement.AsSpan(ai, length).SequenceEqual(b.Replacement.AsSpan(bi, length));
             if (!declared || !equal)
-                issues.Add($"{a.Owner} and {b.Owner} conflict at executable offset 0x{start:X}; their overlapping instructions are not a matching declared shared activation.");
+                issues.Add($"{a.Owner} and {b.Owner} conflict at executable offset 0x{start:X}; their overlapping instructions aren't a matching declared shared activation.");
         }
         return issues.AsReadOnly();
     }

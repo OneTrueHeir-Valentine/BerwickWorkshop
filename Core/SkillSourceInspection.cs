@@ -18,7 +18,7 @@ public static class SkillSourceInspection
             var kind = session.EditedClass(unit.ClassId);
             foreach (string skill in kind.Skills) rows.Add(new(skill, $"Class: {kind.Name}", "Stored in class record"));
         }
-        else notes.Add("The starting class is not in the class catalogue; its skill sources are not known here.");
+        else notes.Add("The starting class isn't in the class catalogue; its skill sources aren't known here.");
         foreach (var learned in unit.Learned)
             rows.Add(new(learned.Skill, $"Learned at level {learned.Level}", unit.Level >= learned.Level
                 ? "Starting level meets threshold; acquisition not proved" : "Future level threshold"));
@@ -30,10 +30,10 @@ public static class SkillSourceInspection
             if (item == 0) continue;
             if (!session.Disc.ItemBytes.ContainsKey(item) || !session.Disc.Items.Any(i => i.Id == item))
             {
-                notes.Add($"Slot {slot}: item {item} is not in the item catalogue.");
+                notes.Add($"Slot {slot}: item {item} isn't in the item catalogue.");
                 continue;
             }
-            string selection = slot == mainhand || slot == offhand ? "Starting selector points at this slot; runtime eligibility unverified" : "Carried, not selected; activation unverified";
+            string selection = slot == mainhand || slot == offhand ? "The starting data points at this slot; not checked in a running game" : "Carried, not selected; activation unverified";
             foreach (var grant in SkillGrantBindings.All.Where(g => g.Source == "Equipment flag"))
                 if (session.Value(EditSession.Items, item, $"effect{grant.Code}") != 0)
                     rows.Add(new(grant.Skill, $"Equipment slot {slot}: {session.EditedItem(item).DisplayName}", selection));
@@ -57,7 +57,7 @@ public static class SkillSourceInspection
             rows.Add(new("Miracle", $"Furniture: {piece}", assumeMiracleFurniture
                 ? "Assumed display/activation conditions; Reese-specific behavior" : "Potential source; display conditions not supplied"));
         }
-        notes.Add("Starting data and selected scenario only. Learned acquisition, equipment eligibility, food expiry, event flags and live battle state can differ. Duplicate source rows are intentional, not extra commands or charges.");
+        notes.Add("Starting data and the chosen meal only. Learned skills, equipment, food wearing off, event flags and the battle itself can change things. Repeated rows are on purpose; they aren't extra commands or uses.");
         return new(rows.OrderBy(r => r.Skill, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Source, StringComparer.Ordinal).ToArray(), notes.ToArray());
     }
 }

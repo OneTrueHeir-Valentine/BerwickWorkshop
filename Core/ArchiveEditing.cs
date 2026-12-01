@@ -17,22 +17,22 @@ public static class ArchiveEditing
     {
         var entries = Tarc.Parse(archive);
         int index = entries.ToList().FindIndex(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (index < 0) throw new EditException("The requested file was not found in the archive.");
+        if (index < 0) throw new EditException("The requested file wasn't found in the archive.");
         if (entries.Count(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) != 1) throw new EditException("The archive contains duplicate file names.");
         var stored = entries[index].Compressed ? BerwickLz.Compress(decoded) : decoded.ToArray();
         var result = Relayout(archive, entries, index, stored);
         var updated = Tarc.Parse(result);
         for (int i = 0; i < entries.Count; i++)
         {
-            if (updated[i].Name != entries[i].Name || updated[i].Compressed != entries[i].Compressed) throw new InvalidDataException("The edited archive could not be verified.");
+            if (updated[i].Name != entries[i].Name || updated[i].Compressed != entries[i].Compressed) throw new InvalidDataException("The edited archive couldn't be verified.");
             var expected = i == index ? stored : archive.Slice(entries[i].Offset, entries[i].Size).ToArray();
-            if (!result.AsSpan(updated[i].Offset, updated[i].Size).SequenceEqual(expected)) throw new InvalidDataException("The edited archive could not be verified.");
+            if (!result.AsSpan(updated[i].Offset, updated[i].Size).SequenceEqual(expected)) throw new InvalidDataException("The edited archive couldn't be verified.");
         }
-        if (!Tarc.Extract(result, updated[index]).AsSpan().SequenceEqual(decoded)) throw new InvalidDataException("The edited archive could not be verified.");
+        if (!Tarc.Extract(result, updated[index]).AsSpan().SequenceEqual(decoded)) throw new InvalidDataException("The edited archive couldn't be verified.");
         if (entries[index].Compressed)
         {
             var (game, read) = BerwickLz.DecompressToEndMarker(stored, decoded.Length);
-            if (!game.AsSpan().SequenceEqual(decoded) || read != stored.Length - 8) throw new InvalidDataException("The edited archive could not be verified.");
+            if (!game.AsSpan().SequenceEqual(decoded) || read != stored.Length - 8) throw new InvalidDataException("The edited archive couldn't be verified.");
         }
         return result;
     }
@@ -52,7 +52,7 @@ public static class ArchiveEditing
         // game reads is lost. (A file rewritten in place can leave a larger gap after it; laying out again closes it.)
         bool usual = namesEnd == archive.Length && entries[0].Offset >= table && namesStart >= entries[^1].Offset + entries[^1].Size;
         for (int i = 1; i < count && usual; i++) usual = entries[i].Offset >= entries[i - 1].Offset + entries[i - 1].Size;
-        if (!usual) throw new EditException("This archive is not laid out the usual way, so its files cannot be moved.");
+        if (!usual) throw new EditException("This archive isn't laid out the usual way, so its files can't be moved.");
         var parts = new List<(int Offset, byte[] Bytes)>();
         int at = table;
         for (int i = 0; i < count; i++)
@@ -104,7 +104,7 @@ public static class ArchiveEditing
                 if ((free * (long)GameArchives.Sector) + need > archives.Data3Length) throw new EditException("There is no unused space left on the disc for the edited events.");
                 // The unused end of DATA3.DAT holds one repeated filler byte (zero on the English disc, 0x80 on the Japanese one).
                 var target = archives.ReadData3(free * (long)GameArchives.Sector, updated.Length);
-                if (target.Any(b => b != target[0])) throw new EditException("The space after the game's archives is not empty on this disc, so an archive cannot be moved there.");
+                if (target.Any(b => b != target[0])) throw new EditException("The space after the game's archives isn't empty on this disc, so an archive can't be moved there.");
                 patches.Add(new(archives.Data3Offset + free * (long)GameArchives.Sector, updated, target));
                 patches.Add(new(archives.RowOffset(group.Key) + 4, [.. BitConverter.GetBytes(free), .. BitConverter.GetBytes((uint)updated.Length)], [.. BitConverter.GetBytes(sector), .. BitConverter.GetBytes(size)]));
                 free += (uint)(need / GameArchives.Sector);
@@ -112,7 +112,7 @@ public static class ArchiveEditing
             }
             // Past the old end the disc holds padding up to the next sector.
             var before = archives.ReadData3(sector * (long)GameArchives.Sector, Math.Max(original.Length, updated.Length));
-            if (!before.AsSpan(0, original.Length).SequenceEqual(original)) throw new InvalidDataException("An archive could not be read back from the disc.");
+            if (!before.AsSpan(0, original.Length).SequenceEqual(original)) throw new InvalidDataException("An archive couldn't be read back from the disc.");
             for (int i = 0; i < updated.Length; i++)
             {
                 if (updated[i] == before[i]) continue;
@@ -140,7 +140,7 @@ public static class ArchiveEditing
     /// <summary>Replace one child without moving any file or increasing its recorded storage.</summary>
     public static byte[] Replace(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> decoded)
         => TryReplace(archive, name, decoded)
-            ?? throw new EditException("The edited script does not fit its existing archive space. No files were changed.");
+            ?? throw new EditException("The edited script doesn't fit its existing archive space. No files were changed.");
 
     // A null result means insufficient space. Invalid archives and failed verification still throw.
     private static byte[]? TryReplace(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> decoded)
@@ -163,7 +163,7 @@ public static class ArchiveEditing
         for (int i = 1; i < ranges.Count; i++)
             if (ranges[i].Start < ranges[i - 1].End) throw new EditException("The archive contains overlapping file data.");
         int index = entries.ToList().FindIndex(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (index < 0) throw new EditException("The requested file was not found in the archive.");
+        if (index < 0) throw new EditException("The requested file wasn't found in the archive.");
         var entry = entries[index];
         var original = Tarc.Extract(archive, entry);
         if (decoded.SequenceEqual(original)) return archive.ToArray();
@@ -174,13 +174,13 @@ public static class ArchiveEditing
         BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(20 + index * 12), stored.Length);
         var updated = Tarc.Parse(result)[index];
         if (!Tarc.Extract(result, updated).AsSpan().SequenceEqual(decoded))
-            throw new InvalidDataException("The edited archive could not be verified.");
+            throw new InvalidDataException("The edited archive couldn't be verified.");
         if (entry.Compressed)
         {
             // Check it the way the game reads it too: everything up to the end marker, nothing after it.
             var (game, read) = BerwickLz.DecompressToEndMarker(stored, decoded.Length);
             if (!game.AsSpan().SequenceEqual(decoded) || read != stored.Length - 8)
-                throw new InvalidDataException("The edited archive could not be verified.");
+                throw new InvalidDataException("The edited archive couldn't be verified.");
         }
         return result;
     }

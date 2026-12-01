@@ -31,7 +31,7 @@ public static class BulkEditTests
             var session = new EditSession(Fixture());
             var preview = BulkEdit.Preview(session, Recipe(EditSession.Items, [1, 2, 4], [], [], new BulkStep("minRange", BulkOperation.Set, 2)));
             Equal(1, preview.BlockedRecords);
-            Equal(true, preview.Rows.Single(r => r.Id == 4).Reason.Contains("Minimum range cannot be greater"));
+            Equal(true, preview.Rows.Single(r => r.Id == 4).Reason.Contains("Minimum range can't be greater"));
             Throws<EditException>(() => BulkEdit.Apply(session, preview));
             Equal(false, session.CanUndo);
             Equal(1, session.Value(EditSession.Items, 1, "minRange"));
@@ -239,7 +239,7 @@ public static class BulkEditTests
             });
             var recipe = Recipe(EditSession.ArmyUnits, [1000], [], [], new BulkStep("hpBonus", BulkOperation.Set, 10));
             var preview = BulkEdit.Preview(session, BulkEdit.Load(BulkEdit.Save(recipe)));
-            Equal(true, preview.Warnings.Any(w => w.Contains("not limited to one map")));
+            Equal(true, preview.Warnings.Any(w => w.Contains("limited to one map")));
             Equal(true, preview.Warnings.Any(w => w.Contains("unknown")));
             Equal(true, preview.Rows.Single().Record.Contains("Test unit"));
             Equal(true, BulkEdit.Apply(session, preview));

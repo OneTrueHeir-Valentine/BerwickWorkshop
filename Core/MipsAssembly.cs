@@ -112,7 +112,7 @@ public static class MipsAssembly
         bool rawHex = value.Trim().StartsWith("0x", StringComparison.OrdinalIgnoreCase);
         if (number < (unsigned ? 0 : short.MinValue) ||
             number > (unsigned || rawHex ? ushort.MaxValue : short.MaxValue))
-            throw new FormatException($"Immediate '{value}' does not fit in 16 bits.");
+            throw new FormatException($"Immediate '{value}' doesn't fit in 16 bits.");
         return (uint)number & 0xFFFF;
     }
 
@@ -196,7 +196,7 @@ public static class MipsAssembly
                 if (labels.TryGetValue(operands[2], out var target))
                 {
                     long bytes = (long)target - ((long)pc + 4);
-                    if ((bytes & 3) != 0) throw new FormatException("Branch target is not aligned.");
+                    if ((bytes & 3) != 0) throw new FormatException("Branch target isn't aligned.");
                     offset = bytes / 4;
                 }
                 else offset = Number(operands[2]);

@@ -9,7 +9,7 @@ public partial class MainWindow
     private void AddFurnitureEvents(int piece)
     {
         var technical = new StackPanel();
-        AddText(technical, "Open a known event or search for other references to this piece's effect flag. A reference does not prove that the effect is active.");
+        AddText(technical, "Open a known event or search for other references to this piece's effect flag. A reference doesn't prove that the effect is active.");
         foreach (var reference in FurnitureEvents.Known(piece))
             AddRelatedEventButton(technical, reference.Event, reference.Reason);
         if (FurnitureEvents.EffectFlag(piece) is int flag)
@@ -43,7 +43,7 @@ public partial class MainWindow
                 await OpenEvents();
                 if (view != View.Events || session != source) return;
                 if (events is not { } library || !library.Numbers.Contains(eventNumber))
-                { Status.Text = $"Event {eventNumber} is not available on this disc."; return; }
+                { Status.Text = $"Event {eventNumber} isn't available on this disc."; return; }
                 EventSearch.Clear();
                 ShowEventList(library.Numbers, $"{library.Numbers.Count:N0} events");
                 EventList.SelectedValue = eventNumber;

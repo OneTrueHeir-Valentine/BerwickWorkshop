@@ -102,7 +102,7 @@ public static class RandomizerPlans
                 e => e.Field.EndsWith("Uses") ? Format(e, session.Value(e.Table, e.Id, e.Field)) : Item(session.Value(e.Table, e.Id, e.Field)),
                 e => e.Field.EndsWith("Uses") ? Format(e, e.Value) : Item(e.Value));
             scriptReferences = p.ScriptReferences;
-            if (scriptIndex is null) warnings.Add("Starting items were previewed without a check of the game's events, so items that events give or take are not listed.");
+            if (scriptIndex is null) warnings.Add("Starting items were previewed without a check of the game's events, so items that events give or take aren't listed.");
         }
         void Stats(string module, R0StatProfile? profile)
         {
@@ -211,7 +211,7 @@ public static class RandomizerPlans
     {
         RandomizerPlan? plan;
         try { plan = JsonSerializer.Deserialize<RandomizerPlan>(json, Json); }
-        catch (JsonException) { throw new EditException("This file is not a Randomizer plan."); }
+        catch (JsonException) { throw new EditException("This file isn't a Randomizer plan."); }
         if (plan is null || plan.Version != RandomizerPlan.CurrentVersion || plan.Locked is null)
             throw new EditException("This plan uses an unsupported format. Open it with a compatible Workshop version.");
         ValidateShape(plan);
@@ -230,7 +230,7 @@ public static class RandomizerPlans
         if (plan.Locked.Distinct().Count() != plan.Locked.Count) throw new EditException("A character is locked twice.");
         plan.StatBonuses?.Validate(); plan.GrowthRates?.Validate(); plan.StartingProficiency?.Validate(); plan.ProficiencyGrowth?.Validate();
         if (plan.StartingItems is null && plan.StatBonuses is null && plan.GrowthRates is null && plan.StartingProficiency is null && plan.ProficiencyGrowth is null)
-            throw new EditException("Enable at least one randomizer module.");
+            throw new EditException("Turn on at least one part of the Randomizer.");
         if (plan.StatBonuses is { Target: not R0StatTarget.PersonalBonuses }) throw new EditException("The stat bonus part must use a stat bonus profile.");
         if (plan.GrowthRates is { Target: not R0StatTarget.GrowthRates }) throw new EditException("The growth rate part must use a growth rate profile.");
         if (plan.StartingProficiency is { Target: not R0ProficiencyTarget.StartingProficiencies }) throw new EditException("The starting weapon level part must use a starting weapon level profile.");
@@ -248,7 +248,7 @@ public static class RandomizerPlans
         foreach (var selection in new[] { plan.Locked, plan.StartingItems?.UnitIds, plan.StatBonuses?.UnitIds,
                      plan.GrowthRates?.UnitIds, plan.StartingProficiency?.UnitIds, plan.ProficiencyGrowth?.UnitIds })
             if (selection is not null && selection.Any(id => !ids.Contains(id)))
-                throw new EditException("A character in the plan is not on this disc.");
+                throw new EditException("A character in the plan isn't on this disc.");
     }
 
     /// <summary>
@@ -317,7 +317,7 @@ public static class RandomizerPlans
             if (!after.Any(s => s.Viable)) continue; // reported as a problem instead
             string name = session.Disc.Characters.First(c => c.Id == group.Key).Name;
             foreach (var slot in after.Where(s => !s.Viable && s.Use != LoadoutUse.Other && before.TryGetValue(s.Slot, out var was) && was.Viable))
-                yield return $"{name}: {slot.Item} in slot {slot.Slot} could not be used ({slot.Reason}); other items still work.";
+                yield return $"{name}: {slot.Item} in slot {slot.Slot} couldn't be used ({slot.Reason}); other items still work.";
         }
     }
 }

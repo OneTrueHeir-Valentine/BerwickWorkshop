@@ -17,7 +17,7 @@ public sealed record ProjectReview(IReadOnlyList<ChangeEntry> Changes, IReadOnly
         int untested = changes.Count(c => c.File != "Project only" && c.Evidence?.Experimental == true);
         if (untested > 0)
             issues.Add(new("Warning", "research-provenance",
-                $"{untested} change entries retain experimental or untested provenance. Review game effects separately; this does not prove English or Japanese gameplay acceptance."));
+                $"{untested} changes are experimental or untested. Check them in game; this review doesn't prove they work on either disc."));
         IReadOnlyList<DiscPatch> patches = [];
         try
         {

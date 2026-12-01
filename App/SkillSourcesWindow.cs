@@ -15,7 +15,7 @@ public sealed class SkillSourcesWindow : Window
         ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var layout = new DockPanel { Margin = new(16) };
         var options = new StackPanel(); DockPanel.SetDock(options, Dock.Top); layout.Children.Add(options);
-        options.Children.Add(new TextBlock { Text = "Starting records and optional meal scenario. This is not a live skill eligibility check.", TextWrapping = TextWrapping.Wrap, Margin = new(0,0,0,8) });
+        options.Children.Add(new TextBlock { Text = "Starting records, plus an optional meal. This doesn't check who has the skill in a running game.", TextWrapping = TextWrapping.Wrap, Margin = new(0,0,0,8) });
         var meals = new List<MealChoice> { new(null,"No selected meal") };
         meals.AddRange(session.Disc.DishBytes.Keys.Order().Select(id => new MealChoice(id,DishData.Name(id))));
         var meal = new ComboBox { ItemsSource = meals, DisplayMemberPath = nameof(MealChoice.Name), Margin = new(0,0,0,8), SelectedIndex = 0 };

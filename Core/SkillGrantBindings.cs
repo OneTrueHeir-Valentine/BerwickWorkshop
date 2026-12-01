@@ -8,7 +8,7 @@ public static class SkillGrantBindings
     public static IReadOnlyList<SkillGrantBinding> All { get; } = Array.AsReadOnly(new SkillGrantBinding[]
     {
         new("Food", 10, "Counter", "Named native food effect"),
-        new("Food", 29, "Counter", "Named native food effect; separate code"),
+        new("Food", 29, "Counter", "A food effect with its own code"),
         new("Food", 30, "Vantage", "Named native food effect"),
         new("Food", 31, "Arrowbane", "Named native food effect"),
         new("Food", 32, "Magicbane", "Named native food effect"),
@@ -31,7 +31,7 @@ public static class SkillGrantBindings
     /// <summary>Native enumeration at 0x0017D100 visits three banks of 30 positions, skipping the reserved two bits in each stored word.</summary>
     public static uint QueryMaskForEnumerationIndex(int index)
     {
-        if (index < 0 || index >= 90) throw new EditException("Choose a native skill position from 0 to 89.");
+        if (index < 0 || index >= 90) throw new EditException("Choose a skill number from 0 to 89.");
         return QueryMaskForPersonalBit(index / 30 * 32 + index % 30);
     }
 

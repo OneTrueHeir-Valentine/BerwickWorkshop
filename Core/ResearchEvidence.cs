@@ -43,8 +43,8 @@ public sealed record ChangeEvidence(
                 ? EvidenceBinding.ExperimentalBound : EvidenceBinding.Bound,
             EvidenceAcceptance.Untested,
             kind == "Promotion"
-                ? "Source-bound promotion field; this project's changed value has not been accepted in both games."
-                : "Project change mapped to a source record; edited behavior is not game-accepted.");
+                ? "Source-bound promotion field; this project's changed value hasn't been accepted in both games."
+                : "Project change mapped to a source record; edited behavior isn't game-accepted.");
 }
 
 public sealed record ProjectEvidence(string Table, int Id, string Key, ChangeEvidence Status);

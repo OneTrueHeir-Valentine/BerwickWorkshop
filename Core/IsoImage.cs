@@ -14,7 +14,7 @@ public sealed class IsoImage : IDisposable
     {
         this.stream = stream;
         if (!stream.CanRead || !stream.CanSeek || stream.Length < 17 * 2048)
-            throw new InvalidDataException("This file is not a complete ISO image.");
+            throw new InvalidDataException("This file isn't a complete ISO image.");
         var header = ReadRange(16 * 2048, 2048, 2048);
         if (header[0] != 1 || header[6] != 1 || Encoding.ASCII.GetString(header, 1, 5) != "CD001")
             throw new InvalidDataException("Open an uncompressed ISO image of Berwick Saga.");
@@ -37,7 +37,7 @@ public sealed class IsoImage : IDisposable
             var r = directory.AsSpan(p, length);
             int nameLength = r[32];
             if (nameLength == 0 || 33 + nameLength > length || r[1] != 0 || (r[25] & 0x80) != 0 || r[26] != 0 || r[27] != 0)
-                throw new InvalidDataException("This disc directory format is not supported.");
+                throw new InvalidDataException("This disc directory format isn't supported.");
             long offset = Number(r, 2) * 2048, size = Number(r, 10);
             CheckRange(offset, size);
             if ((r[25] & 2) == 0)
@@ -76,7 +76,7 @@ public sealed class IsoImage : IDisposable
     public byte[] ReadFile(string name, int limit)
     {
         var entry = Entries.FirstOrDefault(e => e.Name.Equals(name.Split(';')[0], StringComparison.OrdinalIgnoreCase));
-        if (entry is null) throw new InvalidDataException($"The disc does not contain {name}.");
+        if (entry is null) throw new InvalidDataException($"The disc doesn't contain {name}.");
         return ReadRange(entry.Offset, entry.Length, limit);
     }
     public void Dispose() => stream.Dispose();

@@ -59,7 +59,7 @@ public sealed record LoadoutSlot(int Slot, int ItemId, string Item, LoadoutUse U
 
     public string Reason => Use switch
     {
-        LoadoutUse.ClassCannotUse => "the class cannot use this weapon type",
+        LoadoutUse.ClassCannotUse => "the class can't use this weapon type",
         LoadoutUse.NoAmmunition => "no ammunition for it is carried",
         _ => "",
     };

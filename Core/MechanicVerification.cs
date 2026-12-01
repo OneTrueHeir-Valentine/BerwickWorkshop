@@ -10,14 +10,14 @@ public sealed record MechanicVerificationStatus(
     {
         VerificationClassification.Experimental => "Experimental",
         VerificationClassification.StaticallyVerified => "Statically verified",
-        VerificationClassification.GameplayVerified => "Gameplay verified in an earlier candidate (selected settings)",
-        _ => "Verification not reviewed"
+        VerificationClassification.GameplayVerified => "Tested in game in an earlier build (some settings)",
+        _ => "Not checked"
     };
 
     public string Description => (ExportTested ? Label + " · Export tested" : Label) +
         (PriorGameplayReported && Classification != VerificationClassification.GameplayVerified
-            ? ". Earlier in-game confirmation reported; specific settings not documented." : "") +
-        (CombinedGameplayVerified ? ". Combined gameplay verified." : ". Combined gameplay verification pending.");
+            ? ". Reported as working in game earlier; which settings wasn't recorded." : "") +
+        (CombinedGameplayVerified ? ". Tested together in game." : ". Not tested together in game yet.");
 }
 
 public static class MechanicVerification

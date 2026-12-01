@@ -196,7 +196,7 @@ public static partial class GameRules
             int low = (int)(words[0] & 0xFFFF), high = (int)(words[1] & 0xFFFF);
             return low <= high && high <= 100 ? RangeSetting(low, high) : null;
         },
-        check: s => RangeHigh(s) > 100 ? "The Focus Chant attack bonus can be at most 100%." : RangeLow(s) > RangeHigh(s) ? "The low value of the Focus Chant attack bonus cannot be higher than the high value." : null);
+        check: s => RangeHigh(s) > 100 ? "The Focus Chant attack bonus can be at most 100%." : RangeLow(s) > RangeHigh(s) ? "The low value of the Focus Chant attack bonus can't be higher than the high value." : null);
 
     private static GameRule CriticalDamage() => new(13, "criticalBonus", "Critical hit bonus damage",
         "Extra damage on a critical hit, picked at random between these two numbers. Default: 10 to 20.",
@@ -210,7 +210,7 @@ public static partial class GameRules
             int low = (int)(words[0] & 0xFFFF), high = (int)(words[1] & 0xFFFF);
             return low <= high && high <= 99 ? RangeSetting(low, high) : null;
         },
-        check: s => RangeHigh(s) > 99 ? "Critical hit bonus damage can be at most 99." : RangeLow(s) > RangeHigh(s) ? "The low value of the critical hit bonus cannot be higher than the high value." : null);
+        check: s => RangeHigh(s) > 99 ? "Critical hit bonus damage can be at most 99." : RangeLow(s) > RangeHigh(s) ? "The low value of the critical hit bonus can't be higher than the high value." : null);
 
     private static GameRule Step(int id, string key, string name, string description, int normal, uint address, bool confirmed) =>
         new(id, key, name, description, RuleKind.Limit, 0, 50, normal, null, [Immediate(address, T1, 0, 50)], confirmed);
@@ -331,7 +331,7 @@ public static partial class GameRules
         ["Mug+"] = "Like Mug, but it can also take equipped items while the unit has steals left. The chance is the unit's level divided by 10, plus this base, plus item bonuses. A unit with Mug+ starts each map with 2 steals, shared with Steal and Robbery. Default: 3.",
         ["Robbery"] = "On defeating an enemy at close range, the unit may take its items. The chance and range can both be changed. A unit with Robbery starts each map with 3 steals, shared with Steal and Mug+. Defaults: 25%, range 0 to 1.",
         ["Maim"] = "Raises the chance of crippling when it activates. A higher activation chance doesn't guarantee a cripple.",
-        ["Celerity"] ="A unit with Celerity adds this many hexes to its move while on foot; mounted units, wyvern riders included, do not get it. The game adds 1. Mounted units set to Bonus too gives it to mounted units as well.",
+        ["Celerity"] ="A unit with Celerity adds this many hexes to its move while on foot; mounted units, wyvern riders included, don't get it. The game adds 1. Mounted units set to Bonus too gives it to mounted units as well.",
         ["Slow Start"] = "Hexes taken off the unit's move, mounted or on foot. Default: 1.",
         ["Critical"] = "Adds the unit's level to its critical chance. You can make it twice or four times the level, half of it, or nothing.",
         ["Paragon"] = "Experience bonus while the unit is at or below the level limit. Default: 20% through level 10.",
@@ -883,9 +883,9 @@ public static partial class GameRules
         { Group = HitCriticalGroup, Short = "Critical counts weapon level above" },
         // The Critical skill adds the unit's level (addu at 0x00179488, then an empty slot); a shift first scales it.
         // Damage below 1 becomes 0 (daddu s5,zero,zero at 0x0022AEC4); 1 makes every hit that lands deal at least 1.
-        new GameRule(107, "minimumDamage", "Damage when attack does not get past defense", "", RuleKind.Choice, 0, 1, 0, ["No damage", "1 damage"],
+        new GameRule(107, "minimumDamage", "Damage when attack doesn't get past defense", "", RuleKind.Choice, 0, 1, 0, ["No damage", "1 damage"],
             [new RuleSite(0x0022AEC4, s => s == 0 ? 0x0000A82Du : 0x24150001u, w => w == 0x0000A82Du ? 0 : w == 0x24150001u ? 1 : null)], confirmed: true)
-        { Group = DamageGroup, Short = "When attack does not beat defense" },
+        { Group = DamageGroup, Short = "When attack doesn't beat defense" },
         // Knives leave the stat out of attack and add a random amount from 0 up to it in battle (stat at 0x00227100, roll at 0x00227110).
         new GameRule(108, "knifeStat", "Stat knives add", "", RuleKind.Choice, 0, StatNames.Length - 1, 0, StatNames,
             [new RuleSite(0x00227100, s => Jal(PlainStatFunctions[s]), w => Array.FindIndex(PlainStatFunctions, f => Jal(f) == w) is var k and >= 0 ? k : null)], confirmed: true)

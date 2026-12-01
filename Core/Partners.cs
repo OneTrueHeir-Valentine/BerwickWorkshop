@@ -66,8 +66,8 @@ public static class PartnerData
         {
             int partner = values.TryGetValue(PartnerKey(slot), out int p) ? p : 0;
             if (partner == 0) continue;
-            if (!ids.Contains(partner)) return $"Partner {slot + 1} is not a character.";
-            if (values.TryGetValue("character", out int self) && partner == self) return "A character cannot be their own partner.";
+            if (!ids.Contains(partner)) return $"Partner {slot + 1} isn't a character.";
+            if (values.TryGetValue("character", out int self) && partner == self) return "A character can't be their own partner.";
             if (!chosen.Add(partner)) return "Each partner can be listed only once.";
         }
         return "";
@@ -123,7 +123,7 @@ public static class BagData
         int count = values.TryGetValue("bagCount", out int c) ? c : 0;
         for (int slot = count; slot < MaxSlots; slot++)
             if ((values.TryGetValue(ItemKey(slot), out int item) && item != 0) || (values.TryGetValue(UsesKey(slot), out int uses) && uses != 0))
-                return $"This bag holds {count} items on the disc, and more cannot be added.";
+                return $"This bag holds {count} items on the disc, and more can't be added.";
         return "";
     }
 }

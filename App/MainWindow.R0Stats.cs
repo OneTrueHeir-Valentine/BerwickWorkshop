@@ -43,7 +43,7 @@ public partial class MainWindow
         panel.Children.Add(mode);
         var methodHelp = Explanation(""); panel.Children.Add(methodHelp);
         panel.Children.Add(Heading("What to change"));
-        var target = Labeled(new ComboBox { ItemsSource = new[] { "Growth rates (level-up chances)", "Starting stat bonuses (personal contribution)" },
+        var target = Labeled(new ComboBox { ItemsSource = new[] { "Growth rates (chances on level up)", "Starting stat bonuses (personal contribution)" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) });
         panel.Children.Add(target);
         var interpretation = Explanation("");
@@ -71,7 +71,7 @@ public partial class MainWindow
         var advancedPanel = new StackPanel();
         advancedPanel.Children.Add(Heading("Redistribution attempts (1 to 256)"));
         var attempts = Text("24"); advancedPanel.Children.Add(attempts);
-        advancedPanel.Children.Add(Explanation("How many times to try moving points between the selected stats. More attempts do not guarantee more change. The limit above still applies."));
+        advancedPanel.Children.Add(Explanation("How many times to try moving points between the selected stats. More attempts don't guarantee more change. The limit above still applies."));
         var advanced = new Expander { Header = "Advanced redistribution settings", Content = advancedPanel };
         panel.Children.Add(advanced);
         void ExplainSettings()
@@ -79,16 +79,16 @@ public partial class MainWindow
             bool growth = target.SelectedIndex == 0;
             bool budget = mode.SelectedIndex == 1;
             bool legacy = growth && storedPoints.Visibility == Visibility.Visible && storedPoints.IsChecked == true;
-            methodHelp.Text = budget ? "Moves points between two or more selected stats for each character. Their combined total stays the same. This is not a guarantee of equal combat strength."
+            methodHelp.Text = budget ? "Moves points between two or more selected stats for each character. Their combined total stays the same. This isn't a guarantee of equal combat strength."
                 : "Each selected stat can increase or decrease separately, within the limit you set. The total can change.";
-            interpretation.Text = !growth ? "A personal bonus is the character's contribution to a stat, added to the class base. Changing it is not the same as directly setting the final displayed stat."
-                : legacy ? "Growth rates determine how stats improve on level-up. This loaded profile changes Mind in stored points: the game halves the stored Mind value, so two stored points make one percentage point."
-                : "Growth rates determine how stats improve on level-up. Changing a 25% growth to 35% adds 10 percentage points. Mind is shown and changed as the percentage the game uses.";
+            interpretation.Text = !growth ? "A personal bonus is the character's contribution to a stat, added to the class base. Changing it isn't the same as directly setting the final displayed stat."
+                : legacy ? "Growth rates decide how stats go up on level up. This loaded profile changes Mind in stored points: the game halves the stored Mind value, so two stored points make 1%."
+                : "Growth rates decide how stats go up on level up. Changing a 25% growth to 35% adds 10. Mind is shown and changed as the percentage the game uses.";
             limitHeading.Text = growth
-                ? (legacy ? "Maximum growth change (1 to 63 stored points)" : "Maximum growth change (1 to 63 percentage points)")
+                ? (legacy ? "Maximum growth change (1 to 63 stored points)" : "Largest growth change (1 to 63%)")
                 : "Maximum bonus change (1 to 63 points)";
             limitHelp.Text = !growth ? "With a limit of 3, a personal bonus of 5 may become 2 to 8, within the game's limits."
-                : legacy ? "With a limit of 10, a 25% growth may become 15% to 35%, within the game's limits. For Mind the limit counts stored points, so 10 is at most 5 percentage points."
+                : legacy ? "With a limit of 10, a 25% growth may become 15% to 35%, within the game's limits. For Mind the limit counts stored points, so 10 is at most 5%."
                 : "With a limit of 10, a 25% growth may become 15% to 35%, within the game's limits.";
             advanced.Visibility = budget ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -161,7 +161,7 @@ public partial class MainWindow
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EditException or FormatException or OverflowException)
             { error.Text = ex.Message + " Choose a new filename if the profile already exists."; }
         };
-        panel.Children.Add(Explanation("Saving a profile keeps your settings for another run; it does not apply changes to the project."));
+        panel.Children.Add(Explanation("Saving a profile keeps your settings for another run; it doesn't apply changes to the project."));
         profileActions.Children.Add(load); profileActions.Children.Add(save); panel.Children.Add(profileActions);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button { Content = "Close", Margin = new Thickness(0, 0, 10, 5) };
@@ -184,8 +184,8 @@ public partial class MainWindow
                 var header = Explanation($"{preview.Changes.Count} {(growth ? "growth rate" : "personal bonus")} changes for "
                     + $"{preview.Changes.Select(c => c.UnitId).Distinct().Count()} characters. Nothing has been applied. "
                     + (preview.Profile.Mode == R0StatAlgorithm.BudgetRedistribution
-                        ? (legacy ? "Selected stored totals stay the same; this does not guarantee equal gameplay strength."
-                            : "Each character's selected total stays the same; this does not guarantee equal gameplay strength.")
+                        ? (legacy ? "Selected stored totals stay the same; this doesn't guarantee equal gameplay strength."
+                            : "Each character's selected total stays the same; this doesn't guarantee equal gameplay strength.")
                         : "Each selected value was varied within the chosen limit."));
                 DockPanel.SetDock(header, Dock.Top); pane.Children.Add(header);
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };

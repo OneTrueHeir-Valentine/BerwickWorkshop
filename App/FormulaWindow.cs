@@ -70,7 +70,7 @@ public sealed class FormulaWindow : Window
                 {
                     int original = session.OriginalValue(EditSession.Rules, id, r.Key), current = session.Value(EditSession.Rules, id, r.Key);
                     rule = $" Rule “{r.Name}”: original {r.Describe(original)}, project {r.Describe(current)}{(original == current ? "" : " (changed)")}.";
-                    if (r.ExperimentalEditor) rule += " Experimental; gameplay verification pending.";
+                    if (r.ExperimentalEditor) rule += " Experimental; not tested in game yet.";
                 }
                 else rule = $" Rule “{r.Name}”: unavailable for this disc.";
             }

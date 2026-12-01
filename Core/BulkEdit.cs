@@ -200,7 +200,7 @@ public static class BulkEdit
         }
         bool special = recipe.Selection.IncludeSpecial;
         if (recipe.Table == EditSession.Classes)
-            warnings.Add("Class changes affect every unit using the selected classes, not just one character or battle. Stored limits do not establish safe effective stats.");
+            warnings.Add("Class changes affect every unit using the selected classes, not just one character or battle. Stored limits don't establish safe effective stats.");
         if (recipe.Table == EditSession.ArmyUnits)
             warnings.AddRange(ArmyUseWarnings(session, named.Except(excluded)));
 
@@ -212,7 +212,7 @@ public static class BulkEdit
             if (excluded.Contains(id)) { skipped.Add(new(id, name, "Excluded by the recipe.")); continue; }
             if (items && (session.EditedItem(id).IsUnused || BulkGroups.IsBrokenPlaceholder(session, id)))
             {
-                string what = session.EditedItem(id).IsUnused ? "a spare record that the game does not use" : "the broken form of a weapon or shield, not equipment to use";
+                string what = session.EditedItem(id).IsUnused ? "a spare record that the game doesn't use" : "the broken form of a weapon or shield, not equipment to use";
                 if (!named.Contains(id) && !recipe.Selection.IncludeUnused) { skipped.Add(new(id, name, $"Left out: {what}.")); continue; }
                 warnings.Add($"{name} (item {id}) is {what}.");
             }
@@ -272,9 +272,9 @@ public static class BulkEdit
         var fresh = Preview(session, preview.Recipe);
         if (!fresh.Rows.SequenceEqual(preview.Rows) || !fresh.Skipped.SequenceEqual(preview.Skipped) ||
             !fresh.Warnings.SequenceEqual(preview.Warnings) || !fresh.Edits.SequenceEqual(preview.Edits))
-            throw new EditException("The project changed after this preview was made, or the preview does not match its recipe. Preview the recipe again before applying it.");
+            throw new EditException("The project changed after this preview was made, or the preview doesn't match its recipe. Preview the recipe again before applying it.");
         if (fresh.BlockedRecords > 0)
-            throw new EditException("Some records cannot take this change. Exclude them or change the recipe, then preview again.");
+            throw new EditException("Some records can't take this change. Exclude them or change the recipe, then preview again.");
         return fresh.Edits.Count > 0 && session.Apply(fresh.Edits);
     }
 
@@ -316,10 +316,10 @@ public static class BulkEdit
     {
         SavedSelection? saved;
         try { saved = JsonSerializer.Deserialize<SavedSelection>(json, Json); }
-        catch (JsonException) { throw new EditException("This file is not a saved selection."); }
+        catch (JsonException) { throw new EditException("This file isn't a saved selection."); }
         if (saved is null || saved.Version != 1 || saved.Selection is null || saved.Selection.Ids is null || saved.Selection.ItemTypes is null ||
             saved.Selection.Groups is null || saved.Selection.Excluded is null || !SupportedFields.ContainsKey(saved.Table ?? ""))
-            throw new EditException("This saved selection is incomplete or was made by a version that this one cannot read.");
+            throw new EditException("This saved selection is incomplete or was made by a version that this one can't read.");
         return saved;
     }
 
@@ -327,11 +327,11 @@ public static class BulkEdit
     {
         BulkRecipe? recipe;
         try { recipe = JsonSerializer.Deserialize<BulkRecipe>(json, Json); }
-        catch (JsonException) { throw new EditException("This file is not a bulk edit recipe."); }
+        catch (JsonException) { throw new EditException("This file isn't a bulk edit recipe."); }
         if (recipe is { Version: 1 })
-            throw new EditException("This is a version 1 bulk edit recipe from an early test build. Steps in version 2 are worked out together and only the final value is checked, so the old recipe cannot be read as it is. Make the recipe again with the same records and steps, and preview it before applying.");
+            throw new EditException("This is a version 1 bulk edit recipe from an early test build. Steps in version 2 are worked out together and only the final value is checked, so the old recipe can't be read as it is. Make the recipe again with the same records and steps, and preview it before applying.");
         if (recipe is null || recipe.Version != BulkRecipe.CurrentVersion)
-            throw new EditException("This recipe was made by a version that this one cannot read.");
+            throw new EditException("This recipe was made by a version that this one can't read.");
         if (recipe.Selection is null || recipe.Steps is null || recipe.Selection.Ids is null || recipe.Selection.ItemTypes is null ||
             recipe.Selection.Groups is null || recipe.Selection.Excluded is null || string.IsNullOrEmpty(recipe.Schema) ||
             recipe.Steps.Any(step => step is null))
@@ -347,10 +347,10 @@ public static class BulkEdit
 
     public static void ValidateRecipe(EditSession session, BulkRecipe recipe)
     {
-        if (recipe.Version != BulkRecipe.CurrentVersion) throw new EditException("This recipe was made by a version that this one cannot read.");
-        if (recipe.Table is not { } table || !SupportedFields.TryGetValue(table, out var allowed)) throw new EditException("Bulk edits do not support this table yet.");
+        if (recipe.Version != BulkRecipe.CurrentVersion) throw new EditException("This recipe was made by a version that this one can't read.");
+        if (recipe.Table is not { } table || !SupportedFields.TryGetValue(table, out var allowed)) throw new EditException("Bulk edits don't support this table yet.");
         if (!string.IsNullOrEmpty(recipe.Schema) && recipe.Schema != Schema(table))
-            throw new EditException("This recipe was made for fields or groups that have changed since (for example how groups treat personal weapons and items with their own range), so it is not applied. Load its selection and steps into a new recipe, check the preview, and save it again.");
+            throw new EditException("This recipe was made for fields or groups that have changed since (for example how groups treat personal weapons and items with their own range), so it isn't applied. Load its selection and steps into a new recipe, check the preview, and save it again.");
         if (recipe.Steps.Count == 0) throw new EditException("The recipe has no changes.");
         if (!Enum.IsDefined(recipe.Rounding)) throw new EditException("The recipe has an unknown rounding option.");
         var s = recipe.Selection;
@@ -358,26 +358,26 @@ public static class BulkEdit
         ValidateSelection(session, table, s);
         foreach (var step in recipe.Steps)
         {
-            if (step is null || !allowed.Contains(step.Field)) throw new EditException("The recipe contains an unsupported field.");
+            if (step is null || !allowed.Contains(step.Field)) throw new EditException("The recipe has a field Bulk edit doesn't know.");
             if (!Enum.IsDefined(step.Operation)) throw new EditException("The recipe has an unknown operation.");
             var field = session.Table(table).Field(step.Field);
             if ((field.Choices is not null || field.IsFlag) && step.Operation != BulkOperation.Set)
                 throw new EditException($"{field.Label} is a choice, so it can only be set.");
             if (step.Operation == BulkOperation.Clamp && (step.Upper is not { } upper || upper < step.Amount))
-                throw new EditException($"The limits for {field.Label} need a lowest value that is not above the highest.");
+                throw new EditException($"The limits for {field.Label} need a lowest value that isn't above the highest.");
         }
     }
 
     public static void ValidateSelection(EditSession session, string table, BulkSelection s)
     {
-        if (table is null || !SupportedFields.ContainsKey(table)) throw new EditException("Bulk edits do not support this table yet.");
+        if (table is null || !SupportedFields.ContainsKey(table)) throw new EditException("Bulk edits don't support this table yet.");
         if ((s.ItemTypes.Count > 0 || s.Groups.Count > 0) && table != EditSession.Items) throw new EditException("Only items can be selected by type or group.");
         foreach (string type in s.ItemTypes)
             if (!ItemDecoder.Types.Contains(type, StringComparer.OrdinalIgnoreCase)) throw new EditException($"There is no item type called \"{type}\".");
         foreach (string group in s.Groups)
             if (!BulkGroups.All.Contains(group)) throw new EditException($"There is no item group called \"{group}\".");
         foreach (int id in s.Ids.Concat(s.Excluded))
-            if (!session.Table(table).Records.ContainsKey(id)) throw new EditException($"Record {id} is not in this table.");
+            if (!session.Table(table).Records.ContainsKey(id)) throw new EditException($"Record {id} isn't in this table.");
     }
 
     private static string RecordName(EditSession session, string table, int id) => table switch
@@ -437,7 +437,7 @@ public static class BulkEdit
         if (unresolved > 0) yield return $"Starting stats unknown for {unresolved} affected records without a decoded class.";
         if (suspect > 0)
         {
-            yield return $"Review {suspect} starting-stat estimates below {(suspect == 1 ? "a normal minimum" : "normal minima")} (HP 1; other stats 0). Native clamping is not established.";
+            yield return $"Review {suspect} starting-stat estimates below {(suspect == 1 ? "a normal minimum" : "normal minima")} (HP 1; other stats 0). Whether the game caps these isn't confirmed.";
             foreach (var example in examples) yield return example;
             if (suspect > examples.Count) yield return $"{suspect - examples.Count} more estimates below those minima.";
         }
@@ -446,7 +446,7 @@ public static class BulkEdit
     // The event catalogue establishes army-level references, not every individual unit's actual appearance.
     private static IReadOnlyList<string> ArmyUseWarnings(EditSession session, IEnumerable<int> ids)
     {
-        var warnings = new List<string> { "Army edits change records wherever they are used, including reinforcements. They are not limited to one map. Stored limits do not establish safe effective stats." };
+        var warnings = new List<string> { "Army edits change records wherever they are used, including reinforcements. They aren't limited to one map. Stored limits don't establish safe effective stats." };
         var selected = ids.ToHashSet();
         if (selected.Count == 0) return warnings;
         BattlePlacementReferences? references = null;
@@ -457,7 +457,7 @@ public static class BulkEdit
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EditException or InvalidDataException)
         {
-            warnings.Add("Battle references could not be read; other uses are unknown.");
+            warnings.Add("Battle references couldn't be read; other uses are unknown.");
         }
         foreach (var army in session.Disc.Armies.Where(a => a.Units.Any(u => selected.Contains(u.Key))).OrderBy(a => a.Id))
         {

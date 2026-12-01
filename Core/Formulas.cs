@@ -100,7 +100,7 @@ public static partial class Formulas
             new("Shield accuracy", FormulaTermKind.Input, "%", "As the Items page shows it."),
             new("Accuracy contribution", FormulaTermKind.Editable, "", "Scales the accuracy part on its own. Experimental.", ShieldAccuracyTerm),
             new("Shield level contribution", FormulaTermKind.Editable, "", "Include or leave out the shield level. Experimental.", ShieldProficiencyTerm),
-            new("Shield level", FormulaTermKind.Input, "levels", "The unit's level with that shield size. A shield counts only when it is not broken and the class can use the size."),
+            new("Shield level", FormulaTermKind.Input, "levels", "The unit's level with that shield size. A shield counts only when it isn't broken and the class can use the size."),
             new("Whole levels only", FormulaTermKind.Unknown, "", "Levels are stored in tenths. The calculator drops the tenths; the game's exact rounding isn't confirmed."),
             new("Shieldfaire", FormulaTermKind.Editable, "%", "Added with the Shieldfaire skill. Default: 18.", ShieldfaireRule),
             new("Shield block mode", FormulaTermKind.Editable, "", "Normal rolls against the chance. Always and Never fix the result, but only when a block roll would happen.", ShieldBlockRule),

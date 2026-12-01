@@ -147,7 +147,7 @@ public static class PromotionCatalogueTests
                     || !Gate(373).Contains("AND"))
                     throw new Exception("Christine's caller mission condition was lost.");
                 foreach (var e in new[] {377,401,402})
-                    if (!Gate(e).Contains("quest 84 is not offered"))
+                    if (!Gate(e).Contains("quest 84 isn't offered"))
                         throw new Exception($"Quest-history condition missing from caller {e}.");
                 foreach (var e in new[] {378,379,380})
                     if (!Gate(e).Contains("No additional outer predicate"))
@@ -240,7 +240,7 @@ public static class PromotionCatalogueTests
                 var toggle = original.OtherClassChanges[0];
                 if (toggle.Character != "Owen" || toggle.Mechanism != "Convert"
                     || toggle.WriteAllowed
-                    || !toggle.Evidence.Contains("not yet been traced"))
+                    || !toggle.Evidence.Contains("yet been traced"))
                     throw new Exception("Owen's reference-only class toggle was misclassified or exposed for editing.");
                 if (original.OtherClassChanges.Count(x => x.EvidenceLabel == "Partially traced") != (profile.Name == "English v2.3" ? 1 : 2)
                     || original.OtherClassChanges.Skip(1).Any(x => x.WriteAllowed))

@@ -36,7 +36,7 @@ public static class Deployment
     /// <summary>The map file with its deployment slots replaced by the record's.</summary>
     public static byte[] Write(ReadOnlySpan<byte> map, ReadOnlySpan<byte> record)
     {
-        if (map.Length < PlacementY + Slots || record.Length != RecordLength) throw new EditException("The map file is not in the expected layout.");
+        if (map.Length < PlacementY + Slots || record.Length != RecordLength) throw new EditException("The map file isn't in the expected layout.");
         var copy = map.ToArray();
         record[..Slots].CopyTo(copy.AsSpan(PlacementX));
         record[Slots..].CopyTo(copy.AsSpan(PlacementY));
@@ -90,7 +90,7 @@ public static class Deployment
     {
         int command = -1;
         for (int c = 0; c < names.Count; c++) if (names[c] == LimitCommand) { command = c; break; }
-        if (command < 0) throw new EditException("This disc's script commands do not include the deployment limit.");
+        if (command < 0) throw new EditException("This disc's script commands don't include the deployment limit.");
         var lines = ScriptLines.Lines(ScriptParser.Parse(decoded), names);
         if (lines.Count == 0) throw new EditException("The battle's opening event is empty.");
         return ScriptLines.InsertAfter(decoded, lines[0].Path, ScriptLines.Command(command, limit.ToString(System.Globalization.CultureInfo.InvariantCulture)));
@@ -137,7 +137,7 @@ public static class Placement
 
     public static byte[] Write(ReadOnlySpan<byte> map, ReadOnlySpan<byte> record)
     {
-        if (map.Length < PlacementY + Slots * (FirstGroup + Groups) || record.Length != RecordLength) throw new EditException("The map file is not in the expected layout.");
+        if (map.Length < PlacementY + Slots * (FirstGroup + Groups) || record.Length != RecordLength) throw new EditException("The map file isn't in the expected layout.");
         var copy = map.ToArray();
         record[..Half].CopyTo(copy.AsSpan(PlacementX + FirstGroup * Slots));
         record[Half..].CopyTo(copy.AsSpan(PlacementY + FirstGroup * Slots));

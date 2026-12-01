@@ -121,8 +121,8 @@ public partial class MainWindow
         }
         OtherClassChangeGrid.ItemsSource = catalogue.OtherClassChanges;
         OtherClassChangeStatus.Text = catalogue.OriginalSourceVerified
-            ? "Other class changes (read-only)."
-            : "Open a verified original ISO to view these class changes.";
+            ? "Other class changes (view only)."
+            : "Open an original ISO to see these class changes.";
         PromotionSourceText.Text = catalogue.SourceDescription
             + (session?.ChangeCount > 0 && catalogue.OriginalSourceVerified
                 ? " Editable fields show your project settings. Original requirements are listed separately."
@@ -133,7 +133,7 @@ public partial class MainWindow
             ? $"{promotionRows.Count} known promotions"
             : "Original promotion requirements are unavailable for this disc.";
         PromotionCoverageText.Text = catalogue.OriginalSourceVerified
-            ? catalogue.StoryPaths.Count > 0 ? "Story promotions are read-only." : "Story promotions have not been catalogued for this edition."
+            ? catalogue.StoryPaths.Count > 0 ? "Story promotions can't be edited." : "Story promotions haven't been catalogued for this edition."
             : "";
         var shown = PromotionGrid.ItemsSource.Cast<PromotionPath>().ToList();
         PromotionGrid.SelectedItem = shown.FirstOrDefault(r => r.UnitId == prior)
@@ -180,7 +180,7 @@ public partial class MainWindow
         if (path.StoryPromotion)
         {
             AddSection(PromotionDetails, "Requirements");
-            AddText(PromotionDetails, "This story promotion cannot be edited yet.");
+            AddText(PromotionDetails, "This story promotion can't be edited yet.");
             foreach (var condition in path.KnownConditions) AddText(PromotionDetails, condition.Expression);
             AddSection(PromotionDetails, "What changes");
             foreach (var detail in path.KnownConsequences) AddText(PromotionDetails, detail);
@@ -192,8 +192,8 @@ public partial class MainWindow
         }
         AddSection(PromotionDetails, "Verification");
         AddText(PromotionDetails, path.Evidence == EvidenceLevel.Verified
-            ? "Promotion events identified. Full gameplay verification is pending."
-            : "Some promotion events have not been identified.");
+            ? "Promotion events found. Not fully tested in game yet."
+            : "Some promotion events haven't been identified.");
         if (path.Evidence != EvidenceLevel.Verified)
             AddText(PromotionDetails, "Additional requirements may apply. Test any changes in the game.");
         AddSection(PromotionDetails, "Original requirements");
@@ -206,10 +206,10 @@ public partial class MainWindow
             if (path.DestinationClassId == 160)
                 requirements = requirements.Replace("IF current class 231 THEN ", $"From {ClassName(231)}: ")
                     .Replace("; ELSE ", "\nFrom other classes: ").Replace(", including current class 158", "");
-            if (requirements.StartsWith("No additional proficiency test"))
-                requirements = "No additional proficiency requirement has been found";
+            if (requirements.StartsWith("No other weapon level check"))
+                requirements = "No other weapon level requirement was found";
             else if (requirements.StartsWith("Destination branch unverified"))
-                requirements = "The proficiency requirements for this class are not confirmed";
+                requirements = "The weapon level requirements for this class aren't confirmed";
             requirements = requirements.Replace("Effective derived Mind", "Effective Mind")
                 .Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or ")
                 .Replace("(", "").Replace(")", "");
@@ -218,7 +218,7 @@ public partial class MainWindow
         if (path.UnitId == 124)
         {
             AddText(PromotionDetails, "Chapter 10 must be complete. An additional story condition applies (see Technical notes).");
-            AddText(PromotionDetails, "Changing the campaign window alone will not remove the Chapter 10 requirement.");
+            AddText(PromotionDetails, "Changing the campaign window alone won't remove the Chapter 10 requirement.");
         }
         AddText(PromotionDetails, "These are minimum requirements. Story and recruitment conditions may also apply; see Technical notes.");
         AddPromotionClassComparison(path);
@@ -264,7 +264,7 @@ public partial class MainWindow
                 AddPair(details, "Item or horse-related events", string.Join(", ", native.RelatedItemEvents.Select(e => $"Event {e}")));
             AddText(details, native.ResearchNote);
             if (!native.ResolvedApplication)
-                AddText(details, "The event that applies this promotion has not been identified. Its address is read-only.");
+                AddText(details, "The event that applies this promotion hasn't been found, so its address can't be edited.");
         }
         AddSection(details, "Shared destination");
         AddText(details, "Known promotions to this class: " + string.Join(", ", path.ConfirmedDestinationUsers
@@ -276,6 +276,6 @@ public partial class MainWindow
         AddSection(details, "Unverified details");
         foreach (var unknown in path.UnresolvedConditions) AddText(details, unknown);
         AddSection(details, "Current save");
-        AddText(details, "Workshop does not read promotion eligibility from your save.");
+        AddText(details, "Workshop doesn't read promotion progress from your save.");
     }
 }

@@ -23,7 +23,7 @@ public sealed class TemporarySkillAssignments
             _ = SkillGrantBindings.QueryMaskForEnumerationIndex(grant.SkillPosition);
         }
         if (values.Select(x => x.SkillPosition).Distinct().Count() != values.Length)
-            throw new ArgumentException("A source cannot grant the same skill twice.");
+            throw new ArgumentException("A source can't grant the same skill twice.");
         if (values.Length == 0) active.Remove(source); else active[source] = values;
     }
 

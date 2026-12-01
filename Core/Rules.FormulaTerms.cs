@@ -25,7 +25,7 @@ public static partial class GameRules
     private static IEnumerable<GameRule> FormulaTermRules()
     {
         // Preserve the eligibility checks and calls, replacing only the accumulation of each term.
-        yield return ShieldTerm(252, "shieldChanceLevel", "Shield proficiency contribution", 0x00177E70);
+        yield return ShieldTerm(252, "shieldChanceLevel", "Shield level contribution", 0x00177E70);
         yield return ShieldAccuracyTerm();
         yield return MugLevelTerm(254, "Mug", "mugLevelTerm", [0x00227B3C, 0x00227B40, 0x00227B44], 2);
         yield return MugLevelTerm(255, "Mug+", "mug2LevelTerm", [0x0022DE30, 0x0022DE38, 0x0022DE3C], 3);
@@ -127,12 +127,12 @@ public static partial class GameRules
             [0x00621823u, 0x00021040u, 0x00431021u, 0x00021043u],
             [0x00621823u, 0x0000102Du, 0x00431021u, 0x00021043u],
         ];
-        return new(267, "parryProficiencyScale", "Parry proficiency scaling",
+        return new(267, "parryProficiencyScale", "Parry weapon level scaling",
             "Scales the weapon level before the bonus is added and halved. The weapon's own bonus is still added after. Experimental.",
             RuleKind.Choice, 0, words.Length-1, 0, ["Full (normal)", "Half", "Double", "Ignore"],
             Enumerable.Range(0,4).Select(i => new RuleSite(0x00177F54u+(uint)i*4,n=>words[n][i],_=>null)).ToArray(), false,
             decode: w=>Array.FindIndex(words,row=>row.SequenceEqual(w)) is var n && n>=0 ? n : null)
-        { Group="Parry", Short="Proficiency before halving", Section=SkillsSection };
+        { Group="Parry", Short="Weapon level before halving", Section=SkillsSection };
     }
 
     // The initializer creates the horse instance, sets HP using that instance, then checks the

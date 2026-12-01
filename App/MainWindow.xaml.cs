@@ -78,7 +78,7 @@ public partial class MainWindow : Window
         new IsoPatchesWindow(()=>
         {
             if(primary is null || session is null)return null;
-            if(!primary.IsVerifiedOriginal)throw new EditException("Open the verified original disc before making a patch from this project.");
+            if(!primary.IsVerifiedOriginal)throw new EditException("Open the original disc before making a patch from this project.");
             if(editing is not null)throw new EditException("Finish editing the open record before making a patch from this project.");
             if(session.ChangeCount==0)throw new EditException("Make a project change before creating a patch from the project.");
             return new PatchProject(primary.Path,primary.Sha256,Exporter.PatchesFor(session,primary),ProjectTitle,primary.Edition,session.ChangeCount);
@@ -106,7 +106,7 @@ public partial class MainWindow : Window
             if(closing)return false;
             if(asComparison)
             {
-                if(!result.Supported) { Notify("This disc is not a supported edition. The current comparison has been kept.");Status.Text="Comparison not changed";return false; }
+                if(!result.Supported) { Notify("This disc isn't a supported edition. The current comparison has been kept.");Status.Text="Comparison not changed";return false; }
                 comparison=result;
             }
             else
@@ -117,15 +117,15 @@ public partial class MainWindow : Window
                 CharacterSearch.Clear();CharacterDifferencesOnly.IsChecked=false;
                 ClassSearch.Clear();ClassDifferencesOnly.IsChecked=false;StartingClassesOnly.IsChecked=true;
                 view=result.Supported?(view is View.Characters or View.Randomizer or View.Classes or View.Promotions?view:View.Items):View.Disc;
-                if(!result.Supported) Notify("This image does not match a supported edition. Disc details are available, but item data has not been loaded.");
+                if(!result.Supported) Notify("This image doesn't match a supported edition. Disc details are available, but item data hasn't been loaded.");
             }
             RefreshDocument();Status.Text="Disc checked. No files changed.";return true;
         }
         catch(OperationCanceledException) { if(!closing)Status.Text="Canceled. No files changed.";return false; }
-        catch(InvalidDataException ex) { if(!closing){Notify(ex.Message);Status.Text="Disc could not be opened";}return false; }
-        catch(UnauthorizedAccessException) { if(!closing){Notify("This file could not be opened. Choose a disc image you have permission to read.");Status.Text="Disc could not be opened";}return false; }
-        catch(IOException) { if(!closing){Notify("The disc could not be read. Check that the file is available and is not being changed by another program.");Status.Text="Disc could not be opened";}return false; }
-        catch(Exception) { if(!closing){Notify("The disc could not be opened. Try another ISO image.");Status.Text="Disc could not be opened";}return false; }
+        catch(InvalidDataException ex) { if(!closing){Notify(ex.Message);Status.Text="Disc couldn't be opened";}return false; }
+        catch(UnauthorizedAccessException) { if(!closing){Notify("This file couldn't be opened. Choose a disc image you have permission to read.");Status.Text="Disc couldn't be opened";}return false; }
+        catch(IOException) { if(!closing){Notify("The disc couldn't be read. Check that the file is available and isn't being changed by another program.");Status.Text="Disc couldn't be opened";}return false; }
+        catch(Exception) { if(!closing){Notify("The disc couldn't be opened. Try another ISO image.");Status.Text="Disc couldn't be opened";}return false; }
         finally { loading=null;if(!closing){SetBusy(false);NavigationPageChanged();} }
     }
     private void SetBusy(bool busy)
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         DiscStrip.Visibility=Visibility.Visible;EmptyState.Visibility=Visibility.Collapsed;DiscNav.IsEnabled=true;
         EditionText.Text=primary.Edition;FileText.Text=Path.GetFileName(primary.Path);FileText.ToolTip=primary.Path;
         VerifiedText.Text=!primary.Supported?"Unknown disc":primary.IsModified?"Modified disc":"Verified disc";
-        VerifiedText.ToolTip=primary.IsModified?$"Not an original release. Recognized from its executable and data layout as a modified copy of {primary.Profile!.Name}.":null;
+        VerifiedText.ToolTip=primary.IsModified?$"Not an original release. Its game code and data layout show it's a modified copy of {primary.Profile!.Name}.":null;
         VerifiedText.Foreground=!primary.Supported?ThemePalette.Brush("WarningInk"):primary.IsModified?ThemePalette.Brush("WarningInk"):ThemePalette.Brush("Accent");
         var items=session?.EditedItems()??primary.Items;
         var differences=comparison is null?[]:ItemComparison.Compare(items,comparison.Items);
@@ -220,7 +220,7 @@ public partial class MainWindow : Window
         DiscFields.Children.Clear();if(primary is null)return;
         AddInfo(DiscFields,"Edition",primary.Edition);
         if(primary.Supported && primary.RuleWords.Count>0) AddInfo(DiscFields,"Game rules",string.Join(", ",GameRules.All.Where(r=>r.Confirmed && r.Group.Length==0 && primary.RuleWords.ContainsKey(r.Id)).Select(r=>$"{r.Name}: {r.Describe(r.Decode(primary.RuleWords[r.Id].Span)??r.Default)}")));
-        if(primary.Supported) AddInfo(DiscFields,"Recognized by",primary.IsModified?"Executable and data layout match a supported edition, but this disc differs from the original release.":"Exact match with the original release.");AddInfo(DiscFields,"Serial",primary.Serial);
+        if(primary.Supported) AddInfo(DiscFields,"Recognized by",primary.IsModified?"The game code and data layout match a supported edition, but this disc differs from the original release.":"Exact match with the original release.");AddInfo(DiscFields,"Serial",primary.Serial);
         AddInfo(DiscFields,"Disc version",primary.DiscVersion);AddInfo(DiscFields,"Size",$"{primary.Size:N0} bytes");
         AddInfo(DiscFields,"Executable CRC",primary.Crc);AddInfo(DiscFields,"Image SHA-256",primary.Sha256);
         AddInfo(DiscFields,"Executable SHA-256",primary.ExecutableSha256);AddInfo(DiscFields,"File",primary.Path);
@@ -317,7 +317,7 @@ public partial class MainWindow : Window
             actions.Children.Add(revert);
             DetailFields.Children.Add(actions);
         }
-        var helpButton = new Button { Content="Related in-game help", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="View this item's indexed in-game help." };
+        var helpButton = new Button { Content="Item help in the game", Style=(Style)FindResource("SmallButton"), Margin=new Thickness(0,8,0,8), ToolTip="Show this item's help text from the game." };
         helpButton.Click += (_,_) => ShowItemHelp(item.Id);
         DetailFields.Children.Add(helpButton);
         ItemEffect.Text=item.EffectDescription;
@@ -357,13 +357,13 @@ public partial class MainWindow : Window
         {
             if (key.StartsWith(EnglishItemHelp.ArchivePath, StringComparison.Ordinal))
             {
-                GameTextNote.Text = "The translated item-help entry is unavailable or could not be read.";
+                GameTextNote.Text = "The translated item-help entry is unavailable or couldn't be read.";
                 return;
             }
             GameTextNote.Text = discTexts?.HelpStatus switch
             {
                 HelpArchiveStatus.Missing => "This disc has no item-help archive.",
-                HelpArchiveStatus.Unreadable => "The item-help archive could not be read.",
+                HelpArchiveStatus.Unreadable => "The item-help archive couldn't be read.",
                 _ => "No indexed help entry was found on this disc."
             };
             return;
@@ -419,7 +419,7 @@ public partial class MainWindow : Window
             shops=list;shopBattleNames=names;shopsPath=path;
             ApplyShopList();
         }
-        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){ShopCount.Text="The shops could not be read from this disc.";}
+        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){ShopCount.Text="The shops couldn't be read from this disc.";}
     }
     // Base shop descriptions, keyed by shop name.
     private static readonly Dictionary<string,string> GoodsNames=new()
@@ -535,7 +535,7 @@ public partial class MainWindow : Window
         ShopItemList.ItemsSource=stableHorses.Select((id,i)=>new Choice(i,$"{(catalog.TryGetValue(id,out var item)?item.DisplayName:$"Item 0x{id:X3}")}  {StablePrice(id):N0}{(session?.IsEdited(EditSession.StablePrices,id)==true?"  (edited)":"")}")).ToList();
         if(keep is int k && k<stableHorses.Count)ShopItemList.SelectedIndex=k;
         ShopNotes.Children.Clear();
-        AddText(ShopNotes,"The list above shows all 11 horses the stable can sell, not the current chapter\u0027s stock. Select a horse to edit its stable price. Changing its item price does not change this price.");
+        AddText(ShopNotes,"The list above shows all 11 horses the stable can sell, not the current chapter\u0027s stock. Select a horse to edit its stable price. Changing its item price doesn't change this price.");
         AddStableStock();
         var technical=new StackPanel();
         AddRelatedEventButton(technical,602,"Stable prices");
@@ -572,7 +572,7 @@ public partial class MainWindow : Window
         AddText(ShopNotes,"Thin Horses fill the remaining places up to the stock total. Each selected horse type counts once toward that total, regardless of the quantity set for that type. For example, in an original odd chapter with no Strong or rare horse selected, Plain, Spry and Tough account for three of the six places, leaving three Thin Horses.");
         AddText(ShopNotes,"Set a quantity of 0 to leave a horse out. The rare horse chance is for the entire group of six, not for each horse separately. These controls edit the chapter stock rules, not a live save.");
         if(numbers is null){AddText(ShopNotes,"This project replaces event 138's script, so these numbers are edited on the Events page.");return;}
-        if(numbers.Count<=StableStock.Numbers.Max(n=>n.Index)){AddText(ShopNotes,"Event 138 does not have the layout this editor expects. Edit it on the Events page.");return;}
+        if(numbers.Count<=StableStock.Numbers.Max(n=>n.Index)){AddText(ShopNotes,"Event 138 doesn't have the layout this editor expects. Edit it on the Events page.");return;}
         bool edit=session is not null;
         var chapter=new StackPanel{Margin=new Thickness(0,8,0,0)};
         chapter.Children.Add(new TextBlock{Text="Chapters with Spry and Tough Horses",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
@@ -643,12 +643,12 @@ public partial class MainWindow : Window
         ShopItemList.ItemsSource=null;
         ShopNotes.Children.Clear();
         AddSection(ShopNotes,"Original behavior");
-        AddText(ShopNotes,"The Pavilion serves meals while a mission is selected. Eight units can occupy its seats. Talk to a seated unit to order a meal for it. Each unit can eat once per chapter, and food effects carry into the next battle. Seats remain assigned until the game clears them.");
+        AddText(ShopNotes,"The Pavilion serves meals while a mission is selected. Eight units can occupy its seats. Talk to a seated unit to order a meal for it. Each unit can eat once per chapter, and food effects carry into the next battle. Seats stay taken until the game clears them.");
         AddSection(ShopNotes,"Project settings");
         if(events is not { } library){UpdateShopButtons();return;}
         if(library.CommandNames is not { } commandNames)
         {
-            AddText(ShopNotes,"The Pavilion server event cannot be edited because its command list is unavailable.");
+            AddText(ShopNotes,"The Pavilion server event can't be edited because its command list is unavailable.");
             UpdateShopButtons();
             return;
         }
@@ -695,7 +695,7 @@ public partial class MainWindow : Window
         if(keep is int k && k<atelierShown.Count)ShopItemList.SelectedIndex=k;
         ShopNotes.Children.Clear();
         AddSection(ShopNotes,"Recipes");
-        AddText(ShopNotes,$"{RecipeData.Craftsman(type)} crafts the items listed above when you bring all required ingredients. Select a product to see its current ingredients. To edit them, open that product on the Items page and change its Atelier recipe. The product list here is read-only.");
+        AddText(ShopNotes,$"{RecipeData.Craftsman(type)} crafts the items listed above when you bring all required ingredients. Select a product to see its current ingredients. To edit them, open that product on the Items page and change its Atelier recipe. The product list here can't be edited.");
         UpdateShopButtons();AtelierRecipeSelected();
     }
     private void AtelierRecipeSelected()
@@ -775,7 +775,7 @@ public partial class MainWindow : Window
         }
         catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            EventCount.Text="Unable to read the event scripts. Check that the ISO is available and reopen it.";
+            EventCount.Text="Couldn't read the event scripts. Check the ISO is still there and open it again.";
         }
     }
     private void ShowEventList(IReadOnlyList<int> numbers,string caption)
@@ -847,7 +847,7 @@ public partial class MainWindow : Window
             else if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
             else if (ScriptTabs.SelectedIndex == 5) await ShowEventRelatedRecords(library, number);
         }
-        catch(InvalidDataException){EventText.Text="Unable to read this event. Try selecting it again.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
+        catch(InvalidDataException){EventText.Text="Couldn't read this event. Try selecting it again.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
         UpdateEditButtons();
     }
     private List<ScriptNumber> scriptNumbers=[];
@@ -943,7 +943,7 @@ public partial class MainWindow : Window
         ScriptLineNotes.Children.Clear();
         bool can=session is not null && editing is null && number is not (602 or 727);
         foreach(var b in new[]{AddLineButton,DuplicateLineButton,RemoveLineButton,LineUpButton,LineDownButton})b.IsEnabled=can && ScriptLineList.SelectedIndex>=0 && ScriptLineList.SelectedIndex<scriptLines.Count && scriptLines[ScriptLineList.SelectedIndex].Text!="else";
-        if(number is 602 or 727){AddText(ScriptLineNotes,"This event holds the shop's prices, which are changed on their own pages, so its lines are not changed here.");return;}
+        if(number is 602 or 727){AddText(ScriptLineNotes,"This event holds the shop's prices, which are changed on their own pages, so its lines aren't changed here.");return;}
         AddText(ScriptLineNotes,"Changing lines changes what the game does at this point. Removing an if or while removes the lines under it too.");
         if(session?.HasScript(number)==true)
         {
@@ -1006,7 +1006,7 @@ public partial class MainWindow : Window
         ScriptNode node;
         try{node=ScriptLines.Command(chosen,AddLineArguments.Text);}
         catch(EditException ex){Fail(ex.Message);return;}
-        if(!counts.Contains(node.Args.Count)){Fail($"{ScriptText.Name(chosen,events?.CommandNames)} is not used with {node.Args.Count} {(node.Args.Count==1?"argument":"arguments")} in the game's scripts. {AddLineHint.Text}");return;}
+        if(!counts.Contains(node.Args.Count)){Fail($"{ScriptText.Name(chosen,events?.CommandNames)} isn't used with {node.Args.Count} {(node.Args.Count==1?"argument":"arguments")} in the game's scripts. {AddLineHint.Text}");return;}
         AddLinePanel.Visibility=Visibility.Collapsed;AddLineArguments.Text="";
         ChangeLines(b=>ScriptLines.InsertAfter(b,l.Path,node),"Line added.",Sibling(l.Path,1));
     }
@@ -1416,7 +1416,7 @@ public partial class MainWindow : Window
         catch(EditException ex){Notify(ex.Message);return false;}
         catch(Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify("The project could not be saved. Choose a folder you can write to.");return false;
+            Notify("The project couldn't be saved. Choose a folder you can write to.");return false;
         }
     }
     private void SaveProject(object sender,RoutedEventArgs e)=>SaveProjectFile(false);
@@ -1432,7 +1432,7 @@ public partial class MainWindow : Window
             RefreshDocument();Status.Text=$"Project opened with {session.ChangeCount} changes.";
         }
         catch(EditException ex){Notify(ex.Message);}
-        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){Notify("The project could not be opened. Check that the file is available.");}
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){Notify("The project couldn't be opened. Check that the file is available.");}
     }
     private void ReviewChanges(object sender,RoutedEventArgs e)
     {
@@ -1474,12 +1474,12 @@ public partial class MainWindow : Window
             var patches=Exporter.PatchesFor(edits,disc);
             var result=await Task.Run(()=>Exporter.Export(disc.Path,disc.Sha256,target,patches,progress,cancellation.Token));
             if(closing)return;
-            Status.Text="Disc exported. The original disc image was not changed.";
+            Status.Text="Disc exported. The original disc image wasn't changed.";
             Notify($"Exported {Path.GetFileName(result.Path)}. Load it in PCSX2 to play with your changes, or open it here to check it.");
         }
         catch(OperationCanceledException){if(!closing)Status.Text="Export canceled. No file was written.";}
         catch(EditException ex){if(!closing){Notify(ex.Message);Status.Text="Disc not exported";}}
-        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){if(!closing){Notify("The disc could not be exported. Check that the folder can be written to and that the original disc image is available.");Status.Text="Disc not exported";}}
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){if(!closing){Notify("The disc couldn't be exported. Check that the folder can be written to and that the original disc image is available.");Status.Text="Disc not exported";}}
         finally{loading=null;if(!closing){SetBusy(false);UpdateProjectBar();}}
     }
     private void UndoEdit(object sender,RoutedEventArgs e){if(session?.CanUndo!=true || loading is not null)return;EndEdit();session.Undo();RefreshDocument();Status.Text="Undone.";}
@@ -1524,7 +1524,7 @@ public partial class MainWindow : Window
         panel.Children.Add(Label("Name"));panel.Children.Add(name);
         panel.Children.Add(Label("Start from"));panel.Children.Add(template);
         panel.Children.Add(Label("Slot"));panel.Children.Add(slot);
-        panel.Children.Add(new TextBlock {Text="The new item starts as a full copy of the item you choose, then you can edit it like any other item. It uses one of the disc's unused item slots. Your name is saved in the project and shown in Berwick Workshop. The in-game name can be changed separately on the Text page.",
+        panel.Children.Add(new TextBlock {Text="The new item starts as a full copy of the item you choose, then you can edit it like any other item. It uses one of the disc's unused item slots. Your name is saved in the project and shown in Berwick Workshop. The name shown in the game can be changed on the Text page.",
             TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=12,LineHeight=18,Margin=new Thickness(0,0,0,14)});
         panel.Children.Add(error);
         var buttons=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
@@ -1672,7 +1672,7 @@ public partial class MainWindow : Window
             new("Stable",EditSession.StablePrices,session?.Disc.StablePriceBytes.ContainsKey(row.Item.Id)==true?[StablePrices.Field]:[]),
             new("Atelier recipe",EditSession.Recipes,session?.Disc.RecipeBytes.ContainsKey(row.Item.Id)==true?RecipeData.Fields:[]),
             new("Effects",EditSession.Items,ItemEncoder.Fields.Where(f=>f.Group=="Effects").ToList()),
-        ],"Effect flags can be combined. Special effect selects one effect with one amount; changing it replaces that selector. Experimental effects need separate gameplay tests. A Parry bonus is measured in percentage points, not a skill grant."));
+        ],"Effect flags can be combined. Special effect selects one effect with one amount; changing it replaces that selector. Experimental effects need testing in game. A Parry bonus is a % bonus; it doesn't give the skill."));
     }
     private void BeginCharacterEdit(object sender,RoutedEventArgs e)
     {
@@ -1693,7 +1693,7 @@ public partial class MainWindow : Window
             new("Partners",EditSession.Partners,session?.Disc.PartnerBytes.ContainsKey(row.Character.Id)==true?PartnerData.Editable:[]),
             new("Mercenary fee",EditSession.Mercenaries,session?.Disc.MercenaryBytes.ContainsKey(row.Character.Id)==true?MercenaryData.Fields:[]),
             new("Dish tastes",EditSession.Tastes,session?.Disc.TasteBytes.ContainsKey(row.Character.Id)==true?TasteData.Fields.Take(47).ToList():[]),
-        ],"Changing class changes base stats, movement and weapon access. Existing proficiency above the new class caps is retained. Learned skills, equipped slots and item flags still need gameplay tests on both editions."));
+        ],"Changing class changes base stats, movement and weapon access. Weapon levels above the new class caps are kept. Learned skills, equipped slots and item flags still need testing in game on both discs."));
     }
     private void BeginClassEdit(object sender,RoutedEventArgs e)
     {
@@ -1708,14 +1708,14 @@ public partial class MainWindow : Window
             new("Class growths (experimental)",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Class growths (experimental)").ToList()),
             new("Class skills",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Class skills").ToList()),
             new("Shield sizes",EditSession.Classes,CoreClassFields.Fields.Where(f=>f.Group=="Shield sizes").ToList()),
-        ],warning+" To use a shield size, enable it here and set its proficiency cap above 0. Experimental class growth settings have not yet passed gameplay tests on the original editions. Class mount and unit type cannot currently be edited."));
+        ],warning+" To use a shield size, enable it here and set its weapon level cap above 0. Experimental class growth settings haven't been tested in game yet. Class mount and unit type can't be edited yet."));
     }
     private void BeginMovementEdit(object sender,RoutedEventArgs e)
     {
         if(MovementGrid.SelectedItem is not MovementRow row)return;
         string warning=row.ClassCount==0
             ?"No class uses this movement type yet. Give a class this type on the Classes page to use these costs."
-            :$"Changes apply to every unit of these {row.ClassCount} classes, including enemies. Enter costs in movement points, such as 2 or 1.5, or × if the terrain cannot be entered.";
+            :$"Changes apply to every unit of these {row.ClassCount} classes, including enemies. Enter costs in movement points, such as 2 or 1.5, or × if the terrain can't be entered.";
         OpenEditor(new(View.Movement,row.Type.Id,"Movement type",MovementEditorPanel,MovementFields,EditMovementButton,
         [
             new("Cost per hex",EditSession.Terrain,TerrainData.Fields.Where(f=>f.Group.Length==0).ToList()),
@@ -1994,7 +1994,7 @@ public partial class MainWindow : Window
         }
         var stack=new StackPanel();
         stack.Children.Add(new DockPanel {Children={new TextBlock {Text="Terrain costs by movement type",FontSize=16,FontWeight=FontWeights.SemiBold}}});
-        stack.Children.Add(new TextBlock {Text="Movement points each hex costs, as published by players; × means the terrain cannot be entered. Avoid % is the terrain's avoid bonus. The game's own table matches these costs and can be edited on the Movement page.",
+        stack.Children.Add(new TextBlock {Text="Movement points each hex costs, as published by players; × means the terrain can't be entered. Avoid % is the terrain's avoid bonus. The game's own table matches these costs and can be edited on the Movement page.",
             TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("Muted"),Margin=new Thickness(0,4,0,8)});
         stack.Children.Add(new ScrollViewer {Content=grid,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
         foreach(var t in Mechanics.Terrain.Where(t=>t.Note.Length>0))
@@ -2178,12 +2178,12 @@ public partial class MainWindow : Window
         var rule = GameRules.ById(id);
         if (rule.Section == GameRules.SkillsSection)
         {
-            if (!SelectSkillForRule(rule.Group)) { Status.Text = "This rule is not exposed on this disc."; return; }
+            if (!SelectSkillForRule(rule.Group)) { Status.Text = "This rule isn't exposed on this disc."; return; }
             view = View.Skills;
         }
         else
         {
-            if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule is not exposed on this disc."; return; }
+            if (!ruleTargets.ContainsKey(id)) { Status.Text = "This rule isn't exposed on this disc."; return; }
             view = View.Rules;
             lastRuleKey = id.ToString();
             if (ruleSearch.Length > 0) ruleSearchBox?.Clear();
@@ -2260,7 +2260,7 @@ public partial class MainWindow : Window
         {
             if(!session.IsRuleAvailable(r.Id))
             {
-                card.Children.Add(new TextBlock {Text=$"{r.Short}: unavailable for this disc (native code does not match).",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
+                card.Children.Add(new TextBlock {Text=$"{r.Short}: not available for this disc (its game code is different).",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
                 continue;
             }
             int current=session.Value(EditSession.Rules,r.Id,r.Key);

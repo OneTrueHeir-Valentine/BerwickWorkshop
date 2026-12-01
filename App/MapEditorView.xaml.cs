@@ -54,7 +54,7 @@ public partial class MapEditorView : UserControl
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            if (selection.IsCurrent(token)) MapCount.Text = "Unable to read the battle list. Check that the ISO is available and reopen it.";
+            if (selection.IsCurrent(token)) MapCount.Text = "Couldn't read the battle list. Check the ISO is still there and open it again.";
         }
     }
     private async void OnBattleSelected(object sender, SelectionChangedEventArgs e)
@@ -246,7 +246,7 @@ public partial class MapEditorView : UserControl
         }
         catch (Exception exception) when (exception is EditException or IOException or InvalidDataException or InvalidOperationException)
         {
-            StatusChanged?.Invoke("Starting positions cannot be restored: " + exception.Message);
+            StatusChanged?.Invoke("Starting positions can't be restored: " + exception.Message);
         }
     }
     private void SetArrivalHex(BattleMap map, Reinforcement arrival, int x, int y)

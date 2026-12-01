@@ -23,7 +23,7 @@ public static class Tarc
 
     public static IReadOnlyList<ArchiveEntry> Parse(ReadOnlySpan<byte> data)
     {
-        if (!IsArchive(data)) throw new InvalidDataException("This is not a game archive.");
+        if (!IsArchive(data)) throw new InvalidDataException("This isn't a game archive.");
         int count = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
         int names = BinaryPrimitives.ReadInt32LittleEndian(data[8..]);
         if (count <= 0 || count > 100000 || 16L + count * 12L > data.Length || names < 16 + count * 12 || names >= data.Length)

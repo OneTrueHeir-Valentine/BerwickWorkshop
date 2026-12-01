@@ -46,13 +46,13 @@ public sealed record R0StatProfile(
             throw new EditException("The profile needs a short name without control characters.");
         if (!Enum.IsDefined(Mode) || !Enum.IsDefined(Target) || Seed < 0 || MaximumChange is < 1 or > 63
             || TransferAttempts is < 1 or > 256)
-            throw new EditException("Invalid R0 stat profile mode, seed, magnitude or transfer attempts.");
+            throw new EditException("The stat profile has a bad mode, seed, size or transfer count.");
         if (Fields is null || UnitIds is null || Fields.Length == 0 || Fields.Length > 5 || UnitIds.Length > 2048)
-            throw new EditException("Invalid R0 stat profile field or unit selection.");
+            throw new EditException("The stat profile has a bad stat or character choice.");
         string[] allowed = Target == R0StatTarget.GrowthRates ? GrowthFieldKeys : BonusFieldKeys;
         if (Fields.Any(field => field is null || !allowed.Contains(field, StringComparer.Ordinal))
             || Fields.Distinct(StringComparer.Ordinal).Count() != Fields.Length)
-            throw new EditException("A selected field is not a permitted personal stat in this profile.");
+            throw new EditException("A selected field isn't a permitted personal stat in this profile.");
         if (Mode == R0StatAlgorithm.BudgetRedistribution && Fields.Length < 2)
             throw new EditException("Budget redistribution needs at least two selected stats.");
         if (UnitIds.Any(id => id is < 1 or > 65535) || UnitIds.Distinct().Count() != UnitIds.Length)
@@ -87,7 +87,7 @@ public static class R0StatProfileFiles
             profile.Validate();
             return profile;
         }
-        catch (JsonException ex) { throw new EditException("Invalid R0 stat-profile JSON: " + ex.Message); }
+        catch (JsonException ex) { throw new EditException("The stat profile can't be read: " + ex.Message); }
     }
 
     public static void SaveNew(string path, R0StatProfile profile)
@@ -181,7 +181,7 @@ public static class R0StatRandomizer
         var units = session.Disc.Characters.OrderBy(c => c.Id).ToArray();
         var lookup = units.ToDictionary(c => c.Id);
         if (profile.UnitIds.Any(id => !lookup.ContainsKey(id)))
-            throw new EditException("One or more chosen units do not exist on this source disc.");
+            throw new EditException("One or more chosen units don't exist on this source disc.");
         var ids = profile.UnitIds.Length == 0 ? units.Select(u => u.Id).ToHashSet() : profile.UnitIds.ToHashSet();
         var edits = new List<FieldEdit>();
         var expected = new List<R0ExpectedValue>();
@@ -222,7 +222,7 @@ public static class R0StatRandomizer
     {
         if (preview.Profile is null || preview.SchemaVersion != preview.Profile.SchemaVersion
             || preview.StreamAlgorithm != R0SeedStreams.Algorithm)
-            throw new EditException("Unsupported R0 stat-preview version.");
+            throw new EditException("This stat preview is from a version this one can't read.");
         if (!string.Equals(preview.SourceSha256, session.Disc.Sha256, StringComparison.OrdinalIgnoreCase)
             || preview.ChangeCountAtGeneration != session.ChangeCount)
             throw new EditException("The project or source changed after preview. Regenerate before applying.");
