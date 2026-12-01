@@ -107,7 +107,7 @@ public partial class MainWindow
             AnimationCount.Text=$"{choices.Count-unused.Count} classes, {onDisc.Count} animation sets on the disc, {unused.Count} not used by any class";
             if(choices.Count>0)AnimationList.SelectedIndex=0;
         }
-        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){AnimationCount.Text="The battle animations could not be read from this disc.";}
+        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){AnimationCount.Text="Unable to read battle animations. Check that the ISO is available and reopen it.";}
     }
 
     private async Task<AnimationSet?> AnimationSetFor(int number)
@@ -341,7 +341,7 @@ public partial class MainWindow
 
         if(set is null)
         {
-            Add("This set could not be read from the disc.");
+            Add("Unable to read this animation set. Try selecting it again.");
             updatingAnimationSelectors=true;
             try
             {
@@ -354,7 +354,7 @@ public partial class MainWindow
 
         int weapon=number/10%100,variant=number%10;
         Add($"Class art {number/1000}, weapon art {(SetWeapons.TryGetValue(weapon,out var w)?w:weapon.ToString())}, variant {variant}.");
-        Add(set.HasFrames?$"{set.Motions.Count} motions: {string.Join(", ",set.Motions)}.":"This set has pictures but no frames, so it cannot be shown.");
+        Add(set.HasFrames?$"{set.Motions.Count} motions: {string.Join(", ",set.Motions)}.":"This set contains artwork but no display frames. A motion preview is unavailable.");
         Add(set.Palettes.Count==0?"No numbered palettes.":$"Palettes: {string.Join(", ",set.Palettes)}.");
 
         var colors=new List<Choice>{new(0,"Set's own colors")};
