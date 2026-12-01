@@ -462,6 +462,10 @@ public partial class MainWindow : Window
     private void ShopSelected(object sender,SelectionChangedEventArgs e)
     {
         ShopItemPicker.Visibility=Visibility.Collapsed;
+        bool stable=ShopGrid.SelectedItem is ShopRow{Event:StableRow};
+        ShopDetailsScroll.HorizontalScrollBarVisibility=stable?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
+        ShopDetailsRow.Height=new GridLength(stable?2:1,GridUnitType.Star);
+        ShopItemActions.Visibility=stable?Visibility.Collapsed:Visibility.Visible;
         if(ShopGrid.SelectedItem is ShopRow{Event:StableRow}){ShowStable();return;}
         if(ShopGrid.SelectedItem is ShopRow{Event:AtelierWeapons or AtelierMagic} atelier){ShowAtelier(atelier.Event==AtelierWeapons?0:5);return;}
         if(ShopGrid.SelectedItem is ShopRow{Event:PavilionRow}){ShowPavilion();return;}
@@ -523,14 +527,17 @@ public partial class MainWindow : Window
         var catalog=(session?.EditedItems()??primary!.Items).ToDictionary(i=>i.Id);
         stableHorses=StablePrices.Slots.Select(s=>s.Item).Where(id=>primary!.StablePriceBytes.ContainsKey(id)).ToList();
         shownShopItems=[];
-        ShopName.Text="Stable";ShopWhere.Text="At the base · event 602";
+        ShopName.Text="Stable";ShopWhere.Text="At the base";
         ShopItemList.ItemsSource=stableHorses.Select((id,i)=>new Choice(i,$"{(catalog.TryGetValue(id,out var item)?item.DisplayName:$"Item 0x{id:X3}")}  {StablePrice(id):N0}{(session?.IsEdited(EditSession.StablePrices,id)==true?"  (edited)":"")}")).ToList();
         if(keep is int k && k<stableHorses.Count)ShopItemList.SelectedIndex=k;
         ShopNotes.Children.Clear();
-        AddText(ShopNotes,"These are all the horses the stable can sell. Select a horse to change what the stable charges. Its item price does not affect the stable.");
-        AddRelatedEventButton(ShopNotes, 602, "Stable shop script");
-        AddRelatedEventButton(ShopNotes, StableStock.Event, "Chapter horse stock");
+        AddText(ShopNotes,"The list above shows all 11 horses the stable can sell, not the current chapter\u0027s stock. Select a horse to edit its stable price. Changing its item price does not change this price.");
         AddStableStock();
+        var technical=new StackPanel();
+        AddRelatedEventButton(technical,602,"Stable prices");
+        AddRelatedEventButton(technical,StableStock.Event,"Chapter stock");
+        AddRelatedEventButton(technical,603,"Horse stock slots");
+        ShopNotes.Children.Add(new Expander{Header="Technical notes",Content=technical,Margin=new Thickness(0,12,0,0)});
         UpdateShopButtons();StableHorseSelected();
     }
     // Which horses are for sale each chapter: numbers in event 138, edited as script values.
@@ -556,15 +563,17 @@ public partial class MainWindow : Window
     private void AddStableStock()
     {
         var numbers=StableStockNumbers();
-        AddText(ShopNotes,"Horses for sale each chapter (event 138)");
-        AddText(ShopNotes,"Each chapter the stable picks its horses: the Plain Horse always, the Spry and Tough Horses on the chosen chapters, the Strong Horse at its chance, and at another chance one rare horse picked at random from six. Thin Horses fill the rest up to the number in all. Each kind counts once toward that number, whatever its stock. The numbers below are how many of each horse are for sale; 0 leaves it out.");
+        AddSection(ShopNotes,"Chapter stock");
+        AddText(ShopNotes,"The stable chooses its stock each chapter. Originally, Plain Horses are offered every chapter; Spry and Tough Horses are offered in odd chapters. There is a 25% chance of a Strong Horse and a separate 20% chance of one randomly selected rare horse.");
+        AddText(ShopNotes,"Thin Horses fill the remaining places up to the stock total. Each selected horse type counts once toward that total, regardless of the quantity set for that type. For example, in an original odd chapter with no Strong or rare horse selected, Plain, Spry and Tough account for three of the six places, leaving three Thin Horses.");
+        AddText(ShopNotes,"Set a quantity of 0 to leave a horse out. The rare horse chance is for the entire group of six, not for each horse separately. These controls edit the chapter stock rules, not a live save.");
         if(numbers is null){AddText(ShopNotes,"This project replaces event 138's script, so these numbers are edited on the Events page.");return;}
         if(numbers.Count<=StableStock.Numbers.Max(n=>n.Index)){AddText(ShopNotes,"Event 138 does not have the layout this editor expects. Edit it on the Events page.");return;}
         bool edit=session is not null;
-        var chapter=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,6,0,0)};
-        chapter.Children.Add(new TextBlock{Text="Spry and Tough Horses",Width=260,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
+        var chapter=new StackPanel{Margin=new Thickness(0,8,0,0)};
+        chapter.Children.Add(new TextBlock{Text="Chapters with Spry and Tough Horses",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
         int? current=StableStock.ChapterChoice(numbers[StableStock.DivisorIndex].Value,numbers[StableStock.RemainderIndex].Value);
-        var pick=new ComboBox{Width=150,IsEnabled=edit && current is not null,ItemsSource=StableStock.ChapterChoices,SelectedIndex=current??-1};
+        var pick=new ComboBox{MaxWidth=180,HorizontalAlignment=HorizontalAlignment.Stretch,IsEnabled=edit && current is not null,ItemsSource=StableStock.ChapterChoices,SelectedIndex=current??-1};
         System.Windows.Automation.AutomationProperties.SetName(pick,"Chapters with the Spry and Tough Horses");
         pick.SelectionChanged+=(_,_)=>
         {
@@ -573,17 +582,18 @@ public partial class MainWindow : Window
             SetStableStock(new(){[StableStock.DivisorIndex]=d,[StableStock.RemainderIndex]=r},"Stable chapters changed.");
         };
         chapter.Children.Add(pick);
-        if(current is null)chapter.Children.Add(new TextBlock{Text="  (changed on the Events page)",VerticalAlignment=VerticalAlignment.Center});
+        if(current is null)AddText(chapter,"Custom chapter condition. Edit it on the Events page.");
         ShopNotes.Children.Add(chapter);
         foreach(var n in StableStock.Numbers)
         {
-            var line=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,4,0,0)};
+            var line=new StackPanel{Margin=new Thickness(0,8,0,0)};
+            var controls=new WrapPanel();
             int value=numbers[n.Index].Value;
             bool changed=value!=n.Original;
-            line.Children.Add(new TextBlock{Text=n.Label+(changed?$" (game: {n.Original})":""),Width=260,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
+            line.Children.Add(new TextBlock{Text=n.Label+(changed?$" (original: {n.Original})":""),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
             var box=new TextBox{Width=60,Text=value.ToString(),IsEnabled=edit,Margin=new Thickness(0,0,6,0)};
             System.Windows.Automation.AutomationProperties.SetName(box,n.Label);
-            line.Children.Add(box);
+            controls.Children.Add(box);
             if(edit)
             {
                 var set=new Button{Content="Set",Style=(Style)FindResource("SmallButton")};
@@ -592,8 +602,9 @@ public partial class MainWindow : Window
                     if(!int.TryParse(box.Text.Trim(),out int v) || v<n.Min || v>n.Max){Status.Text=$"{n.Label}: enter a whole number from {n.Min} to {n.Max}.";return;}
                     SetStableStock(new(){[n.Index]=v},"Stable stock changed.");
                 };
-                line.Children.Add(set);
+                controls.Children.Add(set);
             }
+            line.Children.Add(controls);
             ShopNotes.Children.Add(line);
         }
     }
@@ -606,7 +617,7 @@ public partial class MainWindow : Window
         int id=stableHorses[index];
         ShopItemNote.Text=session?.IsEdited(EditSession.StablePrices,id)==true?$"Stable price {StablePrice(id):N0}, was {session.OriginalValue(EditSession.StablePrices,id,StablePrices.Field.Key):N0}.":$"Stable price {StablePrice(id):N0}.";
         if(session is null)return;
-        var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0),Tag="stablePrice"};
+        var row=new WrapPanel{Margin=new Thickness(0,0,0,8),Tag="stablePrice"};
         var box=new TextBox{Width=110,Text=StablePrice(id).ToString(),Margin=new Thickness(0,0,6,0)};
         System.Windows.Automation.AutomationProperties.SetName(box,"Stable price");
         var apply=new Button{Content="Set price",Style=(Style)FindResource("SmallButton")};
@@ -616,7 +627,7 @@ public partial class MainWindow : Window
             {Status.Text=$"A stable price must be a whole number from {ScriptPrices.Minimum:N0} to {ScriptPrices.Maximum:N0}.";return;}
             if(session.Apply(EditSession.StablePrices,id,new Dictionary<string,int>{[StablePrices.Field.Key]=value})){RefreshDocument();Status.Text="Stable price changed. Save the project to keep this change.";}
         };
-        row.Children.Add(box);row.Children.Add(apply);ShopNotes.Children.Add(row);
+        row.Children.Add(box);row.Children.Add(apply);ShopNotes.Children.Insert(0,row);
     }
     // The Atelier makes items from recipes in the game program; each recipe is edited on the Items page of the item it makes.
     // The Kingfisher Pavilion serves meals; its options rewrite the server's event (659).
