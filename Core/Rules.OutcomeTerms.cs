@@ -2,7 +2,7 @@ namespace Berwick.Core;
 
 public static partial class GameRules
 {
-    public const string OutcomeThresholdGroup = "Post-combat outcome threshold";
+    public const string OutcomeThresholdGroup = "Outcome after a fight";
     private static IEnumerable<GameRule> OutcomeFormulaRules()
     {
         // Identical instructions observed in both original executables. Keep branch

@@ -5,7 +5,7 @@ public enum FormulaTermKind
 {
     /// <summary>Input from the combat context (unit, equipment, target or terrain).</summary>
     Input,
-    /// <summary>Fixed native operation, not editable here.</summary>
+    /// <summary>Fixed by the game; not editable here.</summary>
     Fixed,
     /// <summary>Term controlled by an exposed game rule.</summary>
     Editable,
@@ -49,64 +49,64 @@ public static partial class Formulas
 
     public static IReadOnlyList<Formula> All { get; } =
     [
-        new("hit", "Hit rate", "Weapon accuracy + weapon level + other hit bonuses − target's avoid",
+        new("hit", "Hit rate", "Weapon accuracy + weapon level + other hit bonuses, minus target's avoid",
         [
-            new("Weapon accuracy", FormulaTermKind.Input, "percentage points", "As the Items page shows it: the weapon's precision times 10."),
+            new("Weapon accuracy", FormulaTermKind.Input, "%", "As the Items page shows it: the weapon's precision times 10."),
             new("Weapon level", FormulaTermKind.Input, "weapon levels", "The unit's level in the weapon's type, at most the class's limit. A level of 0 still attacks."),
             new("Hit adds", FormulaTermKind.Editable, "", "What the game adds to accuracy. The game adds the weapon level; the rule can add a stat or nothing.", HitAddsRule),
-            new("Whole levels only", FormulaTermKind.Unknown, "", "Levels are stored in tenths. The calculator drops the tenths (8.7 counts as 8); the game's exact rounding is not confirmed."),
-            new("Other hit bonuses", FormulaTermKind.Input, "percentage points", "Items, food, supports and skills, entered together."),
-            new("Target's avoid", FormulaTermKind.Derived, "percentage points", "Attack speed × the avoid multiplier + terrain avoid (counted twice at range 2 or more) + other avoid."),
-            new("Avoid multiplier", FormulaTermKind.Editable, "times", "How many times attack speed counts in avoid. The game uses times 2.", AvoidSpeedRule),
+            new("Whole levels only", FormulaTermKind.Unknown, "", "Levels are stored in tenths. The calculator drops the tenths (8.7 counts as 8); the game's exact rounding isn't confirmed."),
+            new("Other hit bonuses", FormulaTermKind.Input, "%", "Items, food, supports and skills, entered together."),
+            new("Target's avoid", FormulaTermKind.Derived, "%", "Attack speed × the avoid multiplier + terrain avoid (counted twice at range 2 or more) + other avoid."),
+            new("Avoid multiplier", FormulaTermKind.Editable, "times", "How many times attack speed counts in avoid. Default: times 2.", AvoidSpeedRule),
             new("Terrain at range", FormulaTermKind.Conditional, "", "Terrain avoid counts twice when the attack comes from 2 or more hexes away."),
         ],
         ["Skills such as Bane, Miracle, Deadeye and Aim change the result in ways this calculator leaves out.",
-         "Whether the game keeps the result between 0 and 100 is not confirmed; the calculator shows the raw value."],
-        "Program reading (hit 0x00179620, weapon level 0x0017AD70, avoid 0x00179D30), checked in a running game. A weapon level of 0 still attacks, with very low accuracy (owner test, 2026-11-26).",
+         "It's not confirmed whether the game caps this at 0 to 100, so the calculator shows the raw value."],
+        "Game code (hit 0x00179620, weapon level 0x0017AD70, avoid 0x00179D30), tested in game. A weapon level of 0 still attacks, with very low accuracy.",
         "Hit rate"),
-        new("failure", "Equipment failure", "(Item rank − level) × chance per level, when the rank is above the level",
+        new("failure", "Equipment failure", "(Item rank minus level) × chance per level, when the rank is above the level",
         [
             new("Item rank", FormulaTermKind.Input, "ranks", "The item's rank."),
-            new("Level", FormulaTermKind.Input, "levels", "The level the rank is compared with. Which level the game uses here is still to be confirmed in play."),
+            new("Level", FormulaTermKind.Input, "levels", "The level the rank is compared with. Which level the game uses here isn't confirmed yet."),
             new("Chance per level", FormulaTermKind.Editable, "percentage points per level", "The game uses 5.", FailureRule),
             new("Only above the level", FormulaTermKind.Limit, "", "No chance when the rank is at or below the level."),
             new("Advanced, Expert and Limited", FormulaTermKind.Conditional, "", "Skills that change the rank before it is compared; see the Expert and Limited rules. Not included in the calculator."),
         ],
-        ["Whether the chance is capped at 100 is not confirmed; the calculator shows the raw value.",
-         "The game's routine at 0x0017C880 multiplies the difference; rounding does not arise for whole numbers."],
-        "Program reading (0x0017C880; rule 231 sites 0x0017C8D8 and 0x0017C8E0 hold the game's ×5 in both editions). Published as 5% per rank above the unit's level.",
+        ["It's not confirmed whether the chance is capped at 100, so the calculator shows the raw value.",
+         "The game's routine at 0x0017C880 multiplies the difference, so whole numbers never need rounding."],
+        "Game code (0x0017C880; the ×5 is at 0x0017C8D8 and 0x0017C8E0 on both discs). Published as 5% per rank above the unit's level.",
         "Equipment failure"),
         new("parry", "Parry chance", "(Scaled weapon level + global bonus) ÷ 2 + equipped weapon bonus",
         [
-            new("Weapon level", FormulaTermKind.Input, "whole levels", "Supply the effective whole proficiency used by the calculation."),
-            new("Proficiency scaling", FormulaTermKind.Editable, "", "Full, half, double or ignore before adding the numerator bonus.", 267),
-            new("Global bonus", FormulaTermKind.Editable, "before halving", "The native rule uses 10 by default.", 50),
-            new("Weapon bonus", FormulaTermKind.Input, "percentage points", "Special effect 112 adds a signed amount after halving. Edited gameplay remains experimental."),
-            new("Parry mode", FormulaTermKind.Editable, "", "Normal, Always or Never, subject to the attack's eligibility.", 1),
+            new("Weapon level", FormulaTermKind.Input, "whole levels", "Enter the weapon level the calculation uses, as a whole number."),
+            new("Weapon level scaling", FormulaTermKind.Editable, "", "Full, half, double or none, before the bonus is added.", 267),
+            new("Global bonus", FormulaTermKind.Editable, "before halving", "Default: 10.", 50),
+            new("Weapon bonus", FormulaTermKind.Input, "%", "Item effect 112 adds an amount (it can be negative) after halving. Changing it is experimental."),
+            new("Parry mode", FormulaTermKind.Editable, "", "Normal, Always or Never, when the attack can be parried at all.", 1),
         ],
-        ["For an eligible ordinary Parry attempt only. The effect's ability to grant Parry without the skill is not verified.", "The calculator shows the raw threshold, not a clamped displayed probability."],
-        "Native calculation 0x00177F50 and item addition 0x00177FE8; ordinary Parry checked in play.", "Parry chance"),
-        new("maim", "Maim activation", "Base activation chance + weapon proficiency bonus",
+        ["Only for a normal Parry attempt. Whether the item effect gives Parry without the skill isn't confirmed.", "The calculator shows the raw number, not a capped percentage."],
+        "Game code (0x00177F50, item bonus at 0x00177FE8); normal Parry tested in game.", "Parry chance"),
+        new("maim", "Maim activation", "Base activation chance + weapon level bonus",
         [
-            new("Weapon proficiency", FormulaTermKind.Input, "whole levels", "Enter the effective weapon proficiency, rounded down to a whole level."),
-            new("Proficiency contribution", FormulaTermKind.Editable, "", "Choose how much proficiency adds to the activation chance.", 264),
-            new("Base chance", FormulaTermKind.Editable, "percentage points", "The original base activation chance is 5%.", 146),
-            new("Uses per map", FormulaTermKind.Editable, "uses", "Maim cannot activate after the unit runs out of uses.", 145),
+            new("Weapon level", FormulaTermKind.Input, "whole levels", "Enter the weapon level, rounded down to a whole number."),
+            new("Weapon level contribution", FormulaTermKind.Editable, "", "How much the weapon level adds to the activation chance.", 264),
+            new("Base chance", FormulaTermKind.Editable, "%", "Default: 5%.", 146),
+            new("Uses per map", FormulaTermKind.Editable, "uses", "Maim can't activate once the unit runs out of uses.", 145),
         ],
-        ["This calculates the chance of Maim activating, not the chance of crippling the target.", "Check the eligibility box only if Maim can activate and the unit has uses left."],
-        "Activation calculation: 0x00226198. Alternative proficiency settings are experimental.", "Maim"),
-        new("block", "Shield block chance", "Scaled shield accuracy + included shield level + skill bonuses; a roll of 0 to 99 below it blocks",
+        ["This calculates the chance of Maim activating, not the chance of crippling the target.", "Tick the box only if Maim can activate and the unit has uses left."],
+        "Game code (0x00226198). Other weapon level settings are experimental.", "Maim"),
+        new("block", "Shield block chance", "Shield accuracy (scaled) + shield level (if included) + skill bonuses; a roll of 0 to 99 below it blocks",
         [
-            new("Shield accuracy", FormulaTermKind.Input, "percentage points", "As the Items page shows it."),
-            new("Accuracy contribution", FormulaTermKind.Editable, "", "Scale the accuracy term independently. This native binding is experimental.", ShieldAccuracyTerm),
-            new("Proficiency contribution", FormulaTermKind.Editable, "", "Include or omit the shield level. This native binding is experimental.", ShieldProficiencyTerm),
+            new("Shield accuracy", FormulaTermKind.Input, "%", "As the Items page shows it."),
+            new("Accuracy contribution", FormulaTermKind.Editable, "", "Scales the accuracy part on its own. Experimental.", ShieldAccuracyTerm),
+            new("Shield level contribution", FormulaTermKind.Editable, "", "Include or leave out the shield level. Experimental.", ShieldProficiencyTerm),
             new("Shield level", FormulaTermKind.Input, "levels", "The unit's level with that shield size. A shield counts only when it is not broken and the class can use the size."),
-            new("Whole levels only", FormulaTermKind.Unknown, "", "Levels are stored in tenths. The calculator drops the tenths; the game's exact rounding is not confirmed."),
-            new("Shieldfaire", FormulaTermKind.Editable, "percentage points", "Added with the Shieldfaire skill. The game uses 18.", ShieldfaireRule),
-            new("Shield block mode", FormulaTermKind.Editable, "", "Normal rolls against the chance; Always and Never fix the result only when a shield block roll is eligible.", ShieldBlockRule),
+            new("Whole levels only", FormulaTermKind.Unknown, "", "Levels are stored in tenths. The calculator drops the tenths; the game's exact rounding isn't confirmed."),
+            new("Shieldfaire", FormulaTermKind.Editable, "%", "Added with the Shieldfaire skill. Default: 18.", ShieldfaireRule),
+            new("Shield block mode", FormulaTermKind.Editable, "", "Normal rolls against the chance. Always and Never fix the result, but only when a block roll would happen.", ShieldBlockRule),
         ],
         ["Small and medium shields share their animations in tested classes; large shields use different ones. Size permission, level and cap are separate."],
-        "Program reading (0x00177C70); block roll checked in a running game.",
+        "Game code (0x00177C70); block roll tested in game.",
         "Shield block chance"),
         .. CombatRecordEstimates.Catalogue,
     ];
@@ -116,7 +116,7 @@ public static partial class Formulas
     private static int Rule(EditSession session, int id, bool original)
     {
         var rule = GameRules.ById(id);
-        if (!session.IsRuleAvailable(id)) throw new EditException($"The game code for {rule.Name} is not recognized on this disc.");
+        if (!session.IsRuleAvailable(id)) throw new EditException($"The game code for {rule.Name} is different on this disc, so it can't be calculated.");
         return original ? session.OriginalValue(EditSession.Rules, id, rule.Key) : session.Value(EditSession.Rules, id, rule.Key);
     }
 
@@ -138,13 +138,13 @@ public static partial class Formulas
             int level = inputs.WeaponLevelTenths / 10;
             string addsName = GameRules.ById(HitAddsRule).Describe(adds);
             if (adds != 0 && addsName != "Nothing")
-                return (null, $"Hit adds is set to {addsName}. Its effective stat contribution is not calculated here.");
+                return (null, $"Hit adds is set to {addsName}. The calculator doesn't work out what that stat adds.");
             int added = adds == 0 ? level : 0;
             int terrain = checked(inputs.Ranged ? inputs.TargetTerrainAvoid * 2 : inputs.TargetTerrainAvoid);
             int avoid = checked(inputs.TargetAttackSpeed * multiplier + terrain + inputs.TargetOtherAvoid);
             int hit = checked(inputs.WeaponAccuracy + added + inputs.OtherHitBonus - avoid);
             string addsText = adds == 0 ? $"weapon level {level}" : "0 (Nothing)";
-            return (hit, $"{inputs.WeaponAccuracy} + {addsText} + {inputs.OtherHitBonus} − ({inputs.TargetAttackSpeed} × {multiplier} + {terrain} + {inputs.TargetOtherAvoid}) = {hit}");
+            return (hit, $"{inputs.WeaponAccuracy} + {addsText} + {inputs.OtherHitBonus} - ({inputs.TargetAttackSpeed} × {multiplier} + {terrain} + {inputs.TargetOtherAvoid}) = {hit}");
         }
         var a = One(true); var b = One(false);
         return new(a.Value, b.Value, a.Steps, b.Steps);
@@ -161,7 +161,7 @@ public static partial class Formulas
             int perLevel = per == "Never" ? 0 : int.Parse(per.TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture);
             int above = Math.Max(0, inputs.ItemRank - inputs.Level);
             int chance = checked(above * perLevel);
-            return (chance, $"max(0, {inputs.ItemRank} − {inputs.Level}) × {perLevel} = {chance}");
+            return (chance, $"max(0, {inputs.ItemRank} - {inputs.Level}) × {perLevel} = {chance}");
         }
         var a = One(true); var b = One(false);
         return new(a.Value, b.Value, a.Steps, b.Steps);
@@ -172,7 +172,7 @@ public static partial class Formulas
     {
         RequireRange(inputs.ShieldAccuracy, 0, 127, "Shield accuracy");
         RequireRange(inputs.ShieldLevelTenths, 0, 1023, "Shield level in tenths");
-        if (!inputs.Eligible) return new(0, 0, "No eligible shield block roll.", "No eligible shield block roll.");
+        if (!inputs.Eligible) return new(0, 0, "No block roll for this attack.", "No block roll for this attack.");
         (int Value, string Steps) One(bool original)
         {
             int mode = Rule(session, ShieldBlockRule, original);
@@ -183,7 +183,7 @@ public static partial class Formulas
             {
                 0 => inputs.ShieldAccuracy, 1 => 0, 2 => inputs.ShieldAccuracy / 2,
                 3 => inputs.ShieldAccuracy / 4, 4 => checked(inputs.ShieldAccuracy * 2),
-                _ => throw new EditException("Unrecognized shield accuracy contribution.")
+                _ => throw new EditException("Unknown shield accuracy setting.")
             };
             int level = Rule(session, ShieldProficiencyTerm, original) == 0 ? inputs.ShieldLevelTenths / 10 : 0;
             int chance = checked(accuracy + level + bonus);

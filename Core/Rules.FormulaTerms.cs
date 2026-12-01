@@ -113,7 +113,7 @@ public static partial class GameRules
             ["Half (normal)", "Full", "Quarter", "Eighth", "Double", "Ignore"],
             Enumerable.Range(0, 4).Select(i => new RuleSite(0x00226198u + (uint)i * 4, n => words[n][i], _ => null)).ToArray(), false,
             decode: w => Array.FindIndex(words, row => row.SequenceEqual(w)) is var n && n >= 0 ? n : null)
-        { Group = "Maim", Short = "Weapon proficiency contribution", Section = SkillsSection };
+        { Group = "Maim", Short = "Weapon level contribution", Section = SkillsSection };
     }
 
     // At 0x177F54, v0 is proficiency and v1 is proficiency plus the existing numerator bonus.

@@ -29,7 +29,7 @@ public sealed class FormulaWindow : Window
         list.SelectionChanged += (_, _) => { if (list.SelectedItem is ListBoxItem { Tag: Formula f }) Show(f); };
         var layout = new DockPanel { Margin = new(16) };
         var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12), Foreground = ThemePalette.Brush("Muted"),
-            Text = "Compare original formulas with your project settings. The calculator does not change the project. To edit a setting, choose Open rule, apply the change and reopen the calculator. Test experimental settings in the game." };
+            Text = "Compare the original formulas with your project's settings. The calculator doesn't change anything. To edit a setting, choose Open rule, make the change and reopen the calculator. Test experimental settings in game." };
         DockPanel.SetDock(intro, Dock.Top); layout.Children.Add(intro);
         DockPanel.SetDock(list, Dock.Left); layout.Children.Add(list);
         layout.Children.Add(new ScrollViewer { Content = details, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
@@ -124,13 +124,13 @@ public sealed class FormulaWindow : Window
                 Box("rank", "Item rank", "12"); Box("level", "Level it is compared with", "9");
                 break;
             case "parry":
-                Box("whole", "Effective whole weapon proficiency", "30"); Box("itemBonus", "Signed equipped weapon bonus (0 if none)", "0");
-                Tick("eligible", "Assume an ordinary eligible Parry attempt"); break;
+                Box("whole", "Weapon level (whole number)", "30"); Box("itemBonus", "Equipped weapon's bonus (0 if none, can be negative)", "0");
+                Tick("eligible", "Treat this as a normal Parry attempt"); break;
             case "maim":
-                Box("whole", "Effective whole weapon proficiency", "30");
-                Tick("eligible", "Maim is eligible to activate and has uses left"); break;
+                Box("whole", "Weapon level (whole number)", "30");
+                Tick("eligible", "Maim can activate and has uses left"); break;
             default:
-                Box("acc", "Shield accuracy", "30"); Box("lvl", "Shield level (for example 12.5)", 12.5m.ToString(System.Globalization.CultureInfo.CurrentCulture)); Tick("faire", "The unit has Shieldfaire"); Tick("eligible", "A shield block roll is eligible for this attack"); checks["eligible"].IsChecked = true;
+                Box("acc", "Shield accuracy", "30"); Box("lvl", "Shield level (for example 12.5)", 12.5m.ToString(System.Globalization.CultureInfo.CurrentCulture)); Tick("faire", "The unit has Shieldfaire"); Tick("eligible", "This attack gets a shield block roll"); checks["eligible"].IsChecked = true;
                 break;
         }
         var result = Text("", 14, true);
