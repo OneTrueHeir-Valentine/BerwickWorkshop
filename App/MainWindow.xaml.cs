@@ -2010,7 +2010,7 @@ public partial class MainWindow : Window
         BuildSkillBrowser(characters,classes);
         var intro=new Border {Background=ThemePalette.Brush("HelpSurface"),CornerRadius=new CornerRadius(5),Padding=new Thickness(14,12,14,12),Margin=new Thickness(0,0,0,16),
             Child=new TextBlock {TextWrapping=TextWrapping.Wrap,FontSize=13,LineHeight=20,
-                Text="Rules affect the whole game, including enemies where applicable. Restore original uses the opened disc. Changes take effect on export. Test experimental rules on a separate ISO."}};
+                Text="Rules change how the game plays for every unit, enemies included. They're written into the game when you export. Try experimental rules on a spare ISO first."}};
         RulesList.Children.Add(intro);
         var formulas=new Button {Content="Formula calculator",HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(12,4,12,4),Margin=new Thickness(0,0,0,16),
             ToolTip="Compare original and project calculations. Editable terms are linked to their rule controls."};
@@ -2024,12 +2024,12 @@ public partial class MainWindow : Window
             var border=new Border {Background=ThemePalette.Brush("Surface"),BorderBrush=ThemePalette.Brush("Line"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(18,16,18,16),Margin=new Thickness(0,0,0,12),Child=card};
             RulesList.Children.Add(border);
             ruleTargets[rule.Id]=border;
-            if(rule.ExperimentalEditor) card.Children.Add(new TextBlock {Text="Experimental: native binding located; gameplay validation pending.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
+            if(rule.ExperimentalEditor) card.Children.Add(new TextBlock {Text="Experimental: found in the game's code but not tested in play yet.",TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("WarningInk"),FontSize=12});
             card.Children.Add(new TextBlock {Text=rule.Name,FontSize=17,FontWeight=FontWeights.SemiBold});
             card.Children.Add(new TextBlock {Text=rule.Description,TextWrapping=TextWrapping.Wrap,Foreground=ThemePalette.Brush("Muted"),FontSize=13,LineHeight=20,Margin=new Thickness(0,6,0,12)});
             if(session is null || !session.IsRuleAvailable(rule.Id))
             {
-                card.Children.Add(new TextBlock {Text="Unavailable for this disc: the executable does not match the expected instructions. No change will be made.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
+                card.Children.Add(new TextBlock {Text="Not available for this disc. Its game code is different here, so this rule is left alone.",TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=ThemePalette.Brush("WarningInk")});
                 continue;
             }
             int current=session.Value(EditSession.Rules,rule.Id,rule.Key), original=session.OriginalValue(EditSession.Rules,rule.Id,rule.Key);

@@ -63,7 +63,7 @@ public static partial class GameRules
             [0x00021040u, 0x02021021u], // shift left by 1
         ];
         return new(253, "shieldChanceAccuracy", "Shield accuracy contribution",
-            "Scales the shield accuracy term before it is added to the other block bonuses. Half and quarter round down; the other terms and eligibility are unchanged.",
+            "Scales shield accuracy before it's added to the other block bonuses. Half and quarter round down.",
             RuleKind.Choice, 0, words.Length - 1, 0, ["Full (normal)", "Ignore", "Half", "Quarter", "Double"],
             Enumerable.Range(0, 2).Select(i => new RuleSite(0x00177E98u + (uint)i * 4, n => words[n][i], _ => null)).ToArray(), false,
             decode: w => Array.FindIndex(words, row => row.SequenceEqual(w)) is var n && n >= 0 ? n : null)
@@ -138,7 +138,7 @@ public static partial class GameRules
     // The initializer creates the horse instance, sets HP using that instance, then checks the
     // same item ID for effect 65. Change both ID loads together, not the HP or riding checks.
     private static GameRule InitialHorse() => new(265, "initialHorse", "Default horse when assigned",
-        "Changes the horse given by the default horse initializer. Existing mounting conditions and horse HP calculation are unchanged. This is not an individual character horse assignment.",
+        "The horse the game hands out when it gives a unit its default horse. Doesn't change who can ride or how horse HP is worked out, and it isn't a per-character setting. Default: Thin Horse.",
         RuleKind.Choice, 0, 15, 0,
         Enumerable.Range(0x205, 16).Select(id => $"{GameNames.Item(id) ?? $"Horse {id:X}"} (0x{id:X})").ToArray(),
         new uint[] { 0x00172C74, 0x00172CA8 }.Select(address => new RuleSite(address,
