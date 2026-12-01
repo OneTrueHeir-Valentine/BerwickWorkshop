@@ -4,14 +4,14 @@ internal static class RuleAndFieldTests
 {
     public static void Run(Action<string, Action> Test)
     {
-        Test("Rule comparisons distinguish vanilla, project and source disc values",()=>{
+        Test("Rule comparisons distinguish original, project and source disc values",()=>{
             var chance=GameRules.ById(146);
-            Equal("Vanilla: 5\nProject: 30",chance.DescribeComparison(5,30));
-            Equal("Vanilla: 5\nProject: 30\nSource disc: 20",chance.DescribeComparison(20,30));
+            Equal("Original: 5\nProject: 30",chance.DescribeComparison(5,30));
+            Equal("Original: 5\nProject: 30\nSource disc: 20",chance.DescribeComparison(20,30));
             var term=GameRules.ById(264);
-            Equal("Vanilla: Half (normal)\nProject: Ignore",term.DescribeComparison(0,5));
+            Equal("Original: Half (normal)\nProject: Ignore",term.DescribeComparison(0,5));
             var crit=GameRules.ById(13);
-            Equal("Vanilla: 10 to 20 (normal)\nProject: 15 to 15",crit.DescribeComparison(crit.Default,GameRules.RangeSetting(15,15)));
+            Equal("Original: 10 to 20 (normal)\nProject: 15 to 15",crit.DescribeComparison(crit.Default,GameRules.RangeSetting(15,15)));
         });
         Test("Maim base chance retains the original and supports 100 percent",()=>{
             var rule = GameRules.ById(146);
