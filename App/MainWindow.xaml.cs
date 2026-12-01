@@ -734,25 +734,32 @@ public partial class MainWindow : Window
     private FileStream? eventStream;
     private EventLibrary? events;
     private string? eventsPath;
-    private readonly Dictionary<int,string> eventTexts=new();
-    private void CloseEvents(){eventReferenceIndex=null;eventReferenceSource=null;eventDependencyIndex=null;eventDependencySource=null;shops=null;shopsPath=null;ShopGrid.ItemsSource=null;ShopItemList.ItemsSource=null;ShopCount.Text="";if(textEditing)EndTextEdit();fixedTops=null;MapsPage.Reset();CloseAnimations();events=null;eventsPath=null;lock(eventTexts)eventTexts.Clear();eventStream?.Dispose();eventStream=null;EventList.ItemsSource=null;EventText.Text="";EventCount.Text="";}
+    private int eventLoadVersion;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<EventLibrary,Dictionary<int,string>> eventTextCaches=new();
+    private void CloseEvents(){eventLoadVersion++;eventReferenceIndex=null;eventReferenceSource=null;eventDependencyIndex=null;eventDependencySource=null;shops=null;shopsPath=null;ShopGrid.ItemsSource=null;ShopItemList.ItemsSource=null;ShopCount.Text="";if(textEditing)EndTextEdit();fixedTops=null;MapsPage.Reset();CloseAnimations();events=null;eventsPath=null;eventStream?.Dispose();eventStream=null;EventList.ItemsSource=null;EventText.Text="";EventCount.Text="";}
     private async Task OpenEvents()
     {
         if(primary is null || !primary.Supported)return;
         if(events is not null && eventsPath==primary.Path)return;
         CloseEvents();
+        int version=eventLoadVersion;
         EventCount.Text="Reading the event list...";
         string path=primary.Path;
         try
         {
-            var (stream,library)=await Task.Run(()=>{var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);return (s,new EventLibrary(new GameArchives(new IsoImage(s))));});
-            if(primary?.Path!=path){stream.Dispose();return;}
+            var (stream,library)=await Task.Run(()=>
+            {
+                var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+                try{return (s,new EventLibrary(new GameArchives(new IsoImage(s))));}
+                catch{s.Dispose();throw;}
+            });
+            if(closing || version!=eventLoadVersion || primary?.Path!=path){stream.Dispose();return;}
             eventStream=stream;events=library;eventsPath=path;
             ShowEventList(library.Numbers,$"{library.Numbers.Count:N0} events");
         }
         catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            EventCount.Text="The event scripts could not be read from this disc.";
+            if(!closing && version==eventLoadVersion)EventCount.Text="The event scripts could not be read from this disc.";
         }
     }
     private void ShowEventList(IReadOnlyList<int> numbers,string caption)
@@ -764,13 +771,14 @@ public partial class MainWindow : Window
     }
     private string EventScript(EventLibrary library,int number)
     {
-        lock(eventTexts)
+        var cache=eventTextCaches.GetValue(library,_=>new());
+        lock(cache)
         {
-            if(eventTexts.TryGetValue(number,out var t))return t;
+            if(cache.TryGetValue(number,out var t))return t;
         }
         string text;
         lock(library) text=library.Text(number);
-        lock(eventTexts) eventTexts[number]=text;
+        lock(cache) cache[number]=text;
         return text;
     }
     private async void EventSelected(object sender,SelectionChangedEventArgs e)
@@ -783,6 +791,7 @@ public partial class MainWindow : Window
     // Selected event text and numeric operands, including project overrides.
     private async Task ShowEvent(EventLibrary library,int number,bool scrollHome)
     {
+        var requestedSession=session;
         var changes=ScriptChanges(number);
         bool replaced=session?.HasScript(number)==true;
         byte[]? projectScript=replaced?session!.EventScript(number):null;
@@ -796,7 +805,7 @@ public partial class MainWindow : Window
                 var nodes=ScriptParser.Parse(bytes);
                 return (changes.Count>0 || replaced?ScriptText.Format(nodes,library.CommandNames):EventScript(library,number),ScriptValues.Numbers(number,nodes,library.CommandNames),ScriptLines.Lines(nodes,library.CommandNames));
             });
-            if(events!=library || EventList.SelectedValue is not int now || now!=number)return;
+            if(closing || events!=library || session!=requestedSession || EventList.SelectedValue is not int now || now!=number)return;
             double offset=EventText.VerticalOffset;
             if(!textEditing)
             {
