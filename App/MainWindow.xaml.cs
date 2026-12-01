@@ -404,7 +404,7 @@ public partial class MainWindow : Window
         ShopCount.Text="Reading the shops...";
         try
         {
-            var (list,names)=await Task.Run(()=>
+            var (list,names)=await ReadLifetime<EventLibrary>.RunAsync(library,()=>
             {
                 byte[] exe;
                 using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
@@ -419,7 +419,7 @@ public partial class MainWindow : Window
             shops=list;shopBattleNames=names;shopsPath=path;
             ApplyShopList();
         }
-        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){ShopCount.Text="The shops couldn't be read from this disc.";}
+        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){if(!closing && events==library)ShopCount.Text="The shops couldn't be read from this disc.";}
     }
     // Base shop descriptions, keyed by shop name.
     private static readonly Dictionary<string,string> GoodsNames=new()
@@ -754,28 +754,34 @@ public partial class MainWindow : Window
     }
 
     // Event scripts are read from the disc on demand, so the disc stays open while the page is used.
-    private FileStream? eventStream;
     private EventLibrary? events;
     private string? eventsPath;
-    private readonly Dictionary<int,string> eventTexts=new();
-    private void CloseEvents(){eventReferenceIndex=null;eventReferenceSource=null;eventDependencyIndex=null;eventDependencySource=null;shops=null;shopsPath=null;ShopGrid.ItemsSource=null;ShopItemList.ItemsSource=null;ShopCount.Text="";if(textEditing)EndTextEdit();fixedTops=null;MapsPage.Reset();CloseAnimations();events=null;eventsPath=null;lock(eventTexts)eventTexts.Clear();eventStream?.Dispose();eventStream=null;EventList.ItemsSource=null;EventText.Text="";EventCount.Text="";}
+    private int eventLoadVersion;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<EventLibrary,Dictionary<int,string>> eventTextCaches=new();
+    private void CloseEvents(){eventLoadVersion++;eventReferenceIndex=null;eventReferenceSource=null;eventDependencyIndex=null;eventDependencySource=null;shops=null;shopsPath=null;ShopGrid.ItemsSource=null;ShopItemList.ItemsSource=null;ShopCount.Text="";if(textEditing)EndTextEdit();fixedTops=null;MapsPage.Reset();CloseAnimations();var previous=events;events=null;eventsPath=null;argumentCounts=null;if(previous is not null)ReadLifetime<EventLibrary>.Retire(previous);EventList.ItemsSource=null;EventText.Text="";EventCount.Text="";}
     private async Task OpenEvents()
     {
         if(primary is null || !primary.Supported)return;
         if(events is not null && eventsPath==primary.Path)return;
         CloseEvents();
+        int version=eventLoadVersion;
         EventCount.Text="Reading the event list...";
         string path=primary.Path;
         try
         {
-            var (stream,library)=await Task.Run(()=>{var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);return (s,new EventLibrary(new GameArchives(new IsoImage(s))));});
-            if(primary?.Path!=path){stream.Dispose();return;}
-            eventStream=stream;events=library;eventsPath=path;
+            var (stream,library)=await Task.Run(()=>
+            {
+                var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+                try{return (s,new EventLibrary(new GameArchives(new IsoImage(s))));}
+                catch{s.Dispose();throw;}
+            });
+            if(closing || version!=eventLoadVersion || primary?.Path!=path){stream.Dispose();return;}
+            ReadLifetime<EventLibrary>.Attach(library,stream);events=library;eventsPath=path;
             ShowEventList(library.Numbers,$"{library.Numbers.Count:N0} events");
         }
         catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            EventCount.Text="Couldn't read the event scripts. Check the ISO is still there and open it again.";
+            if(!closing && version==eventLoadVersion)EventCount.Text="Couldn't read the event scripts from this disc.";
         }
     }
     private void ShowEventList(IReadOnlyList<int> numbers,string caption)
@@ -787,13 +793,14 @@ public partial class MainWindow : Window
     }
     private string EventScript(EventLibrary library,int number)
     {
-        lock(eventTexts)
+        var cache=eventTextCaches.GetValue(library,_=>new());
+        lock(cache)
         {
-            if(eventTexts.TryGetValue(number,out var t))return t;
+            if(cache.TryGetValue(number,out var t))return t;
         }
         string text;
         lock(library) text=library.Text(number);
-        lock(eventTexts) eventTexts[number]=text;
+        lock(cache) cache[number]=text;
         return text;
     }
     private async void EventSelected(object sender,SelectionChangedEventArgs e)
@@ -806,12 +813,13 @@ public partial class MainWindow : Window
     // Selected event text and numeric operands, including project overrides.
     private async Task ShowEvent(EventLibrary library,int number,bool scrollHome)
     {
+        var requestedSession=session;
         var changes=ScriptChanges(number);
         bool replaced=session?.HasScript(number)==true;
         byte[]? projectScript=replaced?session!.EventScript(number):null;
         try
         {
-            var (text,numbers,lines)=await Task.Run(()=>
+            var (text,numbers,lines)=await ReadLifetime<EventLibrary>.RunAsync(library,()=>
             {
                 byte[] bytes;
                 if(projectScript is not null)bytes=projectScript;
@@ -819,7 +827,7 @@ public partial class MainWindow : Window
                 var nodes=ScriptParser.Parse(bytes);
                 return (changes.Count>0 || replaced?ScriptText.Format(nodes,library.CommandNames):EventScript(library,number),ScriptValues.Numbers(number,nodes,library.CommandNames),ScriptLines.Lines(nodes,library.CommandNames));
             });
-            if(events!=library || EventList.SelectedValue is not int now || now!=number)return;
+            if(closing || events!=library || session!=requestedSession || EventList.SelectedValue is not int now || now!=number)return;
             double offset=EventText.VerticalOffset;
             if(!textEditing)
             {
@@ -847,7 +855,7 @@ public partial class MainWindow : Window
             else if (ScriptTabs.SelectedIndex == 3) await ShowEventDependencies(library);
             else if (ScriptTabs.SelectedIndex == 5) await ShowEventRelatedRecords(library, number);
         }
-        catch(InvalidDataException){EventText.Text="Couldn't read this event. Try selecting it again.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}
+        catch(Exception ex) when (ex is IOException or InvalidDataException){if(!closing && events==library && session==requestedSession && EventList.SelectedValue is int selectedNumber && selectedNumber==number){EventText.Text="Couldn't read this event. Try selecting it again.";ScriptNumberList.ItemsSource=null;scriptNumbers=[];}}
         UpdateEditButtons();
     }
     private List<ScriptNumber> scriptNumbers=[];
@@ -981,7 +989,17 @@ public partial class MainWindow : Window
         if(argumentCounts is null)
         {
             AddLineHint.Text="Reading how each command is used...";
-            argumentCounts=await Task.Run(()=>{lock(library)return ScriptLines.ArgumentCounts(library.Numbers.Select(library.Bytes).ToList());});
+            try
+            {
+                var counts=await ReadLifetime<EventLibrary>.RunAsync(library,()=>{lock(library)return ScriptLines.ArgumentCounts(library.Numbers.Select(library.Bytes).ToList());});
+                if(closing || events!=library)return;
+                argumentCounts=counts;
+            }
+            catch(Exception ex) when (ex is IOException or InvalidDataException)
+            {
+                if(!closing && events==library)AddLineHint.Text="The command list couldn't be read.";
+                return;
+            }
         }
         var names=library.CommandNames??[];
         AddLineCommand.ItemsSource=argumentCounts.Keys.Where(c=>c<names.Count).Select(c=>new Choice(c,ScriptText.Name(c,names))).OrderBy(c=>c.Text,StringComparer.OrdinalIgnoreCase).ToList();
@@ -1044,8 +1062,10 @@ public partial class MainWindow : Window
             EventList.SelectedValue=number;EventList.ScrollIntoView(EventList.SelectedItem);return;
         }
         EventCount.Text="Searching every event...";
-        var found=await Task.Run(()=>library.Numbers.Where(n=>{try{return EventScript(library,n).Contains(query,StringComparison.OrdinalIgnoreCase);}catch(InvalidDataException){return false;}}).ToList());
-        if(events!=library)return;
+        List<int> found;
+        try{found=await ReadLifetime<EventLibrary>.RunAsync(library,()=>library.Numbers.Where(n=>{try{return EventScript(library,n).Contains(query,StringComparison.OrdinalIgnoreCase);}catch(InvalidDataException){return false;}}).ToList());}
+        catch(Exception ex) when (ex is IOException or InvalidDataException){if(!closing && events==library)EventCount.Text="The event search couldn't be completed.";return;}
+        if(closing || events!=library || EventSearch.Text.Trim()!=query)return;
         ShowEventList(found,found.Count==1?$"1 event contains \"{query}\"":$"{found.Count:N0} events contain \"{query}\"");
     }
     private void ShowDisc(object sender,RoutedEventArgs e) { view=View.Disc;UpdatePage(); }

@@ -31,7 +31,7 @@ public partial class MainWindow
             ScriptDependencyIndex? index;
             try
             {
-                index = await Task.Run(() => ScriptDependencyIndex.Build(library.Numbers, n =>
+                index = await ReadLifetime<EventLibrary>.RunAsync(library, () => ScriptDependencyIndex.Build(library.Numbers, n =>
                 {
                     if (overrides.TryGetValue(n, out var bytes)) return bytes;
                     lock (library) return library.Bytes(n);
@@ -39,7 +39,7 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException)
             {
-                EventDependencyStatus.Text = "Could not index event references: " + ex.Message;
+                if (!closing && events == library) EventDependencyStatus.Text = "Could not index event references: " + ex.Message;
                 return;
             }
             if (events != library) return;
@@ -64,7 +64,7 @@ public partial class MainWindow
             if (session.EventScript(number) is { } bytes) overrides[number] = bytes;
         if (!reopenDisc && events is { } opened)
         {
-            var built = await Task.Run(() => ScriptDependencyIndex.Build(opened.Numbers, n =>
+            var built = await ReadLifetime<EventLibrary>.RunAsync(opened, () => ScriptDependencyIndex.Build(opened.Numbers, n =>
             {
                 if (overrides.TryGetValue(n, out var updated)) return updated;
                 lock (opened) return opened.Bytes(n);

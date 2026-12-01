@@ -76,7 +76,7 @@ public partial class MainWindow
         try
         {
             var exeEntry=primary.ExecutableFile;
-            var (table,onDisc,motions,names)=await Task.Run(()=>
+            var (table,onDisc,motions,names)=await ReadLifetime<EventLibrary>.RunAsync(library,()=>
             {
                 lock(library)
                 {
@@ -107,7 +107,7 @@ public partial class MainWindow
             AnimationCount.Text=$"{choices.Count-unused.Count} classes, {onDisc.Count} animation sets on the disc, {unused.Count} not used by any class";
             if(choices.Count>0)AnimationList.SelectedIndex=0;
         }
-        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){AnimationCount.Text="Couldn't read the battle animations. Check the ISO is still there and open it again.";}
+        catch(Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException){if(!closing && events==library)AnimationCount.Text="Couldn't read the battle animations from this disc.";}
     }
 
     private async Task<AnimationSet?> AnimationSetFor(int number)
@@ -115,8 +115,9 @@ public partial class MainWindow
         if(animationSets.TryGetValue(number,out var cached))return cached;
         if(events is not { } library)return null;
         AnimationSet? set;
-        try{set=await Task.Run(()=>{lock(library)return AnimationSet.Load(library.Archives,number);});}
+        try{set=await ReadLifetime<EventLibrary>.RunAsync(library,()=>{lock(library)return AnimationSet.Load(library.Archives,number);});}
         catch(Exception ex) when (ex is IOException or InvalidDataException){set=null;}
+        if(closing || events!=library)return null;
         animationSets[number]=set;
         return set;
     }

@@ -37,7 +37,7 @@ internal sealed class MapEditorController
         catalogue = null;
     }
 
-    internal Task<MapCatalogue> ReadCatalogueAsync(InspectionResult disc, EventLibrary library) => Task.Run(() =>
+    internal Task<MapCatalogue> ReadCatalogueAsync(InspectionResult disc, EventLibrary library) => ReadLifetime<EventLibrary>.RunAsync(library, () =>
     {
         var executable = disc.ExecutableFile ?? throw new InvalidDataException("Couldn't find the game program on the disc.");
         byte[] data;
@@ -72,7 +72,7 @@ internal sealed class MapEditorController
         }
     });
 
-    internal Task<MapSelection> ReadMapAsync(EventLibrary library, MapBattle entry) => Task.Run(() =>
+    internal Task<MapSelection> ReadMapAsync(EventLibrary library, MapBattle entry) => ReadLifetime<EventLibrary>.RunAsync(library, () =>
     {
         lock (library)
         {

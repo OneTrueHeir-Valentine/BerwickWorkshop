@@ -40,7 +40,7 @@ public partial class MainWindow
             EventReferenceIndex? index = null;
             try
             {
-                index = await Task.Run(() => EventReferenceIndex.Build(library.Numbers, n =>
+                index = await ReadLifetime<EventLibrary>.RunAsync(library, () => EventReferenceIndex.Build(library.Numbers, n =>
                 {
                     if (overrides.TryGetValue(n, out var bytes)) return bytes;
                     lock (library) return library.Bytes(n);
@@ -48,7 +48,7 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException)
             {
-                EventReferencesStatus.Text = "References unavailable: " + ex.Message;
+                if (!closing && events == library) EventReferencesStatus.Text = "References unavailable: " + ex.Message;
                 return;
             }
             if (events != library || index is null) return;

@@ -239,6 +239,7 @@ Test("Every skill has an explanation in plain text",()=>{
     Equal(true,GameRules.All.Where(r=>r.Section==GameRules.SkillsSection).Select(r=>r.Group).Distinct().All(g=>SkillCatalog.Find(g) is not null));
 });
 BasicIsoTests.Run(Test);
+ReadLifetimeTests.Run(Test);
 Test("Bit fields cross bytes correctly", () => {
     Equal(53,ItemDecoder.Bits(new byte[]{0xA0,0x06},0,5,6));
     Equal(0x1234,ItemDecoder.Bits(new byte[]{0x34,0x12},0,0,16));
