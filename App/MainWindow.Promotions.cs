@@ -196,11 +196,6 @@ public partial class MainWindow
             : "Some promotion events have not been identified.");
         if (path.Evidence != EvidenceLevel.Verified)
             AddText(PromotionDetails, "Additional requirements may apply. Test any changes in the game.");
-        AddPromotionClassComparison(path);
-        AddPromotionDestinationEditor(path);
-        AddPromotionLevelEditor(path);
-        AddPromotionThresholdEditors(path);
-        AddPromotionWindowEditor(path);
         AddSection(PromotionDetails, "Original requirements");
         AddText(PromotionDetails, $"Level {path.MinimumLevel} or higher. The character must be in the main team and not already in the destination class.");
         if (path.UnitId == 124)
@@ -210,11 +205,31 @@ public partial class MainWindow
         }
         else
         {
-            var proficiency = path.KnownConditions.FirstOrDefault(c => c.Scope == "Shared destination, event 237");
-            if (proficiency is not null)
-                AddText(PromotionDetails, proficiency.Expression.Replace(" >= ", " at least ").Replace(" AND ", " and ").Replace(" OR ", " or "));
+            string ClassName(int id) => primary?.Classes.FirstOrDefault(c => c.Id == id)?.Name ?? $"Class {id}";
+            string requirements = path.DestinationClassId switch
+            {
+                37 => "Sword 20, Spear 20 and Small Shield 20.",
+                28 => "Spear 30 and Small Shield 20.",
+                24 => "Bow 20 and Crossbow 20.",
+                164 => "Axe 30, Small Shield 20 and Medium Shield 10.",
+                160 => $"From {ClassName(231)}: Sword 20, Small Shield 20 and Medium Shield 10.\nFrom other classes: Sword 20, Spear 20 and Small Shield 20.",
+                121 => "Effective Mind of at least 5.",
+                226 or 227 => "Bow 30.",
+                114 => "Holy 30.",
+                81 => "Sword 30.",
+                154 => "Axe 30.",
+                118 or 119 => "At least 30 proficiency in Fire, Thunder or Wind.",
+                4 or 85 => "No additional proficiency requirement has been found.",
+                _ => "The proficiency requirements for this class are not confirmed."
+            };
+            AddText(PromotionDetails, requirements);
         }
-        AddText(PromotionDetails, "See Technical notes for known story and recruitment requirements.");
+        AddText(PromotionDetails, "These are minimum requirements. Story and recruitment conditions may also apply; see Technical notes.");
+        AddPromotionClassComparison(path);
+        AddPromotionDestinationEditor(path);
+        AddPromotionLevelEditor(path);
+        AddPromotionThresholdEditors(path);
+        AddPromotionWindowEditor(path);
         var details = new StackPanel();
         PromotionDetails.Children.Add(new Expander { Header = "Technical notes", Content = details, Margin = new Thickness(0, 10, 0, 0) });
         AddSection(details, "Original requirements");
