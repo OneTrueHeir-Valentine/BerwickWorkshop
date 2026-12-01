@@ -24,7 +24,7 @@ public sealed record RandomizeOptions(int Seed)
     /// <summary>Accessories and consumables.</summary>
     public bool Other { get; init; }
     public bool Bags { get; init; } = true;
-    /// <summary>Include already occupied starting slots 6–8. Empty slots are never filled.</summary>
+    /// <summary>Include already occupied starting slots 6 to 8. Empty slots are never filled.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExtendedInventory { get; init; }
     /// <summary>Only pick items whose level is no higher than the item they replace.</summary>

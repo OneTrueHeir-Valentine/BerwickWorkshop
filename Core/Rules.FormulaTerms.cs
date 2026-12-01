@@ -108,7 +108,7 @@ public static partial class GameRules
             [0x00621823u, 0x00031843u, 0x00028040u, 0x02038021u],
             [0x00621823u, 0x00031843u, 0x0000802Du, 0x02038021u],
         ];
-        return new(264, "maimProficiencyTerm", "Maim weapon proficiency contribution", "Changes only the weapon proficiency term. The existing base chance is still added. Experimental for nonnegative weapon proficiency.",
+        return new(264, "maimProficiencyTerm", "Maim weapon level contribution", "Changes only the weapon level part; the base chance is still added. Experimental.",
             RuleKind.Choice, 0, words.Length - 1, 0,
             ["Half (normal)", "Full", "Quarter", "Eighth", "Double", "Ignore"],
             Enumerable.Range(0, 4).Select(i => new RuleSite(0x00226198u + (uint)i * 4, n => words[n][i], _ => null)).ToArray(), false,
@@ -128,7 +128,7 @@ public static partial class GameRules
             [0x00621823u, 0x0000102Du, 0x00431021u, 0x00021043u],
         ];
         return new(267, "parryProficiencyScale", "Parry proficiency scaling",
-            "Scales weapon proficiency before the existing numerator bonus is added and halved. The weapon's special-effect bonus is still added afterwards. Experimental for nonnegative proficiency.",
+            "Scales the weapon level before the bonus is added and halved. The weapon's own bonus is still added after. Experimental.",
             RuleKind.Choice, 0, words.Length-1, 0, ["Full (normal)", "Half", "Double", "Ignore"],
             Enumerable.Range(0,4).Select(i => new RuleSite(0x00177F54u+(uint)i*4,n=>words[n][i],_=>null)).ToArray(), false,
             decode: w=>Array.FindIndex(words,row=>row.SequenceEqual(w)) is var n && n>=0 ? n : null)

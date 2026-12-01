@@ -231,7 +231,7 @@ Test("Every skill has an explanation in plain text",()=>{
     foreach(var s in SkillCatalog.All)
     {
         string text=s.Summary+s.Details+s.Source+s.Kind;
-        Equal(false,text.Contains('—')||text.Contains('–'));
+        Equal(false,text.Contains('\u2014')||text.Contains('\u2013'));
         Equal(true,s.Summary.Length>0 && s.Source.Length>0 && s.Kind.Length>0);
         Equal(true,s.Kind is "Command" or "Always on" or "Chance" or "Status");
     }
