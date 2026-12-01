@@ -441,7 +441,7 @@
     </Grid>
     <Grid x:Name="ShopsPage" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="What each shop sells: the shops at the base and the shops on battle maps. An item is always for sale, sold from a stock that refills over time, or a special purchase that sets off an event when bought. Choose a shop to change, add or remove its items; the changes go into the shop's script when you export a disc. The stable and the furniture shop have their own pages."/></Border>
+     <Border Background="{DynamicResource HelpSurface}" CornerRadius="5" Padding="12" Margin="0,0,0,12"><TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Text="Select a shop to edit its items. Some items are always available, others have limited stock that refills, and special purchases trigger events. Select Stable to edit horse prices and chapter stock. Furniture has its own page. Changes are saved in your project and included when you export an ISO."/></Border>
      <Grid maps:ResponsiveSplit.Enabled="True" Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="220"/><ColumnDefinition Width="16"/><ColumnDefinition Width="360" MinWidth="200"/></Grid.ColumnDefinitions>
       <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" ToolTip="Drag to resize" Focusable="False"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -456,13 +456,13 @@
       </Border>
       <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18">
        <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="120"/><RowDefinition Height="*" MinHeight="120"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="ShopListRow" Height="*" MinHeight="100"/><RowDefinition x:Name="ShopDetailsRow" Height="*" MinHeight="120"/></Grid.RowDefinitions>
         <TextBlock Text="SHOP" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,0,0,10"/>
         <StackPanel Grid.Row="1"><TextBlock x:Name="ShopName" Text="Select a shop" FontFamily="Georgia" FontSize="20" TextWrapping="Wrap"/><TextBlock x:Name="ShopWhere" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"/></StackPanel>
         <ListBox Grid.Row="2" x:Name="ShopItemList" SelectionChanged="ShopItemSelected" DisplayMemberPath="Text" SelectedValuePath="Value" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Items in this shop"/>
-        <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
+        <ScrollViewer x:Name="ShopDetailsScroll" Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
          <TextBlock x:Name="ShopItemNote" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
-         <WrapPanel>
+         <WrapPanel x:Name="ShopItemActions">
           <Button x:Name="ChangeShopItemButton" Content="Change item" Style="{StaticResource SmallButton}" Click="BeginChangeShopItem" Margin="0,0,6,6" IsEnabled="False"/>
           <Button x:Name="AddShopItemButton" Content="Add item" Style="{StaticResource SmallButton}" Click="BeginAddShopItem" Margin="0,0,6,6" IsEnabled="False"/>
           <Button x:Name="RemoveShopItemButton" Content="Remove item" Style="{StaticResource SmallButton}" Click="RemoveShopItem" Margin="0,0,6,6" IsEnabled="False"/>
