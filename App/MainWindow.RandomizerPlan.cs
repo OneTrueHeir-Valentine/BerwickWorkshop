@@ -79,7 +79,7 @@ public partial class MainWindow
             return (include, body, roster);
         }
 
-        panel.Children.Add(Note("Enable the modules you want to use. Each module has its own seed and settings. Preview changes before applying the plan as a single undo step."));
+        panel.Children.Add(Note("Choose which parts of the plan to use. Each has its own seed and settings. Review the preview before applying all changes together; Undo reverses the entire plan."));
         panel.Children.Add(Header("Plan name"));
         var name = Labeled(new TextBox { Text = "My Randomizer plan", Margin = new Thickness(0, 0, 0, 6) }); panel.Children.Add(name);
 
@@ -123,7 +123,7 @@ public partial class MainWindow
         levels.Body.Children.Add(Header("Randomization method")); var levelMethod = Method(); levels.Body.Children.Add(levelMethod);
         levels.Body.Children.Add(Header("Largest change (1 to 50 levels)")); var levelMax = Box("5"); levels.Body.Children.Add(levelMax);
         levels.Body.Children.Add(Header("Keep trained levels at least (0 to 15, 0 = no minimum)")); var levelLowest = Box("1"); levels.Body.Children.Add(levelLowest);
-        levels.Body.Children.Add(Note("Existing training is protected up to this minimum, or the original value if lower, subject to class limits. Zero retains version 1 behavior: trained levels may fall to zero, but application requires confirmation. Untrained types stay unchanged when the profile preserves trained channels."));
+        levels.Body.Children.Add(Note("Keep trained proficiencies at or above this minimum, or at their original value if lower, subject to class limits. A minimum of 0 matches version 1 profiles: trained proficiencies may fall to zero, with confirmation before applying. If the plan preserves existing training, untrained types stay unchanged."));
         levels.Body.Children.Add(Header("Weapon and shield types")); var levelFields = Fields(R0ProficiencyProfile.StartingKeys); levels.Body.Children.Add(levelFields.View);
 
         var weaponGrowth = Part("Weapon growth", "Change how quickly weapon and shield levels improve, in steps of 10 percentage points.");
@@ -134,7 +134,7 @@ public partial class MainWindow
         weaponGrowth.Body.Children.Add(Header("Weapon and shield types")); var wgFields = Fields(R0ProficiencyProfile.GrowthKeys); weaponGrowth.Body.Children.Add(wgFields.View);
 
         panel.Children.Add(Header("Default characters", 15));
-        panel.Children.Add(Note("Each module has its own character selection. Copy this selection to all modules; Workshop lists affected modules for confirmation first."));
+        panel.Children.Add(Note("Each part of the plan has its own character selection. Use the default selection for every part to copy it to all parts. Review the affected parts before confirming."));
         var defaults = new RandomizerCharacterSelection(session, window);
         panel.Children.Add(defaults.View);
         var copyDefaults = new Button { Content = "Use the default for every part…", HorizontalAlignment = HorizontalAlignment.Left,
@@ -152,7 +152,7 @@ public partial class MainWindow
             rosterNote.Text = $"The default characters are now used by every part ({differ.Count} changed).";
         };
         panel.Children.Add(Header("Locked characters", 15));
-        panel.Children.Add(Note("Locked characters are left exactly as they are by every part."));
+        panel.Children.Add(Note("Locked characters are excluded from every part of the plan."));
         var locks = new RandomizerLockSelection(session, window);
         panel.Children.Add(locks.View);
         panel.Children.Add(Header("Warn when a character's best weapon level would end below (0 to 30, 0 = off)"));
