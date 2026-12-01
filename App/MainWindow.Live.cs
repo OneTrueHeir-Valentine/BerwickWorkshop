@@ -31,11 +31,12 @@ public partial class MainWindow
     {
         if(live is not null){EndLive();return;}
         if(primary is null || !primary.Supported)return;
+        LiveGame? pending=null;
         try
         {
-            var game=LiveGame.Connect();
+            var game=pending=LiveGame.Connect();
             string id=game.GameId();
-            if(!id.Equals(primary.Serial,StringComparison.OrdinalIgnoreCase)){game.Dispose();SetLiveStatus($"PCSX2 is running {(id.Length>0?id:"no game")}, not Berwick Saga.");return;}
+            if(!id.Equals(primary.Serial,StringComparison.OrdinalIgnoreCase)){SetLiveStatus($"PCSX2 is running {(id.Length>0?id:"no game")}, not Berwick Saga.");return;}
             byte[] exe;IReadOnlyDictionary<string,string> titles;
             using(var stream=new FileStream(primary.Path,FileMode.Open,FileAccess.Read,FileShare.Read))
             using(var iso=new IsoImage(stream))
@@ -44,13 +45,13 @@ public partial class MainWindow
                 exe=iso.ReadRange(entry.Offset,(int)entry.Length,(int)entry.Length);
                 titles=ArmyData.LoadBattleTitles(new GameArchives(iso));
             }
-            if(!game.MatchesProgram(exe)){game.Dispose();SetLiveStatus($"PCSX2 is running a different edition of Berwick Saga than the opened disc ({primary.Edition}). Open the matching disc first.");return;}
-            live=game;SetLiveStatus($"Connected to Berwick Saga ({primary.Edition}) in PCSX2.");
+            if(!game.MatchesProgram(exe)){SetLiveStatus($"PCSX2 is running a different edition of Berwick Saga than the opened disc ({primary.Edition}). Open the matching disc first.");return;}
+            live=game;pending=null;SetLiveStatus($"Connected to Berwick Saga ({primary.Edition}) in PCSX2.");
             LiveBattleBox.ItemsSource=LiveGame.Battles(exe,titles).Select(b=>new Choice(b.Battle,$"{b.Text} (battle {b.Battle})")).ToList();LiveBattleBox.SelectedIndex=0;
             LiveRefresh(this,new());
         }
         catch(IOException ex){SetLiveStatus(ex.Message);}
-        UpdateLiveButtons();
+        finally{pending?.Dispose();UpdateLiveButtons();}
     }
     private void EndLive()
     {
