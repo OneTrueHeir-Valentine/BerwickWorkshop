@@ -90,10 +90,10 @@ public static partial class Formulas
         [
             new("Weapon proficiency", FormulaTermKind.Input, "whole levels", "Supply the effective nonnegative proficiency."),
             new("Proficiency contribution", FormulaTermKind.Editable, "", "Half, full, quarter, eighth, double or ignore.", 264),
-            new("Base chance", FormulaTermKind.Editable, "percentage points", "Added independently; vanilla 5.", 146),
+            new("Base chance", FormulaTermKind.Editable, "percentage points", "Added to the proficiency contribution. The original base is 5.", 146),
             new("Uses per map", FormulaTermKind.Editable, "uses", "Separate limitation; not added to the probability.", 145),
         ],
-        ["Activation only, not the chance of actually crippling a target. The cripple multiplier and ordering are not modeled.", "Use availability and eligibility must be supplied explicitly."],
+        ["Shows Maim's activation threshold, not the probability of crippling the target. The separate outcome calculation is not included.", "Specify whether the unit is eligible to activate Maim and has activations remaining."],
         "Native calculation 0x00226198; experimental proficiency alternatives.", "Maim"),
         new("block", "Shield block chance", "Scaled shield accuracy + included shield level + skill bonuses; a roll of 0 to 99 below it blocks",
         [
