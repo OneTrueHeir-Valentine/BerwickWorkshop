@@ -1,9 +1,9 @@
 namespace Berwick.Core;
 
-/// <summary>A write to a native executable range, including its expected original bytes and owner.</summary>
+/// <summary>A write to the game program: its range, the original bytes it expects, and who owns it.</summary>
 public sealed record NativePatchWrite(string Owner, long Offset, byte[] Original, byte[] Replacement, string? SharedActivation = null);
 
-/// <summary>Only explicitly shared ranges with identical original and replacement bytes may overlap.</summary>
+/// <summary>Ranges may only overlap when they're declared shared and write the same bytes.</summary>
 public static class NativePatchConflicts
 {
     public static IReadOnlyList<string> Find(IEnumerable<NativePatchWrite> writes)

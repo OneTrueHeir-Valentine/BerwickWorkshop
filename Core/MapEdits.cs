@@ -4,7 +4,7 @@ public sealed record MapArrivalEdit(
     Reinforcement Updated,
     IReadOnlyDictionary<(int Event, int Index), int> Numbers);
 
-/// <summary>Project changes initiated from the Maps editor. Rendering and UI state remain in App.</summary>
+/// <summary>Project changes made from the Maps editor. Drawing and UI state stay in App.</summary>
 public static class MapEdits
 {
     public static IReadOnlyDictionary<string, int> PlacementValues(

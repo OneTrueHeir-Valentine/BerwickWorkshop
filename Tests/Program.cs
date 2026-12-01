@@ -1101,7 +1101,7 @@ foreach(var exportDisc in new[]{jp!,en!})
             Equal("5/18/18/18/18/0/3/1",$"{V(340,"fireResist")}/{V(388,"fireResist")}/{V(388,"thunderResist")}/{V(388,"windResist")}/{V(388,"holyResist")}/{V(388,"darkResist")}/{V(349,"mindBonus")}/{V(432,"defenseBonus")}");
             Equal("108/33/131/12/0/0",$"{V(0x0D,"effectKind")}/{V(0x0D,"effectAmount")}/{V(0x7B,"effectKind")}/{V(0x7B,"effectAmount")}/{V(1,"effectKind")}/{V(1,"effectAmount")}");
             Equal("1/1/1/0/1/1/1",$"{V(335,"effect1")}/{V(5,"effect2")}/{V(5,"effect10")}/{V(1,"effect2")}/{V(0x2A,"effect12")}/{V(0xF1,"effect20")}/{V(0xF1,"effect21")}");
-            // Verify the observed original carriers in both editions. This checks storage, not combat activation.
+            // Check the known original carriers on both discs. This checks storage, not what happens in battle.
             foreach(int id in new[]{0x0D6,0x106,0x10B}) Equal(1,V(id,"effect18"));
             Equal(1,V(0x0A3,"effect24")); Equal(1,V(0x068,"effect25")); Equal(1,V(0x132,"effect83"));
             Equal(1,V(0x064,"chargeMight")); Equal(3,V(0x06A,"chargeMight"));

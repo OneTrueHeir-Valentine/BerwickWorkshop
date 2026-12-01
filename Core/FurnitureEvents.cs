@@ -2,7 +2,7 @@ namespace Berwick.Core;
 
 public sealed record FurnitureEventReference(int Event, string Reason);
 
-/// <summary>Known furniture script relationships and literal flag references. A reference is not proof that a branch executes.</summary>
+/// <summary>Known furniture events and the flags they test. A flag test doesn't mean that branch ever runs.</summary>
 public static class FurnitureEvents
 {
     public static IReadOnlyList<FurnitureEventReference> Known(int piece)
@@ -23,8 +23,7 @@ public static class FurnitureEvents
 
     public static int? EffectFlag(int piece) => piece == 14 ? 3707 : GameRules.OriginalFurnitureEffectFlag(piece);
 
-    // Original event 1013 maps these display flags to the corresponding effect flags.
-    // Pieces without an observed mapping remain unclassified rather than guessed.
+    // Event 1013 maps these display flags to the effect flags. Pieces without a known mapping are left unknown, not guessed.
     public static int? OriginalDisplayFlag(int piece) => piece switch
     {
         1 => 3750, 2 => 3751, 4 => 3753, 5 => 3754, 8 => 3757,

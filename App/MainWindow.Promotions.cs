@@ -13,8 +13,7 @@ public partial class MainWindow
     private double promotionLastWidth = -1;
     private double promotionLastHeight = -1;
 
-    // Reflow the list above the details when the available tab width no longer fits both.
-    // Preserve manual splitter proportions on subsequent window resizes.
+    // Stack the list above the details when the tab gets too narrow for both. Keep a splitter position the user set when the window resizes again.
     private void PromotionSplit_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (PromotionListColumn is null || PromotionSplit is null || PromotionSplitter is null)

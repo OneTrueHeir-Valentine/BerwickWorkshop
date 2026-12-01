@@ -28,7 +28,7 @@ public static class WeaponFamilies
     public static bool IsSupport(string itemType) => itemType is "Healing" or "Dark healing";
 
     /// <summary>
-    /// The ammunition an item type fires: bows need arrows and crossbows need bolts, and neither can attack without them (observed
+    /// The ammunition an item type fires: bows need arrows and crossbows need bolts, and neither can attack without them (tested
     /// in game). Ballista ammunition is not known, so ballistae are not judged on it.
     /// </summary>
     public static string? AmmunitionFor(string itemType) => itemType switch { "Bow" => "Arrow", "Crossbow" => "Bolt", _ => null };

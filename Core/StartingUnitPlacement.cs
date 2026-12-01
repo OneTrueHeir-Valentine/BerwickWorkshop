@@ -4,7 +4,7 @@ public sealed record StartingUnitCandidate(ArmyUnit Unit, StartingArmyReference 
     bool Occupied, string? Problem, IReadOnlyList<int> ArmyBattles, IReadOnlyList<int> MapBattles, IReadOnlyList<int> Events)
 {
     public string? PlacementProblem { get; init; }
-    /// <summary>The hex this record starts on in the verified original disc, when it has one.</summary>
+    /// <summary>The hex this record starts on in the original disc, if it has one.</summary>
     public (int X, int Y)? OriginalPosition { get; init; }
     public bool CanPlace => Problem is null && PlacementProblem is null && !Occupied;
     public bool CanRemove => Problem is null && Occupied;
@@ -174,7 +174,7 @@ public static class StartingUnitPlacement
         return session.Apply(EditSession.Placements, map.Top, values);
     }
 
-    /// <summary>Restores a removed starting position to the hex it has on the verified original disc.</summary>
+    /// <summary>Puts a removed starting position back to its hex on the original disc.</summary>
     public static bool Restore(EditSession session, EventLibrary library, BattleMap map, int unitKey, int group, bool sharedMapAcknowledged)
     {
         var references = BattlePlacementReferences.Read(library, session);

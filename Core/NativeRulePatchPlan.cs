@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Checks that a native rule write set reconstructs one complete recognized setting.</summary>
+/// <summary>Checks that a rule's writes add up to one complete, known setting.</summary>
 public static class NativeRulePatchPlan
 {
     public static IReadOnlyList<string> Check(GameRule rule, ReadOnlySpan<byte> original, int setting, IReadOnlyList<NativePatchWrite> writes)

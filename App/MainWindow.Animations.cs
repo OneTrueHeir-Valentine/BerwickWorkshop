@@ -370,8 +370,7 @@ public partial class MainWindow
         foreach(int pal in set.Palettes.Where(p=>!colors.Any(c=>c.Value==p)))colors.Add(new Choice(pal,$"Palette {pal}"));
         var seen=new HashSet<string>();
 
-        // Populate the controls together, then initialize frames and bounds explicitly.
-        // WPF need not raise SelectionChanged when the motion name stays the same.
+        // Fill the controls together, then set up frames and bounds by hand: WPF doesn't raise SelectionChanged when the motion name stays the same.
         updatingAnimationSelectors=true;
         try
         {

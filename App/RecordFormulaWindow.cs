@@ -5,7 +5,7 @@ using System.Windows.Controls;
 
 namespace Berwick.Workshop;
 
-/// <summary>Uses actual original and current records with explicit assumptions for runtime-only inputs.</summary>
+/// <summary>Uses the real original and current records, with stated assumptions for values only known in battle.</summary>
 public sealed class RecordFormulaWindow : Window
 {
     private sealed record Choice(int Id, string Name);

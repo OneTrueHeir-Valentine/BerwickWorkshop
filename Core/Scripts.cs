@@ -204,7 +204,7 @@ public static class ScriptText
     // syntax, which the text shows in its own form.
     private const int NameArchive = 16, CommandCount = 0x4EF, SyntaxCommands = 0x18;
 
-    /// <summary>Native command names by opcode, or null if the disc lacks the table.</summary>
+    /// <summary>Command names by number, or null if the disc doesn't have the table.</summary>
     public static IReadOnlyList<string>? ReadCommandNames(GameArchives archives)
     {
         if (archives.Count <= NameArchive) return null;

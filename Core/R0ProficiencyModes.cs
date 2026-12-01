@@ -5,8 +5,8 @@ using System.Text.Json.Serialization;
 namespace Berwick.Core;
 
 /// <summary>
-/// Starting proficiency and growth use distinct fields. The shared shield growth field is not three separate
-/// growth fields; item IDs alone do not establish class permissions.
+/// Starting weapon levels and weapon growth are different fields. The shared shield growth field isn't three fields, and item IDs alone don't
+/// tell you what a class can use.
 /// </summary>
 public enum R0ProficiencyTarget { StartingProficiencies, ProficiencyGrowths }
 public enum R0ProficiencyCompatibility { PreserveTrainedChannels, AllowClassPermittedChannels }
@@ -205,8 +205,7 @@ public static class R0ProficiencyRandomizer
     public static IReadOnlyList<R0ProficiencyChange> ZeroedTrainedChannels(R0ProficiencyPreview preview) =>
         preview.Changes.Where(c => c.BeforeRaw > 0 && c.AfterRaw == 0).ToList();
 
-    // A class cap describes maximum permitted proficiency. It is not, by itself,
-    // evidence that a previously untrained character can equip every listed item.
+    // A class cap is the most a weapon level can be. On its own it doesn't mean an untrained character can equip every item of that type.
     private static string CapField(string field)
     {
         string name = field.EndsWith("Level", StringComparison.Ordinal) ? field[..^5] : field[..^6];

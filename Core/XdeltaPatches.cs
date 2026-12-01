@@ -21,7 +21,7 @@ public sealed record XdeltaTool(string Path, string Sha256, string Version)
     public const string BundledRelativePath = "tools\\xdelta3.exe";
 }
 
-/// <summary>Discovery and verification status of the bundled xdelta3 executable.</summary>
+/// <summary>Whether the bundled xdelta3 was found and passed its check.</summary>
 public enum BundledToolState { Verified, Missing, NotVerified }
 
 public sealed record BundledTool(BundledToolState State, string Path, XdeltaTool? Tool);
@@ -45,7 +45,7 @@ public enum PatchedIdentity
     ExpectedTarget,
     /// <summary>No manifest, but the output is a known edition.</summary>
     KnownEdition,
-    /// <summary>Decoded output has no verified target hash.</summary>
+    /// <summary>The output has no known target hash.</summary>
     Unrecognized,
 }
 
@@ -311,7 +311,7 @@ public static class XdeltaPatches
         }
     }
 
-    /// <summary>Drains a child process stream while retaining only its last 16 Ki characters.</summary>
+    /// <summary>Reads a child process's output, keeping only the last 16K characters.</summary>
     private static async Task<string> Tail(StreamReader reader)
     {
         const int Limit = 16 * 1024;

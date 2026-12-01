@@ -91,7 +91,7 @@ public partial class MainWindow
             }
             if (number is 602 or 138 or 659)
                 AddShopRecordLink(number == 659 ? PavilionRow : StableRow, number == 659 ? "Kingfisher Pavilion" : "Stable", "Known shared event");
-            // Shops are read through the established shop reader; the button only appears after a verified lookup.
+            // Shops are read with the usual shop reader; the button only shows after a successful lookup.
             await OpenShops();
             if (request != relatedRecordRequest || session != source || view != View.Events || ScriptTabs.SelectedIndex != 5 || EventList.SelectedValue is not int current || current != number) return;
             foreach (var shop in shops ?? [])

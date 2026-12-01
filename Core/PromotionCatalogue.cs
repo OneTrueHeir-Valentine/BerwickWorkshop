@@ -1,12 +1,9 @@
 namespace Berwick.Core;
 
-/// <summary>A requirement observed in an exact original image, not a current-game eligibility result.</summary>
+/// <summary>A requirement read from an exact original image, not a check of the current game.</summary>
 public sealed record PromotionCondition(string Scope, string Expression);
 
-/// <summary>
-/// Static promotion facts tied to one verified original edition.
-/// Entries do not describe edited project scripts or the live state of a running game.
-/// </summary>
+/// <summary>Promotion facts read from one original edition. They don't cover edited scripts or a running game.</summary>
 public sealed record PromotionPath(
     int UnitId, string CharacterName, int DestinationClassId, int CallerEvent, int MinimumLevel,
     int? QuestId, int? CheckEvent, int? ApplicationEvent, int? TownRoot,
@@ -21,7 +18,7 @@ public sealed record PromotionPath(
     public IReadOnlyList<RelatedEvent> StoryEvents { get; init; } = [];
     public int? ProjectMinimumLevel { get; init; }
     public int? ProjectDestinationClassId { get; init; }
-    // Verified = exact original quest, caller and application bindings. Game acceptance remains separate.
+    // Verified = the exact original quest, check event and class change event were found. Testing in game is tracked separately.
     public EvidenceLevel Evidence => CheckEvent.HasValue && ApplicationEvent.HasValue
         ? EvidenceLevel.Verified : EvidenceLevel.SourceObserved;
     public string EvidenceLabel => StoryPromotion ? "Story event" : Evidence == EvidenceLevel.Verified ? "Script traced" : "Partially traced";
@@ -58,9 +55,8 @@ public sealed record PromotionCatalogueResult(
 
 public static class PromotionCatalogue
 {
-    // Literal calls to the original eligibility helper; additional computed and inherited callers
-    // remain outside this finite index. Numeric IDs come from the verified original script catalogue,
-    // not from translated character names or from a live game snapshot.
+    // Direct calls to the original promotion check; calls made through computed or inherited events aren't in this list. IDs come from the
+    // original scripts, not from translated names or a running game.
     private static readonly (int Unit, int Target, int Minimum, int Caller)[] Callers =
     [
         (132,121,1,364), (83,4,1,368), (85,160,10,369), (87,28,10,370),
@@ -94,8 +90,7 @@ public static class PromotionCatalogue
         _ => "Destination branch unverified; helper default success isn't proof this class is a valid promotion"
     };
 
-    // Confirmed gaps in the finite literal-caller index. They are not invented promotion
-    // paths or counted as verified eligible characters.
+    // Known gaps in the call list. These aren't made-up promotion paths, and they don't count as verified.
     private static readonly IReadOnlyList<PromotionCoverageGap> KnownGaps =
         Array.AsReadOnly(new[]
         {
@@ -107,7 +102,7 @@ public static class PromotionCatalogue
                 "Story class changes may skip the usual promotion check; not all of them have been followed.")
         });
 
-    // Owen's class toggle is documented behavior, not a verified script binding or a normal promotion path.
+    // Owen's class toggle is documented behavior, not a checked script link or a normal promotion.
     private static readonly IReadOnlyList<OtherClassChange> DocumentedOtherChanges =
         Array.AsReadOnly(new[]
         {
@@ -163,8 +158,7 @@ public static class PromotionCatalogue
                 "Quest list refresh timing is unknown."
             };
             int? quest = PromotionQuestWindows.QuestFor(unit), check = null, application = null, root = null;
-            // Original outer caller logic from the verified 16-row event 236 source table.
-            // These are conditions outside helper 236; all helper gates still apply.
+            // The original outer conditions from event 236's 16 rows. These are outside helper 236; its own checks still apply.
             switch (caller)
             {
                 case 369 or 370 or 371 or 372 or 374 or 375 or 376:

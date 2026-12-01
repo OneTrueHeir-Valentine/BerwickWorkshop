@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 namespace Berwick.Core;
 
-/// <summary>Raw font metadata. Atlas order, palette and display behavior remain experimental.</summary>
+/// <summary>Raw font metadata. Atlas order, palette and how it displays are still experimental.</summary>
 public sealed record HelpFontMetadata(int GlyphWidth, int GlyphHeight, int GlyphCount, int Flags, IReadOnlyList<byte> WidthBytes)
 {
     public static HelpFontMetadata Parse(ReadOnlySpan<byte> info, ReadOnlySpan<byte> widths)

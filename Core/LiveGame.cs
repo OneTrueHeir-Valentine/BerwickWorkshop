@@ -388,7 +388,7 @@ public sealed class LiveGame : IDisposable
 
 /// <summary>
 /// A unit's horse in the running game, in the record layout the Live page edits: the horse item (unit +0x48), its HP
-/// (unit +0x18, current in bits 0 to 9 and the most in bits 10 to 19) and the dismounted flag (unit +0x33 bit 5).
+/// (unit +0x18, current in bits 0 to 9 and the max in bits 10 to 19) and the dismounted flag (unit +0x33 bit 5).
 /// Horses are items 0x205 to 0x214; a horse's max HP is its durability pool times 10.
 /// </summary>
 public static class LiveHorse

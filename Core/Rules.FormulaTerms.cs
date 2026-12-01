@@ -24,7 +24,7 @@ public static partial class GameRules
     };
     private static IEnumerable<GameRule> FormulaTermRules()
     {
-        // Preserve the eligibility checks and calls, replacing only the accumulation of each term.
+        // Keep the checks and calls as they are, and replace only how each part is added up.
         yield return ShieldTerm(252, "shieldChanceLevel", "Shield level contribution", 0x00177E70);
         yield return ShieldAccuracyTerm();
         yield return MugLevelTerm(254, "Mug", "mugLevelTerm", [0x00227B3C, 0x00227B40, 0x00227B44], 2);
@@ -52,7 +52,7 @@ public static partial class GameRules
 
     // The last accuracy contribution is followed by a copy of the accumulator into v0.
     // Scaling v0 and adding it directly to the return value keeps the same two-word footprint.
-    // Preserve existing choice 0 (normal) and 1 (ignore) and their original instruction encodings.
+    // Keep choice 0 (normal) and 1 (ignore) with their original instructions.
     private static GameRule ShieldAccuracyTerm()
     {
         uint[][] words = [
@@ -117,8 +117,8 @@ public static partial class GameRules
     }
 
     // At 0x177F54, v0 is proficiency and v1 is proficiency plus the existing numerator bonus.
-    // Recover the bonus before scaling proficiency; preserve the vanilla signed halving sequence for default.
-    // All alternate modes are for nonnegative effective proficiency and numerator bonus.
+    // Recover the bonus before scaling proficiency; keep the game's signed halving for the default.
+    // The other modes assume the weapon level and bonus aren't negative.
     private static GameRule ParryProficiency()
     {
         uint[][] words = [

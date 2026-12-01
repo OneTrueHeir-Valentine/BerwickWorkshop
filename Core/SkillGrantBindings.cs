@@ -1,6 +1,8 @@
 namespace Berwick.Core;
 
-/// <summary>Known native delivery bindings, distinct from personal skill IDs. A binding is not proof of all lifecycle behavior.</summary>
+/// <summary>
+/// Known ways a skill gets granted, separate from personal skill IDs. Knowing the grant doesn't mean every detail of it is understood.
+/// </summary>
 public sealed record SkillGrantBinding(string Source, int Code, string Skill, string Scope);
 
 public static class SkillGrantBindings
@@ -19,7 +21,7 @@ public static class SkillGrantBindings
         new("Equipment flag", 81, "Horse-Lover", "Existing item flag"),
         new("Furniture rule", 250, "Miracle", "Reese-specific battle behavior, not a general skill grant"),
     });
-    /// <summary>Query encoding observed in the native three-bank skill dispatcher. This is not a food or item effect code.</summary>
+    /// <summary>Query bits used by the game's three-bank skill dispatcher. Not a food or item effect code.</summary>
     public static uint QueryMaskForPersonalBit(int bit)
     {
         if (bit < 0 || bit >= CharacterDecoder.SkillBits.Length || CharacterDecoder.SkillBits[bit].Length == 0)
@@ -28,7 +30,7 @@ public static class SkillGrantBindings
         return bank | (1u << (bit % 32));
     }
 
-    /// <summary>Native enumeration at 0x0017D100 visits three banks of 30 positions, skipping the reserved two bits in each stored word.</summary>
+    /// <summary>The game's list at 0x0017D100 walks three banks of 30 positions, skipping the two reserved bits in each word.</summary>
     public static uint QueryMaskForEnumerationIndex(int index)
     {
         if (index < 0 || index >= 90) throw new EditException("Choose a skill number from 0 to 89.");

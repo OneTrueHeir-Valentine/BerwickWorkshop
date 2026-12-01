@@ -360,7 +360,7 @@ public static class ScriptLines
         return int.TryParse(s, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out value);
     }
 
-    /// <summary>Observed argument counts by command in the supplied scripts; not a native signature catalogue.</summary>
+    /// <summary>Argument counts seen per command in the given scripts; not a full list of what the game accepts.</summary>
     public static IReadOnlyDictionary<int, IReadOnlySet<int>> ArgumentCounts(IEnumerable<byte[]> scripts)
     {
         var result = new Dictionary<int, HashSet<int>>();

@@ -131,7 +131,7 @@ public sealed partial class TextFont
         catch (EditException) { return ["{"]; }
     }
 
-    /// <summary>Whether decoding and re-encoding the stored entry preserves every byte and glyph identity.</summary>
+    /// <summary>Whether decoding and encoding the entry again gives back every byte and glyph.</summary>
     public bool CanEditLosslessly(ReadOnlySpan<byte> data, bool codes)
     {
         if ((data.Length & 1) != 0) return false;
@@ -139,7 +139,7 @@ public sealed partial class TextFont
         catch (EditException) { return false; }
     }
 
-    /// <summary>Preserve non-line-break controls, their arguments, and their word positions.</summary>
+    /// <summary>Keep every control code other than line breaks, with its arguments and position.</summary>
     public static bool ControlsPreserved(ReadOnlySpan<byte> original, ReadOnlySpan<byte> edited)
     {
         static List<(int Position, ushort[] Words)>? Controls(ReadOnlySpan<byte> data)
@@ -196,7 +196,7 @@ public sealed record TextEntry(TextArchive Archive, string Name, byte[] Bytes)
 public static class GameTexts
 {
     public static readonly TextArchive SystemArchive = new("sysfont.ar", true, false, false, "");
-    /// <summary>Skill-list relationships established for the English edition; special cases remain separate.</summary>
+    /// <summary>Skill list links confirmed on the English disc; special cases stay separate.</summary>
     public static string? VerifiedSkillExplanation(int personalBit, bool english) =>
         english && SkillTextCatalog.FromPersonalBit(personalBit) is { SkillListStaticallyVerified: true } association ? association.ProjectKey : null;
     public static string? VerifiedSkillVariant(int personalBit, int variant, bool english)
@@ -265,7 +265,7 @@ public static class GameTexts
             fonts[archive.Path] = font;
             texts.AddRange(entries.Where(e => !NotText.Contains(e.Name)).Select(e => new TextEntry(archive, e.Name, Tarc.Extract(data, e))));
         }
-        // Preserve existing record ordering; add a complete read-only archive or none.
+        // Keep the existing record order; add the whole help archive as view only, or nothing.
         int helpTop = archives.Find("msg/helpmsg.ar");
         var help = HelpArchiveInspection.Read(helpTop, archives.Top);
         texts.AddRange(help.Entries);

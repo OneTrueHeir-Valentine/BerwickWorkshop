@@ -5,8 +5,7 @@ public static partial class GameRules
     public const string OutcomeThresholdGroup = "Outcome after a fight";
     private static IEnumerable<GameRule> OutcomeFormulaRules()
     {
-        // Identical instructions observed in both original executables. Keep branch
-        // conditions and the final protection/roll machinery unchanged.
+        // The same instructions are in both original programs. Branch conditions and the final protection and roll code stay as they are.
         yield return OutcomeTerm(268, "injuryEffect77Bonus", "Effect 77 injury bonus", InjuryGroup,
             "Added when the effect 77 check passes during the first injury roll.",
             0x00228AB8, 0x26100000u, 33, false);

@@ -45,7 +45,7 @@ public static class PromotionPredicates
         if (field.Minimum == value) return false;
         int destination = PromotionDestinations.TryCurrentTarget(session, unitId) ?? PromotionCatalogue.Caller(unitId).Target;
         var edited = Change(destination, session.EventScript(237)!, literalIndex, value);
-        // Preserve existing individually edited script numbers as separate undo steps.
+        // Keep number edits already made to the script as separate undo steps.
         if (!session.HasScript(237))
             return session.Apply(EditSession.ScriptValues, ScriptValues.Key(237, literalIndex),
                 new Dictionary<string, int> { ["value"] = value });

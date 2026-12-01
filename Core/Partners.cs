@@ -4,7 +4,7 @@ namespace Berwick.Core;
 
 /// <summary>
 /// Partners (ufavor.dat). Each row belongs to one character and lists up to four partners, each with a bond value and flags.
-/// When a partner stands within 2 spaces, the unit gains bond ÷ 10 hit for that partner, and the total of those amounts ÷ 5 as critical.
+/// When a partner stands within 2 hexes, the unit gains bond ÷ 10 hit for that partner, and the total of those amounts ÷ 5 as critical.
 /// The game copies the row into the unit each time units are loaded, so the table is the only place to change.
 /// </summary>
 public static class PartnerData

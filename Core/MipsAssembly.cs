@@ -4,9 +4,8 @@ using System.Globalization;
 namespace Berwick.Core;
 
 /// <summary>
-/// Encodes a deliberately limited subset of PlayStation 2 MIPS instructions.
-/// Branches use explicit delay-slot instructions. No pseudo-instructions or automatic relocation are performed.
-/// An unsupported instruction fails rather than silently producing different machine code.
+/// Encodes a small set of PS2 MIPS instructions. Branches need their delay slot written out. No pseudo-instructions or relocation. An
+/// instruction it doesn't know is an error, never a guess.
 /// </summary>
 public static class MipsAssembly
 {
@@ -108,7 +107,7 @@ public static class MipsAssembly
     private static uint Immediate16(string value, bool unsigned)
     {
         var number = Number(value);
-        // Explicit hex values may specify the full 16-bit instruction field.
+        // Hex values can fill the whole 16-bit field.
         bool rawHex = value.Trim().StartsWith("0x", StringComparison.OrdinalIgnoreCase);
         if (number < (unsigned ? 0 : short.MinValue) ||
             number > (unsigned || rawHex ? ushort.MaxValue : short.MaxValue))

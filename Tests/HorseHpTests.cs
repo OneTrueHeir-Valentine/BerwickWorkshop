@@ -44,7 +44,7 @@ public static class HorseHpTests
 
     /// <summary>
     /// Real disc: reads Reese's horse, gives an on-foot army unit a mounted class (the review warns about its horse), sets horse HP,
-    /// refuses HP above the most, exports, and reads the values back from the new image. Usage: --horse-hp &lt;iso&gt; &lt;empty folder&gt;
+    /// refuses HP above the max, exports, and reads the values back from the new image. Usage: --horse-hp &lt;iso&gt; &lt;empty folder&gt;
     /// </summary>
     public static int Real(string iso, string folder)
     {

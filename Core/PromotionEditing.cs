@@ -29,7 +29,7 @@ public static class PromotionRequirements
         int target = PromotionDestinations.Supports(unitId)
             ? PromotionDestinations.ReadForRequirements(session, unitId).Destination : PromotionCatalogue.Caller(unitId).Target;
         var edited = ChangeLevel(unitId, current, level, target);
-        // Preserve literal-only edits so the project review remains granular.
+        // Keep number only edits as they are, so the project review stays detailed.
         if (!session.HasScript(binding.CallerEvent))
             return session.Apply(EditSession.ScriptValues, ScriptValues.Key(binding.CallerEvent, binding.LiteralIndex),
                 new Dictionary<string, int> { ["value"] = level });

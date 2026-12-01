@@ -1,10 +1,8 @@
 namespace Berwick.Core;
 
 /// <summary>
-/// Original executable quest-table entries and archived event calls.
-/// Quest hashes and index resolution were checked on English v2.3 and Japanese retail. Scene bodies and
-/// gameplay conditions have not been independently verified on both editions.
-/// This read-only catalogue is separate from town-entry research and promotion writers.
+/// The original quest table entries and event calls. Quest hashes and lookups were checked on English v2.3 and Japanese retail. Scene contents
+/// and gameplay conditions haven't been checked on both. Read only, and separate from the town entry research and the promotion editors.
 /// </summary>
 public sealed record NativePromotionRoute(
     int UnitId, int QuestId, int CheckEvent, int? ApplicationEvent, int? IntroEvent,
@@ -87,7 +85,7 @@ public static class NativePromotionRoutes
             "Event 180 calls class change event 188 before the town scene."),
     });
 
-    /// <summary>Use only with a verified original disc. These entries do not reflect project edits or live game state.</summary>
+    /// <summary>Use only with an original disc. These don't reflect project edits or a running game.</summary>
     public static IReadOnlyList<NativePromotionRoute> All => Original;
     public static NativePromotionRoute? ForUnit(int unitId) => Original.FirstOrDefault(r => r.UnitId == unitId);
 }

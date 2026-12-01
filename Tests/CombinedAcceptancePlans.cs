@@ -1,6 +1,6 @@
 using Berwick.Core;
 
-/// <summary>Reproducible settings for manual acceptance; a successful export is not gameplay acceptance.</summary>
+/// <summary>Repeatable settings for testing by hand; a successful export isn't a game test.</summary>
 internal static class CombinedAcceptancePlans
 {
     internal static IReadOnlyList<(int Id, int Value)> Vanilla { get; } = Array.Empty<(int, int)>();

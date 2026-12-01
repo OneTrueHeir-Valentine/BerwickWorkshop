@@ -5,15 +5,14 @@ using System.Text;
 namespace Berwick.Core;
 
 /// <summary>
-/// A source-observed command family. An opcode name is evidence of a call site,
-/// not proof of its gameplay outcome or a safe encoding for every argument.
+/// A family of script commands seen in the data. A command name shows where it's called, not what it does in game or which arguments are safe.
 /// </summary>
 public enum ScriptDependencyKind
 {
     Flags, Quests, Classes, Skills, InventoryOperations, ItemReferences, Shops, Horses, Units
 }
 
-/// <summary>One argument of a native event command. Complex expressions are deliberately left unresolved.</summary>
+/// <summary>One argument of a script command. Complex expressions are left as they are.</summary>
 public sealed record ScriptDependencyArgument(int Argument, int? Value, string SourceType,
     int? NumberIndex)
 {
@@ -21,7 +20,7 @@ public sealed record ScriptDependencyArgument(int Argument, int? Value, string S
     public bool IsResolved => Value.HasValue;
 }
 
-/// <summary>One named native operation found in one event, with optional direct source literals.</summary>
+/// <summary>One named command found in one event, with any plain numbers passed to it.</summary>
 public sealed record ScriptDependencySite(int Event, int Opcode, string Command,
     ScriptDependencyKind Kind, bool Conditional, IReadOnlyList<ScriptDependencyArgument> Arguments,
     ChangeEvidence Evidence)
@@ -32,10 +31,7 @@ public sealed record ScriptDependencySite(int Event, int Opcode, string Command,
         .Select(a => a.NumberIndex!.Value).Distinct().ToArray();
 }
 
-/// <summary>
-/// Read-only index of calls in the opened disc and supplied project overrides. Missing entries do not
-/// establish absence.
-/// </summary>
+/// <summary>View only list of calls in the open disc and the project's changes. A missing entry doesn't mean there's no call.</summary>
 public sealed class ScriptDependencyIndex
 {
     private static readonly IReadOnlyDictionary<int, ScriptDependencyKind> Families =
@@ -45,8 +41,7 @@ public sealed class ScriptDependencyIndex
             [0x22] = ScriptDependencyKind.Flags,
             [0x77] = ScriptDependencyKind.Flags, [0x79] = ScriptDependencyKind.Flags,
             [0x7A] = ScriptDependencyKind.Flags,
-            // Quest availability, dispatch, history and rewards. These are operations,
-            // not authoritative quest-table relationships.
+            // Quest availability, dispatch, history and rewards. These are commands, not the full quest table relationships.
             [0x27] = ScriptDependencyKind.Quests, [0xAC] = ScriptDependencyKind.Quests,
             [0xDF] = ScriptDependencyKind.Quests, [0xE0] = ScriptDependencyKind.Quests,
             [0xE1] = ScriptDependencyKind.Quests, [0xE2] = ScriptDependencyKind.Quests,
@@ -202,8 +197,7 @@ public sealed class ScriptDependencyIndex
 }
 
 /// <summary>
-/// Randomizer script-reference warnings. A reference alone does not establish progression importance or
-/// prohibit a replacement.
+/// Randomizer warnings about items that scripts use. A script using an item doesn't make it essential, and it doesn't block a swap.
 /// </summary>
 public sealed record RandomizerItemReference(int ItemId, IReadOnlyList<int> Events);
 public static class RandomizerDependencyAudit

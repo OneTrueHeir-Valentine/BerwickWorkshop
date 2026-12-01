@@ -142,7 +142,7 @@ public static class ArchiveEditing
         => TryReplace(archive, name, decoded)
             ?? throw new EditException("The edited script doesn't fit its existing archive space. No files were changed.");
 
-    // A null result means insufficient space. Invalid archives and failed verification still throw.
+    // A null result means not enough space. Bad archives and failed checks still throw.
     private static byte[]? TryReplace(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> decoded)
     {
         var entries = Tarc.Parse(archive);

@@ -8,8 +8,8 @@ namespace Berwick.Core;
 /// Schema 1 profiles work on stored numbers, so their Mind growth changes are in stored points
 /// (two per percentage point). Schema 2 profiles change growth rates in the percentages the game
 /// uses and draw from the "v2" streams below; they are only used for growth rates. Saved schema 1
-/// profiles are replayed unchanged. Budget conservation keeps the selected total, which is not a
-/// claim of equal game balance.</summary>
+/// profiles are replayed unchanged. Moving points keeps the selected total;
+/// it doesn't promise the result is balanced.</summary>
 public enum R0StatAlgorithm { BoundedVariance, BudgetRedistribution }
 public enum R0StatTarget { GrowthRates, PersonalBonuses }
 
@@ -142,9 +142,11 @@ public static class R0StatMath
         return result;
     }
 
-    /// <summary>Per-unit exact conservation of the selected values (stored numbers for schema 1, percentages for schema 2).
-    /// Each field stays within magnitude of its original and the source field's legal bounds.
-    /// Attempts may result in no changes for saturated/degenerate input.</summary>
+    /// <summary>
+    /// Moves points between the selected values for each unit while keeping their total exact (stored numbers for schema 1, percentages for
+    /// schema 2). Each value stays within the size limit of its original and the field's allowed range. With values already at their limits, it
+    /// may change nothing.
+    /// </summary>
     public static int[] Redistribute(int seed, string table, int unitId, IReadOnlyList<string> fields,
         IReadOnlyList<int> original, IReadOnlyList<int> minima, IReadOnlyList<int> maxima,
         int magnitude, int attempts, string stream = "v1")

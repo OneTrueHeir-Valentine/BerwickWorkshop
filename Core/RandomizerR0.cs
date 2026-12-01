@@ -52,7 +52,7 @@ public sealed record R0StartingItemChange(string Table, int UnitId, int Slot, in
     int FromUses, int ToUses);
 public sealed record R0ExpectedValue(string Table, int RecordId, string Field, int Value);
 
-/// <summary>Read-only preview. Serialized results describe proposed edits, not verified gameplay.</summary>
+/// <summary>View only. The saved results describe proposed edits, not tested gameplay.</summary>
 public sealed record R0StartingItemPreview(
     int SchemaVersion, string Algorithm, string SourceSha256, string ProjectStateSha256,
     string ScriptAuditSha256, int ChangeCountAtGeneration, RandomizeOptions Options, IReadOnlyList<FieldEdit> FieldEdits,
@@ -65,8 +65,8 @@ public sealed record R0StartingItemPreview(
 }
 
 /// <summary>
-/// Seeded starting-item previews bound to the source and project state, with guarded single-step application.
-/// Script references are warnings, not automatic exclusions or proof of a softlock.
+/// Seeded starting item previews tied to the disc and project, applied in one checked step. Script references are warnings: they don't exclude
+/// an item, and they don't mean the game will get stuck.
 /// </summary>
 public static class RandomizerR0
 {

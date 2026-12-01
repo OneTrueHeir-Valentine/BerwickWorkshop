@@ -1,8 +1,8 @@
 namespace Berwick.Core;
 
 /// <summary>
-/// Validates source-observed manual fields without changing unrelated character, class, story, promotion or
-/// mount data. Does not establish gameplay acceptance.
+/// Checks the manual fields without touching unrelated character, class, story, promotion or mount data. Passing this doesn't mean it works in
+/// game.
 /// </summary>
 public static class ManualParityGuards
 {
@@ -29,7 +29,7 @@ public static class ManualParityGuards
         foreach (string field in new[] { "mainhandSlot", "offhandSlot" })
         {
             int slot = values[field];
-            // If the original record had unusual selector values, unrelated edits remain possible.
+            // If the original record had odd selector values, other edits still work.
             bool touchesSlot = changed.Contains(field) || slot is >= 1 and <= CharacterFields.ItemSlots && changed.Contains($"item{slot}");
             if (touchesSlot && slot > 0 && slot <= CharacterFields.ItemSlots && values[$"item{slot}"] == 0)
                 throw new EditException($"{field}: selected starting item slot {slot} is empty.");
@@ -52,8 +52,7 @@ public static class ManualParityGuards
             if (id != 255 && atLevel > 63)
                 throw new EditException($"Learned skill slot {slot}: levels over 63 haven't been checked in the game's code.");
         }
-        // Reject a newly introduced duplicate in either changed or unchanged other slots.
-        // Existing duplicate rows not touched by an edit are preserved for research.
+        // Refuse a new duplicate in any slot. Duplicates already on the disc are left alone if the edit doesn't touch them.
         for (int slot = 1; slot <= 6; slot++)
         {
             if (!changed.Contains($"learned{slot}Skill")) continue;

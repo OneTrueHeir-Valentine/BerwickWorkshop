@@ -17,8 +17,7 @@ public static class PromotionDestinations
     public static PromotionDestinationBinding Read(EditSession session, int unitId) =>
         ReadBinding(session, unitId, requireUnrelatedLiteralsUntouched: true);
 
-    // Reading a minimum level must not impose the stricter destination-write policy.
-    // Still verify the source, caller/application pair, and target identity.
+    // Reading a minimum level shouldn't need the stricter checks for changing the class. Still check the disc, the event pair and the target.
     internal static PromotionDestinationBinding ReadForRequirements(EditSession session, int unitId) =>
         ReadBinding(session, unitId, requireUnrelatedLiteralsUntouched: false);
 
@@ -74,8 +73,7 @@ public static class PromotionDestinations
         if (binding.Destination == destination) return false;
         if (!session.EditedClasses().Any(c => c.Id == destination))
             throw new EditException($"Destination class 0x{destination:X2} is absent from this source.");
-        // The shared proficiency helper must have a real matching destination branch.
-        // A fall-through success is not evidence of a valid promotion.
+        // The shared weapon level helper needs a real matching branch for the class. Falling through to success doesn't mean the promotion is valid.
         var shared = session.OriginalEventScript(237)
             ?? throw new EditException("The original shared promotion helper is missing.");
         _ = PromotionPredicates.Read(destination, shared);

@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Record-based estimates for existing native stat choices. Effective combat inputs are explicit, not inferred.</summary>
+/// <summary>Estimates from the stored records for the game's stat choices. Battle values are entered by hand, not guessed.</summary>
 public static class CombatRecordEstimates
 {
     public static bool Supports(string key) => key is "physical" or "magic" or "speed" or "physical-defense" or "magic-defense";

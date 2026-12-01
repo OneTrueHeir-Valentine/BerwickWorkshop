@@ -388,7 +388,7 @@ public static class BulkEdit
         _ => $"Record {id}",
     };
 
-    /// <summary>Filter only the record picker. Saved selections continue to contain explicit record IDs.</summary>
+    /// <summary>Filters the record picker only. Saved selections still list record IDs.</summary>
     public static bool MatchesArmyNameFilter(ArmyUnit unit, int filter) => filter switch
     {
         0 => true,
@@ -443,7 +443,7 @@ public static class BulkEdit
         }
     }
 
-    // The event catalogue establishes army-level references, not every individual unit's actual appearance.
+    // The event list knows which armies a battle uses, not whether each unit actually appears.
     private static IReadOnlyList<string> ArmyUseWarnings(EditSession session, IEnumerable<int> ids)
     {
         var warnings = new List<string> { "Army edits change records wherever they are used, including reinforcements. They aren't limited to one map. Stored limits don't establish safe effective stats." };

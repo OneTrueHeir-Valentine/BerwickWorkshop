@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Describes a skill and the source of its documented behavior.</summary>
+/// <summary>A skill's text on the Skills page. Kind is "Command" for menu skills; Source says where each part comes from.</summary>
 public sealed record SkillInfo(string Name, string Kind, string Summary, string Details, string Source);
 
 public static class SkillCatalog

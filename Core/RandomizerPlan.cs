@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 namespace Berwick.Core;
 
 /// <summary>
-/// Combined starting-item, stat, growth and proficiency modules. Each retains its profile, seed and random
-/// streams; locked characters remain unchanged.
+/// Starting items, stats, growths and weapon levels combined. Each part keeps its own profile, seed and random streams; locked characters don't
+/// change.
 /// </summary>
 public sealed record RandomizerPlan(
     int Version, string Name,
@@ -199,7 +199,7 @@ public static class RandomizerPlans
     public static R0StatProfile UpdateStatSettings(R0StatProfile original, int seed, R0StatAlgorithm mode, int maximumChange, int[] ids, string[] fields)
         => original with { Seed = seed, Mode = mode, MaximumChange = maximumChange, UnitIds = ids, Fields = SelectedFields(original.Fields, fields) };
 
-    /// <summary>Keep the saved compatibility policy and transfer count; the explicit minimum selects the proficiency schema.</summary>
+    /// <summary>Keep the saved compatibility setting and transfer count; the minimum picks the weapon level schema.</summary>
     public static R0ProficiencyProfile UpdateProficiencySettings(R0ProficiencyProfile original, int seed, R0StatAlgorithm mode,
         int maximumChange, int minimum, int[] ids, string[] fields)
         => original with { Seed = seed, Mode = mode, MaximumChange = maximumChange, UnitIds = ids, Fields = SelectedFields(original.Fields, fields),
@@ -285,7 +285,7 @@ public static class RandomizerPlans
     /// <summary>
     /// Characters who could attack or heal with something they carry before the plan and with nothing after it (<see cref="Loadouts"/>):
     /// the class cannot use any weapon they carry, or a bow or crossbow has lost its ammunition. A weapon level of zero is not a
-    /// failure: the game still lets the character attack, with very low accuracy (observed in game). Characters with nothing to judge
+    /// failure: the game still lets the character attack, with very low accuracy (tested in game). Characters with nothing to judge
     /// before the plan are left alone, and low levels are warnings (<see cref="RandomizerPlan.WarnBelowLevel"/>).
     /// </summary>
     private static IReadOnlyList<RandomizerPlanProblem> Usability(EditSession session, IReadOnlyList<FieldEdit> edits)

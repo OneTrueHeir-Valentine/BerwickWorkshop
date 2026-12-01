@@ -22,7 +22,7 @@ public enum FormulaTermKind
 /// <summary>Formula term with units and an optional editable rule reference.</summary>
 public sealed record FormulaTerm(string Name, FormulaTermKind Kind, string Unit, string Explanation, int? RuleId = null);
 
-/// <summary>Formula definition with evidence and its associated Mechanics entry.</summary>
+/// <summary>A formula, where it comes from, and its Mechanics entry.</summary>
 public sealed record Formula(string Key, string Name, string Expression, IReadOnlyList<FormulaTerm> Terms, IReadOnlyList<string> Limits,
     string Evidence, string Mechanic);
 

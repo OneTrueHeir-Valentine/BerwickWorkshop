@@ -1,6 +1,6 @@
 namespace Berwick.Core;
 
-/// <summary>Verification of an editable change, distinct from evidence about the original formula.</summary>
+/// <summary>Whether a change to a setting has been tested, separate from what's known about the original formula.</summary>
 public enum VerificationClassification { Unreviewed, Experimental, StaticallyVerified, GameplayVerified }
 
 public sealed record MechanicVerificationStatus(
@@ -22,7 +22,7 @@ public sealed record MechanicVerificationStatus(
 
 public static class MechanicVerification
 {
-    // Classify edited settings independently of original-formula research and build results.
+    // Classify edited settings separately from research on the original formula and from build results.
     public static MechanicVerificationStatus ForRule(int id) => id switch
     {
         10 or 246 or 257 => new(VerificationClassification.GameplayVerified, true, false, true),

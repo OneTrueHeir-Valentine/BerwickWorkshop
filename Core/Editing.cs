@@ -159,7 +159,7 @@ public static class ItemEncoder
         new("windResist", "Wind", 19, 2, 6, -32, 31) { Signed = true, Group = "Resistances" },
         new("holyResist", "Holy", 20, 6, 6, -32, 31) { Signed = true, Group = "Resistances" },
         new("darkResist", "Dark", 20, 0, 6, -32, 31) { Signed = true, Group = "Resistances" },
-        // Separate source-observed fields: not the x2/x3 strike flags or the special-effect selector.
+        // Separate fields seen in the data: not the x2/x3 strike flags or the special effect selector.
         new("chargeMight", "Might per hex moved [experimental]", 1, 3, 4, 0, 15) { Group = "Combat effects (experimental)" },
         new("additionalStrikes", "Additional strikes [experimental]", 17, 2, 4, 0, 15) { Group = "Combat effects (experimental)" },
         new("effectKind", "Effect", 27, 0, 8, 0, 255) { Group = "Special effect", Choices = SpecialEffects.Select(e => e.Name).ToArray(), ChoiceValues = SpecialEffects.Select(e => e.Value).ToArray() },
@@ -198,7 +198,7 @@ public static class CharacterFields
 
     /// <summary>Eight eight-byte starting item records end immediately before the bag structure.</summary>
     public const int ItemSlots = 8;
-    /// <summary>Slots populated on the original starting records. Legacy randomizer algorithms retain this scope; ordinary editing supports eight.</summary>
+    /// <summary>Slots used on the original starting records. The older randomizer methods stay within these; normal editing allows eight.</summary>
     public const int VerifiedItemSlots = 5;
     private static string SlotLabel(int slot) => $"Slot {slot + 1}";
 
@@ -225,11 +225,11 @@ public static class CharacterFields
         new("agilityBonus", "Agility bonus", 24, 0, 5, -16, 15) { Signed = true },
         new("mindBonus", "Mind bonus", 25, 7, 5, -16, 15) { Signed = true },
         new("luck", "Luck", 24, 5, 5, 0, 31),
-        // Source records map the 4-bit slot selectors at +26 bit4 / +27 bit0; zero means unequipped.
-        // Source-observed only: actual equipped-slot behavior still requires original-ISO and PCSX2 validation.
+        // The 4-bit equipped slot selectors at +26 bit 4 / +27 bit 0; zero means nothing equipped. Seen in the data only; still needs testing
+        // on an original ISO in PCSX2.
         new("mainhandSlot", "Mainhand starting slot (0 = none) [experimental]", 27, 0, 4, 0, ItemSlots) { Group = "Equipped slots (experimental)" },
         new("offhandSlot", "Offhand starting slot (0 = none) [experimental]", 26, 4, 4, 0, ItemSlots) { Group = "Equipped slots (experimental)" },
-        // The horse's HP, in the same layout as the running game's unit (see LiveHorse): current in 10 bits at +0x1C and the most
+        // The horse's HP, in the same layout as the running game's unit (see LiveHorse): current in 10 bits at +0x1C and the max
         // in the next 10 bits. Mounted units on the discs have both set to the horse's durability pool times 10; units on foot have 0.
         new("horseHp", "Horse HP", 0x1C, 0, 10, 0, 1023) { Group = "Horse" },
         new("horseMaxHp", "Horse max HP", 0x1D, 2, 10, 0, 1023) { Group = "Horse" },
@@ -246,8 +246,8 @@ public static class CharacterFields
         new(MindGrowth.Field, "Mind growth", 5, 0, 7, 0, 127) { StoredDoubled = true },
         new("bracket", "Growth bracket", 2, 5, 2, 1, 3) { Choices = ["None", "Loose", "Tight"] },
     }.Concat(CharacterDecoder.GrowthWeapons.Select((w, i) => new TableField(Key(w, "Growth"), w, 8 + i / 2, 4 * (i % 2), 4, 0, 15) { Display = 10, Group = "Weapon growth" }))
-     // Six 8-bit skill ids at +26..+31, with six 8-bit acquisition levels at +20..+25.
-     // 255 means no learned skill; retain any otherwise unknown original ID rather than mislabel it as verified.
+     // Six 8-bit skill IDs at +26..+31, with six 8-bit learn levels at +20..+25. 255 means no learned skill; keep any unknown original ID as
+     // it is rather than guess its name.
      .Concat(Enumerable.Range(0, 6).SelectMany(i => new TableField[]
      {
          new($"learned{i + 1}Skill", $"Learned skill slot {i + 1} [experimental]", 26 + i, 0, 8, 0, 255)
@@ -280,7 +280,7 @@ public static class ClassFields
         new("move", "Move", 8, 0, 4, 0, 15),
         new("experience", "Experience value", 4, 0, 7, 0, 127),
         new("movementType", "Movement type", 6, 1, 8, 0, TerrainData.Types - 1) { Choices = TerrainData.TypeNames },
-        // Packed class growths, source-observed; runtime behavior not yet verified.
+        // Packed class growths, seen in the data; not tested in game yet.
         new("hpGrowth", "HP growth [experimental]", 24, 0, 7, 0, 127) { Group = "Class growths (experimental)" },
         new("strengthGrowth", "Strength growth [experimental]", 24, 7, 7, 0, 127) { Group = "Class growths (experimental)" },
         new("agilityGrowth", "Agility growth [experimental]", 25, 6, 7, 0, 127) { Group = "Class growths (experimental)" },
@@ -346,10 +346,9 @@ public sealed class EditSession
     private readonly TextRecords textRecords;
     private readonly DeploymentRecords deploymentRecords, placementRecords;
     private readonly List<Step> steps = [];
-    // Project evidence is a durable annotation, not an override of patch/source validation.
-    // Entries loaded from older projects remain conservatively unverified.
+    // Project evidence is a note kept with the change; it never overrides the patch and source checks. Entries from older projects load as untested.
     private readonly Dictionary<(string Table, int Id, string Key), ChangeEvidence> storedEvidence = [];
-    // User research notes are untrusted text. They cannot change source evidence or export checks.
+    // Research notes are user text. They can't change the built-in evidence or the export checks.
     private readonly Dictionary<(string Table, int Id, string Key), string> researchNotes = [];
     private const int MaxResearchNotes = 256;
     private const int MaxResearchNoteLength = 4096;
@@ -361,7 +360,7 @@ public sealed class EditSession
         .Select(x => new ProjectResearchNote(x.Key.Table, x.Key.Id, x.Key.Key, x.Value))
         .ToList().AsReadOnly();
 
-    // Notes are independent of the undo stack, so undoing an edit cannot discard research text.
+    // Notes aren't part of undo, so undoing an edit never loses a note.
     public void SetResearchNote(string table, int id, string key, string? text)
     {
         ValidateResearchNoteTarget(table, id, key);
@@ -722,9 +721,8 @@ public sealed class EditSession
         SetScripts(new Dictionary<int, byte[]> { [eventNumber] = decoded });
 
     /// <summary>
-    /// Writes a coordinated group of whole event scripts in one undoable step.
-    /// Validate every script and protected event before changing session state.
-    /// Existing numeric overlays for those events become part of their supplied scripts.
+    /// Writes several whole event scripts as one undo step. Every script and protected event is checked before anything changes. Number edits
+    /// already made to those events are folded into the new scripts.
     /// </summary>
     public bool SetScripts(IReadOnlyDictionary<int, byte[]> updates)
     {
@@ -874,8 +872,8 @@ public sealed class EditSession
     private ProjectFile BuildProjectFile(string? appVersion)
     {
         bool extended = copies.Count > 0 || names.Count > 0;
-        // Projects with changed scripts need this version; others stay readable by older ones.
-        // Source-derived evidence is reconstructed when opened. Only user notes require format 5.
+        // Projects with changed scripts need this version; others stay readable by older versions. Built-in evidence is rebuilt on open, so
+        // only user notes need format 5.
         int version = researchNotes.Count > 0 ? FormatVersion
             : texts.Count > 0 ? 4 : scripts.Count > 0 ? 3 : extended ? 2 : 1;
         return new ProjectFile(FormatName, version, disc.Edition, disc.Sha256, appVersion,
@@ -931,7 +929,7 @@ public sealed class EditSession
         EditSession session;
         if (otherBom)
         {
-            // Preserve support for projects saved with UTF-16 or UTF-32 encoding.
+            // Still read projects saved as UTF-16 or UTF-32.
             using var reader = new StreamReader(stream);
             session = FromJson(disc, reader.ReadToEnd());
         }
@@ -1026,8 +1024,7 @@ public sealed class EditSession
                 throw new EditException($"This project's text {text.Name} is damaged.");
             if (!session.texts.TryAdd(id, glyphs)) throw new EditException($"This project changes text {text.Name} twice.");
         }
-        // Imported classifications cannot establish provenance or game acceptance.
-        // Verify each imported value against evidence derived from the current source.
+        // A project file can't vouch for its own evidence. Check each imported value against the evidence built from the current disc.
         var trustedEvidence = ChangeManifest.Build(session)
             .GroupBy(c => (c.Table, c.Id, c.Key))
             .ToDictionary(g => g.Key, g => session.EvidenceFor(g.First()));
