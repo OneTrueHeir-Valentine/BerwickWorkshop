@@ -189,7 +189,7 @@ public partial class MainWindow
             AddPromotionClassComparison(path);
             return;
         }
-        AddSection(PromotionDetails, "Verification");
+        AddSection(PromotionDetails, "Status");
         AddText(PromotionDetails, path.Evidence == EvidenceLevel.Verified
             ? "Promotion events found. Not fully tested in game yet."
             : "Some promotion events haven't been identified.");

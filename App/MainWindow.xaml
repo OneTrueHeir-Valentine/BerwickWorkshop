@@ -213,7 +213,7 @@
        </Border>
        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="18" Margin="0,0,12,12">
         <StackPanel>
-         <TextBlock Text="Weapon proficiency" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
+         <TextBlock Text="Weapon levels" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5"/>
          <TextBlock Text="Randomizes starting weapon and shield levels or their growth. Weapon types a character hasn't trained stay untrained unless you change that." TextWrapping="Wrap" Margin="0,0,0,12"/>
          <Button Content="Set up weapon levels" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="RandomizeProficiencies" ToolTip="Randomize weapon levels within each class's limits."/>
         </StackPanel>
@@ -341,7 +341,7 @@
          <DataGridTextColumn Header="Destination" Binding="{Binding DestinationDisplay}" Width="180"/>
          <DataGridTextColumn Header="Minimum" Binding="{Binding MinimumLevelText}" Width="84"/>
          <DataGridTextColumn Header="Quest" Binding="{Binding QuestText}" Width="102" MinWidth="90"/>
-         <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceLabel}" Width="150"/>
+         <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
         </DataGrid.Columns>
        </DataGrid>
        </DockPanel>
@@ -367,7 +367,7 @@
           <DataGridTextColumn Header="Character" Binding="{Binding Character}" Width="125"/>
           <DataGridTextColumn Header="Mechanism" Binding="{Binding Mechanism}" Width="130"/>
           <DataGridTextColumn Header="Classification" Binding="{Binding Classification}" Width="180"/>
-          <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="*"/>
+          <DataGridTextColumn Header="Notes" Binding="{Binding Evidence}" Width="*"/>
           <DataGridTextColumn Header="Status" Binding="{Binding EvidenceLabel}" Width="150"/>
          </DataGrid.Columns>
         </DataGrid>
