@@ -31,7 +31,7 @@ public partial class MainWindow
         TextBlock Note(string s) => new() { Text = s, Foreground = ThemePalette.Brush("Muted"),
             FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         TextBox Field(string s) => Labeled(new TextBox { Text = s, Margin = new Thickness(0, 0, 0, 6) });
-        panel.Children.Add(Note("Randomize starting weapon and shield levels or their growth rates. Preview before applying. Class limits do not grant weapon permission."));
+        panel.Children.Add(Note("Randomize starting weapon and shield proficiency or growth rates. Preview the changes before applying them. Higher proficiency does not grant access to weapons a class cannot use."));
         panel.Children.Add(Header("Profile name"));
         panel.Children.Add(Note("Name these settings to reuse them later."));
         var name = Field("Weapon proficiency variation"); panel.Children.Add(name);
@@ -48,9 +48,9 @@ public partial class MainWindow
             "No, leave previously untrained types unchanged (recommended)",
             "Yes, if current class limits allow them (experimental)" }, SelectedIndex = 0 });
         panel.Children.Add(compatibility);
-        panel.Children.Add(Note("By default, only existing proficiencies change. Adding new ones is experimental and does not grant weapon permission. All shield sizes share one growth rate."));
+        panel.Children.Add(Note("By default, only proficiencies the character already has are changed. Adding new proficiencies is experimental and does not grant weapon access. All three shield sizes share one growth rate in the original game."));
         panel.Children.Add(Header("Keep trained weapon levels"));
-        var keepTrained = Labeled(new CheckBox { Content = "Never lower a level the character already has to zero (recommended)",
+        var keepTrained = Labeled(new CheckBox { Content = "Keep trained proficiencies above zero (recommended)",
             IsChecked = true, Margin = new Thickness(0, 0, 0, 6) });
         panel.Children.Add(keepTrained);
         var minimumHeading = Header(""); panel.Children.Add(minimumHeading);
@@ -167,7 +167,7 @@ public partial class MainWindow
             var picker = new SaveFileDialog { Filter = "Weapon proficiency profiles (*.bwr0proficiency.json)|*.bwr0proficiency.json",
                 FileName = "r0-proficiency.bwr0proficiency.json", OverwritePrompt = true };
             if (picker.ShowDialog(window) != true) return;
-            try { R0ProficiencyProfileFiles.SaveNew(picker.FileName, Current()); error.Text = "Profile saved without changing the game."; }
+            try { R0ProficiencyProfileFiles.SaveNew(picker.FileName, Current()); error.Text = "Profile saved. No project changes applied."; }
             catch (Exception ex) when (ex is EditException or IOException or UnauthorizedAccessException or FormatException)
             { error.Text = ex.Message + " Existing profiles will not be overwritten."; }
         };
@@ -204,7 +204,7 @@ public partial class MainWindow
                         Text = $"This older profile lowers {zeroed.Count} trained {(zeroed.Count == 1 ? "level" : "levels")} to zero (" +
                             string.Join(", ", zeroed.Take(6).Select(z => $"{z.UnitName} {RandomizerFieldName(z.Field)}")) + (zeroed.Count > 6 ? ", ..." : "") +
                             "). Those characters can still attack, with very low accuracy. To avoid it, close this review, tick “Never lower a level the character already has to zero” and preview again." });
-                    var allowZero = new CheckBox { Content = "Let these trained levels become zero", Margin = new Thickness(0, 4, 0, 0) };
+                    var allowZero = new CheckBox { Content = "Allow the listed proficiencies to fall to zero", Margin = new Thickness(0, 4, 0, 0) };
                     allowZero.Checked += (_, _) => apply.IsEnabled = preview.Changes.Count > 0;
                     allowZero.Unchecked += (_, _) => apply.IsEnabled = false;
                     notice.Children.Add(allowZero);
