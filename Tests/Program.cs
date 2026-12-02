@@ -521,6 +521,8 @@ Test("Archive fallback repacks only when the replacement exceeds its recorded sp
     archive[54] = (byte)'a';
     Throws<EditException>(() => ArchiveEditing.ReplaceOrRepack(archive, "a.dat", larger));
 });
+NumberedArchiveTests.Run(Test);
+KnockAwayCommandTests.Run(Test);
 Test("Item encoder rejects out of range values",()=>{
     Throws<EditException>(()=>ItemEncoder.Write(new byte[56],ItemEncoder.Field("might"),64));
     Throws<EditException>(()=>ItemEncoder.Write(new byte[56],ItemEncoder.Field("durability"),-1));

@@ -16,16 +16,17 @@ internal static class NativeExtensionLayoutTests
         test("Native extension planning is deterministic, aligned, bounded and edition guarded", () =>
         {
             var jp = new byte[GameRules.ReservedLength]; var en = (byte[])jp.Clone();
-            var reviewed = Region(jp,256,80);
+            // Past Knock Away's menu command code, which ends at offset 0x88C.
+            var reviewed = Region(jp,0x900,80);
             ExtensionRequest[] requests = [new("table",16,16),new("routine",32,16)];
             var a = NativeExtensionLayout.Plan(jp,en,[reviewed],requests);
             var b = NativeExtensionLayout.Plan(jp,en,[reviewed],requests.Reverse());
-            Check(a.SequenceEqual(b) && a[0].Offset==256 && a[1].Offset==288, "Unstable or overlapping allocation.");
-            Check(a[0].Address==GameRules.ReservedAddress+256 && a[0].FileOffset==GameRules.ReservedFile+256,"Address mapping differs.");
+            Check(a.SequenceEqual(b) && a[0].Offset==0x900 && a[1].Offset==0x920, "Unstable or overlapping allocation.");
+            Check(a[0].Address==GameRules.ReservedAddress+0x900 && a[0].FileOffset==GameRules.ReservedFile+0x900,"Address mapping differs.");
             Reject(() => NativeExtensionLayout.Plan(jp,en,[reviewed],[new("too-large",81)]));
             Reject(() => NativeExtensionLayout.Plan(jp,en,[reviewed],[new("duplicate",4),new("duplicate",4)]));
-            Reject(() => NativeExtensionLayout.Plan(jp,en,[reviewed,Region(jp,260,8)],[]));
-            en[260]=1; Reject(() => NativeExtensionLayout.Plan(jp,en,[reviewed],requests));
+            Reject(() => NativeExtensionLayout.Plan(jp,en,[reviewed,Region(jp,0x904,8)],[]));
+            en[0x904]=1; Reject(() => NativeExtensionLayout.Plan(jp,en,[reviewed],requests));
         });
     }
     private static ExtensionRegion Region(byte[] page,int offset,int length) => new(offset,length,NativeExtensionLayout.Hash(page.AsSpan(offset,length)));

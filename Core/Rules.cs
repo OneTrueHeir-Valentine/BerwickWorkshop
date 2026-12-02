@@ -36,7 +36,7 @@ public sealed class GameRule(int id, string key, string name, string description
     /// <summary>Whether the rule has been tested in a running game.</summary>
     public bool Confirmed { get; } = confirmed;
     /// <summary>Whether an untested rule found in the code is offered as experimental.</summary>
-    public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 267 or 268 or 269 or 270 or 271 or 272 or 273);
+    public bool ExperimentalEditor => !Confirmed && (Id is 230 or 235 or 236 or 237 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 142 or 143 or 144 or 145 or 146 or 147 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 267 or 268 or 269 or 270 or 271 or 272 or 273 or 274);
     public bool EditorVisible => Confirmed || ExperimentalEditor;
     /// <summary>Groups related rules in the editor; Short supplies the label within a group.</summary>
     public string Group { get; init; } = "";
@@ -258,7 +258,7 @@ public static partial class GameRules
         [FurnitureGroup] = "Furniture from the shop goes in Reese's room. While a piece is on display, Reese (and only Reese) gets its bonus in every battle:\n• Sword Mount: weapon level growth, every weapon type\n• Big Rug: Adept chance, if he has Adept\n• Deer Mount: lowers enemy critical chance against him\n• Coat of Arms: shield block chance\n• Tapestry: Commander and Leader range\n• Bird Statue: hit in forest\n• Art \"Hope\": lowers enemy hit against him\n• Maiden Statue: Miracle (a second roll against a killing hit, at 10 less hit)\n• Art \"Revival\": chance that a weapon use costs no durability\n• Porcelain Vase: female mercenaries gain 10 favor instead of 5 (events 136 and 152)\n• Coffers and Treasure Chest: open them in the room for items and gold\n• Luxury Bed: said to add 10 to Reese's HP growth. Only the flag check has been found so far.",
         [ExperienceGroup] = "Experience only comes from defeating enemies: the enemy class's experience value (Classes page), plus the level difference bonus below, plus 20% with the experience skill, plus item bonuses, kept between 0 and the highest amount. 100 is one level. Level difference is the enemy's level minus the unit's; past 7 above or 8 below, the end values are used.",
         ["Iaido"] = "Activates on sword attacks at half the weapon level plus the base chance; 100 or more always activates. After the unit evades, its counter gets bonus hit and critical. Counter bonus after can also count a hit that does 0 damage, a parry, or a hit cancelled by a bane skill like Swordbane. Weapon sets which weapon types work. The unit still needs access to them, and classes without art for that weapon attack with an empty hand. Defaults: base 40, counter bonus 33 hit and 3 critical.",
-        ["Knock Away"] = "Activates on attack at half the weapon level plus the base chance; 100 or more always activates. Default: 30.",
+        ["Knock Away"] = "Activates on attack at half the weapon level plus the base chance; 100 or more always activates. Use sets which attacks can set it off. Automatic: any attack. Menu command: units with the skill get a Knock Away entry in their action menu, and only that attack can set it off. Enemies don't pick menu commands, so they never use it. Menu command only works on an exported English disc. Defaults: base 30, Automatic.",
         ["Spearbane"] = BaneText("a spear"),
         ["Swordbane"] = BaneText("a sword"),
         ["Axebane"] = BaneText("an axe"),
@@ -805,6 +805,7 @@ public static partial class GameRules
             { Group = StaffGroup, Short = "Random bonus up to" },
         SkillBase(40, "iaidoBase", "Iaido", 0x00229E7C, 0x24700000u, 40),
         SkillBase(41, "knockAwayBase", "Knock Away", 0x002278B8, 0x24750000u, 30),
+        KnockAwayCommand(),
         Bane(42, "spearbaneCap", "Spearbane", 0x002275F0, 0x00227604),
         Bane(43, "swordbaneCap", "Swordbane", 0x00227694, 0x002276A8),
         Bane(44, "axebaneCap", "Axebane", 0x00227734, 0x00227748),

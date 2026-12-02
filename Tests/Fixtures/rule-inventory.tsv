@@ -279,3 +279,4 @@
 271	outcomeDeduction50	50	0	100	Experimental
 272	outcomeDeduction75	75	0	100	Experimental
 273	outcomeConditionalScaling	1	0	3	Experimental
+274	knockAwayCommand	0	0	1	Experimental
