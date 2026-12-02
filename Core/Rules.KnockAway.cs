@@ -11,7 +11,7 @@ public static partial class GameRules
     // Bind, 0x003882C4 and 0x003883D8: when the attack is queued, moves the note into the table at 0x005715F0
     //   (32 rows of queue entry, entry ID and unit), one row per queued attack.
     // Gate, 0x0022788C: after the game's own roll says Knock Away goes off, keeps it only when a row matches this
-    //   attack's queue entry and attacker. Enemies never have a row.
+    //   attack's queue entry and attacker. Enemy AI doesn't pick entry 243 yet, so enemies never have a row.
     // Complete, Rewrite and Unlink, 0x001F234C, 0x001F23A0 and 0x001F240C: clear the row when the queue finishes,
     //   changes or drops its entry.
     // Each routine saves the registers it uses. The base chance is rule 41. Both discs have the same bytes at every site.
