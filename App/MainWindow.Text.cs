@@ -289,6 +289,7 @@ public partial class MainWindow
         TerrainName.Text=TerrainData.TerrainNames[k.Id];
         TerrainIdentity.Text=$"Terrain kind {k.Id}";
         TerrainFields.Children.Clear();
+        AddCopyWarning(TerrainFields,k.Id,EditSession.TerrainKinds);
         AddSection(TerrainFields,"Effects");
         AddPair(TerrainFields,"Avoid bonus",k.Avoid.ToString());
         AddPair(TerrainFields,"Recovery while resting",k.RecoveryText);
@@ -328,6 +329,7 @@ public partial class MainWindow
         MovementName.Text=m.Name;
         MovementIdentity.Text=$"{m.MountText} · {(row.ClassCount==1?"1 class":$"{row.ClassCount} classes")}";
         MovementFields.Children.Clear();
+        AddCopyWarning(MovementFields,m.Id,EditSession.Terrain);
         AddSection(MovementFields,"Cost per hex");
         int hidden=0;
         for(int t=0;t<TerrainData.Terrains;t++)
@@ -417,7 +419,11 @@ public partial class MainWindow
     {
         comparison=null;OnlyDifferences.IsChecked=false;RefreshDocument();
     }
-    private void Notify(string message) {MessageText.Text=message;MessageBar.Visibility=Visibility.Visible;}
+    private Action? messageAction;
+    private void Notify(string message) {MessageText.Text=message;MessageAction.Visibility=Visibility.Collapsed;messageAction=null;MessageBar.Visibility=Visibility.Visible;}
+    /// <summary>A message with a button that does something about it (the message stays until dismissed).</summary>
+    private void Notify(string message,string action,Action act) {Notify(message);MessageAction.Content=action;MessageAction.Visibility=Visibility.Visible;messageAction=act;}
+    private void MessageActionClick(object sender,RoutedEventArgs e)=>messageAction?.Invoke();
     private void DismissMessage(object sender,RoutedEventArgs e)=>MessageBar.Visibility=Visibility.Collapsed;
     private void CancelLoad(object sender,RoutedEventArgs e)=>loading?.Cancel();
     private void OnClosing(object? sender,CancelEventArgs e)

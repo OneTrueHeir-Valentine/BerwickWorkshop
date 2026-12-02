@@ -69,6 +69,7 @@
      <Button x:Name="AnimationsNav" Content="_Battle animations" Style="{StaticResource NavButton}" Click="ShowAnimations" IsEnabled="False"/>
      <Button x:Name="LiveNav" Content="Live _game" Style="{StaticResource NavButton}" Click="ShowLive" IsEnabled="False"/>
      <Button x:Name="DiscNav" Content="_Disc details" Style="{StaticResource NavButton}" Click="ShowDisc"/>
+     <Button x:Name="CopiesNav" Content="Table copies" Style="{StaticResource NavButton}" Click="ShowCopies" Visibility="Collapsed" ToolTip="Records whose two copies on this disc differ, and what to write to both."/>
      </StackPanel></Expander>
      </StackPanel>
     </ScrollViewer>
@@ -98,7 +99,7 @@
      </StackPanel>
      <TextBlock x:Name="VerifiedText" Grid.Column="2" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid>
    </Border>
-   <Border Grid.Row="2" x:Name="MessageBar" Visibility="Collapsed" Background="{DynamicResource WarningSurface}" BorderBrush="{DynamicResource WarningLine}" BorderThickness="1" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Padding="8,3" Click="DismissMessage" Margin="12,0,0,0"/><TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="{DynamicResource WarningInk}" VerticalAlignment="Center"/></DockPanel></Border>
+   <Border Grid.Row="2" x:Name="MessageBar" Visibility="Collapsed" Background="{DynamicResource WarningSurface}" BorderBrush="{DynamicResource WarningLine}" BorderThickness="1" CornerRadius="5" Padding="12" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Padding="8,3" Click="DismissMessage" Margin="12,0,0,0"/><Button x:Name="MessageAction" DockPanel.Dock="Right" Padding="8,3" Click="MessageActionClick" Margin="12,0,0,0" Visibility="Collapsed"/><TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="{DynamicResource WarningInk}" VerticalAlignment="Center"/></DockPanel></Border>
    <Grid Grid.Row="3">
     <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="470" Margin="20">
      <Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Width="68" Height="68" CornerRadius="34" Margin="0,0,0,24"><Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Width="18" Height="18" CornerRadius="9"/></Border>
@@ -784,6 +785,7 @@
      <StackPanel x:Name="RulesSearchBar" DockPanel.Dock="Top" Margin="0,0,0,10"/>
      <ScrollViewer x:Name="RulesScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="RulesList" Margin="0,0,8,0"/></ScrollViewer>
     </DockPanel>
+    <ScrollViewer x:Name="CopiesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="CopiesList" Margin="0,0,8,0"/></ScrollViewer>
     <ScrollViewer x:Name="DiscPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
      <StackPanel>
       <TextBlock Text="Disc information" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>

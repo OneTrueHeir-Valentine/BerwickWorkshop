@@ -187,6 +187,7 @@ if (args is ["--animation-export"])
     return failed == 0 ? 0 : 1;
 }
 ChangeReviewTests.Run(Test);
+ExportMismatchTests.Run(Test);
 BulkEditTests.Run(Test);
 #if WINDOWS
 BulkEditWindowTests.Run(Test);
@@ -795,6 +796,7 @@ if(args.Length>=2)
         Console.WriteLine($"English mirror differences: {en.DifferentTableRecords}");
     });
     if (jp is not null && en is not null) ChangeReviewTests.RunDiscs(Test, jp, en);
+    if (jp is not null && en is not null) ExportMismatchTests.RunDiscs(Test, jp, en);
     Test("English battle animations: Spear Knight sets, colours and frames",()=>{
         using var iso=new IsoImage(File.OpenRead(args[1]));
         var archives=new GameArchives(iso);

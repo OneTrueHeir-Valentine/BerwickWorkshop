@@ -87,11 +87,11 @@ public sealed class ScriptPrices(int eventNumber, string key, string label, stri
     /// <summary>Byte patches for several edited events at once. Events that share an archive are written into it together,
     /// so the archive is rewritten once and the patches never overlap.</summary>
     public static IReadOnlyList<DiscPatch> Combined(GameArchives archives, IReadOnlyList<(ScriptPrices Table, IReadOnlyList<StableCopy> Copies, byte[] Edited)> events,
-        IReadOnlyList<(int Top, Func<byte[], byte[]> Edit)>? other = null, IReadOnlySet<int>? fixedTops = null)
+        IReadOnlyList<(int Top, Func<byte[], byte[]> Edit)>? other = null, IReadOnlySet<int>? fixedTops = null, IReadOnlyDictionary<int, string>? uses = null)
     {
         var edits = events.SelectMany(e => e.Copies.Select(c => (c.Top, Edit: (Func<byte[], byte[]>)(top => e.Table.Replace(top, c, e.Edited)))))
             .Concat(other ?? []);
-        return ArchiveEditing.Patches(archives, edits, fixedTops ?? new HashSet<int>());
+        return ArchiveEditing.Patches(archives, edits, fixedTops ?? new HashSet<int>(), uses);
     }
 }
 

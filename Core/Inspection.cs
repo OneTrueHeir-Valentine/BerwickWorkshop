@@ -162,9 +162,11 @@ public static class Inspector
             int growthLength=roster.Max(c=>c.Id)*CharacterDecoder.GrowthLength;
             foreach(long start in new[]{profile.UnitTable,profile.SecondUnitTable}) if(start+unitLength>data.Length) throw new InvalidDataException("The character tables are incomplete.");
             foreach(long start in new[]{profile.GrowthTable,profile.SecondGrowthTable}) if(start+growthLength>data.Length) throw new InvalidDataException("The character tables are incomplete.");
-            var units=iso.ReadRange(data.Offset+profile.UnitTable,unitLength,64*1024);
+            // The game reads the starting records from the second copy (archive 547, the standalone ud001.ar), so that is the one
+            // shown and edited; base data (growths, classes, items and the rest) comes from the first copy. See TableCopies.
+            var units=iso.ReadRange(data.Offset+profile.SecondUnitTable,unitLength,64*1024);
             var growths=iso.ReadRange(data.Offset+profile.GrowthTable,growthLength,64*1024);
-            characterCopiesMatch=units.AsSpan().SequenceEqual(iso.ReadRange(data.Offset+profile.SecondUnitTable,unitLength,64*1024))
+            characterCopiesMatch=units.AsSpan().SequenceEqual(iso.ReadRange(data.Offset+profile.UnitTable,unitLength,64*1024))
                 && growths.AsSpan().SequenceEqual(iso.ReadRange(data.Offset+profile.SecondGrowthTable,growthLength,64*1024));
             var classList=ClassDecoder.LoadList();
             int classLength=classList.Max(c=>c.Id)*ClassDecoder.RecordLength;
@@ -223,7 +225,7 @@ public static class Inspector
             }
             foreach(var (id,offset) in characterOffsets)
             {
-                long at=profile.UnitTable+offset+BagData.OffsetFromRecord;
+                long at=profile.SecondUnitTable+offset+BagData.OffsetFromRecord;
                 if(at+BagData.ReadLength>data.Length)continue;
                 if(BagData.Read(iso.ReadRange(data.Offset+at,BagData.ReadLength,64*1024)) is { } bag) bagBytes[id]=bag;
             }

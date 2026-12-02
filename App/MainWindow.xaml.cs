@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     private List<ClassRow> classRows=[];
     private List<MovementRow> movementRows=[];
     private List<TerrainKindRow> terrainRows=[];
-    private enum View { Items, Characters, Randomizer, Armies, Classes, Promotions, Movement, Terrain, Furniture, Dishes, Texts, Shops, Live, Skills, Rules, Maps, Events, Mechanics, Disc, Animations }
+    private enum View { Items, Characters, Randomizer, Armies, Classes, Promotions, Movement, Terrain, Furniture, Dishes, Texts, Shops, Live, Skills, Rules, Maps, Events, Mechanics, Disc, Animations, Copies }
     private View view=View.Items;
     private CancellationTokenSource? loading;
     private bool ready, closing;
@@ -113,13 +113,14 @@ public partial class MainWindow : Window
             {
                 EndEdit();CloseEvents();EndLive();ResetNavigation();primary=result;comparison=null;
                 session=result.Supported?new EditSession(result):null;
+                copyDifferences=await FindCopyDifferences(session);
                 Search.Clear();Category.SelectedIndex=0;OnlyDifferences.IsChecked=false;
                 CharacterSearch.Clear();CharacterDifferencesOnly.IsChecked=false;
                 ClassSearch.Clear();ClassDifferencesOnly.IsChecked=false;StartingClassesOnly.IsChecked=true;
                 view=result.Supported?(view is View.Characters or View.Randomizer or View.Classes or View.Promotions?view:View.Items):View.Disc;
                 if(!result.Supported) Notify("This image doesn't match a supported edition. Disc details are available, but item data hasn't been loaded.");
             }
-            RefreshDocument();Status.Text="Disc checked. No files changed.";return true;
+            RefreshDocument();if(!asComparison)NotifyCopyDifferences();Status.Text="Disc checked. No files changed.";return true;
         }
         catch(OperationCanceledException) { if(!closing)Status.Text="Canceled. No files changed.";return false; }
         catch(InvalidDataException ex) { if(!closing){Notify(ex.Message);Status.Text="Disc couldn't be opened";}return false; }
@@ -207,7 +208,7 @@ public partial class MainWindow : Window
         LiveNav.IsEnabled=primary.Supported;
         RulesNav.IsEnabled=primary.Supported;SkillsNav.IsEnabled=primary.Supported;EventsNav.IsEnabled=primary.Supported;MapsNav.IsEnabled=primary.Supported;AnimationsNav.IsEnabled=primary.Supported;
         PopulateDiscDetails();ApplyFilter();ApplyCharacterFilter();ApplyArmyFilter();ApplyClassFilter();ApplyMovementList();ApplyTerrainList();ApplyFurnitureList();ApplyDishList();ApplyTextList();BuildRules(characters,classes);UpdatePage();
-        if(primary.DifferentTableRecords>0) Notify($"The disc contains {primary.DifferentTableRecords} items with differing table copies. Values shown are from the first copy.");
+        if(copyDifferences.Count==0 && primary.DifferentTableRecords>0) Notify($"The disc contains {primary.DifferentTableRecords} items with differing table copies. Values shown are from the first copy.");
         if(view==View.Events && events is { } library && EventList.SelectedValue is int shown)_=ShowEvent(library,shown,scrollHome:false);
         if(shops is not null)ApplyShopList();
         if(animationTable is not null && editing?.Page!=View.Animations)RefreshAnimationClass();
@@ -224,18 +225,20 @@ public partial class MainWindow : Window
         AddInfo(DiscFields,"Disc version",primary.DiscVersion);AddInfo(DiscFields,"Size",$"{primary.Size:N0} bytes");
         AddInfo(DiscFields,"Executable CRC",primary.Crc);AddInfo(DiscFields,"Image SHA-256",primary.Sha256);
         AddInfo(DiscFields,"Executable SHA-256",primary.ExecutableSha256);AddInfo(DiscFields,"File",primary.Path);
-        if(primary.Supported) AddInfo(DiscFields,"Character tables",primary.CharacterCopiesMatch?"Both copies match.":"The two copies differ. Values shown are from the first copy.");
-        if(primary.Supported) AddInfo(DiscFields,"Class tables",primary.ClassCopiesMatch?"Both copies match.":"The two copies differ. Values shown are from the first copy.");
-        if(primary.Supported && primary.TerrainKinds.Count>0) AddInfo(DiscFields,"Terrain effect tables",primary.TerrainKindCopiesMatch?"Both copies match.":"The two copies differ. Values shown are from the first copy.");
-        if(primary.Supported && primary.MovementTypes.Count>0) AddInfo(DiscFields,"Terrain tables",primary.TerrainCopiesMatch?"Both copies match.":"The two copies differ. Values shown are from the first copy.");
-        if(primary.Supported) AddInfo(DiscFields,"Item tables",primary.DifferentTableRecords==0?"Both copies match in the compared fields.":$"{primary.DifferentTableRecords} records differ between copies.");
+        // The game keeps its main tables twice; on a modified disc every record of both copies is compared.
+        if(primary.Supported)
+            foreach(var (table,label,plural) in CopyTables)
+            {
+                if(table==EditSession.TerrainKinds && primary.TerrainKinds.Count==0 || table==EditSession.Terrain && primary.MovementTypes.Count==0)continue;
+                AddInfo(DiscFields,label,CopyTableText(table,plural));
+            }
         FilesGrid.ItemsSource=primary.Files;
     }
     private static void AddInfo(Panel panel,string label,string text)
     {
         var grid=new Grid { Margin=new Thickness(0,0,0,13) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(155) });grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted")});
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(190) });grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.Children.Add(new TextBlock {Text=label,Foreground=ThemePalette.Brush("Muted"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,12,0)});
         var value=new TextBlock { Text=text,TextWrapping=TextWrapping.Wrap };Grid.SetColumn(value,1);grid.Children.Add(value);panel.Children.Add(grid);
     }
     private void ApplyFilter()
@@ -269,6 +272,7 @@ public partial class MainWindow : Window
         if(editing?.Page==View.Items && editing.Id!=item.Id) EndEdit();
         UpdateEditButtons();
         DetailFields.Children.Clear();
+        AddCopyWarning(DetailFields,item.Id,EditSession.Items);
         string Was(params string[] keys)
         {
             if(session is null || createdFrom is not null || !keys.Any(k=>session.Value(item.Id,k)!=session.OriginalValue(item.Id,k)))return "";
@@ -1089,9 +1093,11 @@ public partial class MainWindow : Window
             lastSidebarPage = view;
         }
         if(editing is not null && editing.Page!=view) EndEdit();
-        PageTitle.Text=view switch { View.Events=>"Events", View.Maps=>"Maps", View.Disc=>"Disc details", View.Characters=>"Characters", View.Randomizer=>"Randomizer", View.Armies=>"Armies", View.Furniture=>"Furniture", View.Dishes=>"Dishes", View.Texts=>"Text", View.Shops=>"Shops", View.Classes=>"Classes", View.Promotions=>"Promotions", View.Movement=>"Movement", View.Terrain=>"Terrain", View.Skills=>"Skills", View.Rules=>"Game rules", View.Mechanics=>"Mechanics", View.Live=>"Live game", View.Animations=>"Battle animations", _=>"Item library" };
+        PageTitle.Text=view switch { View.Events=>"Events", View.Maps=>"Maps", View.Disc=>"Disc details", View.Characters=>"Characters", View.Randomizer=>"Randomizer", View.Armies=>"Armies", View.Furniture=>"Furniture", View.Dishes=>"Dishes", View.Texts=>"Text", View.Shops=>"Shops", View.Classes=>"Classes", View.Promotions=>"Promotions", View.Movement=>"Movement", View.Terrain=>"Terrain", View.Skills=>"Skills", View.Rules=>"Game rules", View.Mechanics=>"Mechanics", View.Live=>"Live game", View.Animations=>"Battle animations", View.Copies=>"Table copies", _=>"Item library" };
         bool supported=primary?.Supported==true;
         DiscPage.Visibility=view==View.Disc && primary is not null?Visibility.Visible:Visibility.Collapsed;
+        CopiesPage.Visibility=view==View.Copies && supported?Visibility.Visible:Visibility.Collapsed;
+        if(view==View.Copies)BuildCopiesPage();
         ItemPage.Visibility=view==View.Items && supported?Visibility.Visible:Visibility.Collapsed;
         CharacterPage.Visibility=view==View.Characters && supported?Visibility.Visible:Visibility.Collapsed;
         RandomizerPage.Visibility=view==View.Randomizer && supported?Visibility.Visible:Visibility.Collapsed;
@@ -1156,6 +1162,9 @@ public partial class MainWindow : Window
         if(view==View.Live)UpdateLiveButtons();
         DiscNav.Background=view==View.Disc?active:Brushes.Transparent;
         DiscNav.Foreground=view==View.Disc && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
+        CopiesNav.Visibility=supported && copyDifferences.Count>0?Visibility.Visible:Visibility.Collapsed;
+        CopiesNav.Background=view==View.Copies?active:Brushes.Transparent;
+        CopiesNav.Foreground=view==View.Copies && SystemParameters.HighContrast?SystemColors.HighlightTextBrush:ThemePalette.Brush("NavInk");
         NavigationPageChanged();
     }
     private List<ArmyUnitRow> armyRows=[];
@@ -1277,6 +1286,7 @@ public partial class MainWindow : Window
         CharacterName.Text=c.Name;
         CharacterIdentity.Text=string.Join(" · ",new[]{c.IdText,c.ClassName,$"Level {c.Level}",$"Luck {c.Luck}"}.Concat(c.WeaponLevels.Select(w=>$"{w.Weapon} {CharacterRecord.WeaponLevel(w.Value)}")));
         var tabs=BuildCharacterTabs();
+        AddCopyWarning(CharacterFields,c.Id,EditSession.Characters,EditSession.Growths,EditSession.Partners,EditSession.Bags);
         characterDetailPanel=tabs[0];
         if(classLookup.TryGetValue(c.ClassId,out var k))
         {
@@ -1383,6 +1393,7 @@ public partial class MainWindow : Window
         UpdateEditButtons();
         ClassName.Text=k.Name;ClassIdentity.Text=$"{k.IdText} · {k.MovementTypeText} movement · {k.MountText}";
         ClassFields.Children.Clear();
+        AddCopyWarning(ClassFields,k.Id,EditSession.Classes);
         AddSection(ClassFields,"Base stats");
         foreach(var (label,value) in new[]{("HP",k.Hp),("Strength",k.Strength),("Defense",k.Defense),("Agility",k.Agility),("Mind",k.Mind),("Move",k.Move),("Experience value",k.Experience)}) AddPair(ClassFields,label,value.ToString());
         AddSection(ClassFields,"Class skills");AddText(ClassFields,k.SkillText);
@@ -1454,17 +1465,19 @@ public partial class MainWindow : Window
         catch(EditException ex){Notify(ex.Message);}
         catch(Exception ex) when (ex is IOException or UnauthorizedAccessException){Notify("The project couldn't be opened. Check that the file is available.");}
     }
-    private void ReviewChanges(object sender,RoutedEventArgs e)
+    private async void ReviewChanges(object sender,RoutedEventArgs e)
     {
         if(session is null || loading is not null)return;
         if(editing is not null){Notify("Apply or cancel the changes you are editing before reviewing.");return;}
-        new ChangeReviewWindow(session,false){Owner=this}.ShowDialog();
+        var review=new ChangeReviewWindow(session,false){Owner=this};review.ShowDialog();
+        await OpenFromReview(review);
     }
     private async void ExportDisc(object sender,RoutedEventArgs e)
     {
         if(loading is not null || primary?.Supported!=true || session is null || session.ChangeCount==0)return;
         if(editing is not null){Notify("Apply or cancel the changes you are editing before exporting.");return;}
-        if(new ChangeReviewWindow(session,true){Owner=this}.ShowDialog()!=true)return;
+        var review=new ChangeReviewWindow(session,true){Owner=this};
+        if(review.ShowDialog()!=true){await OpenFromReview(review);return;}
         string folder=Path.GetDirectoryName(primary.Path)??Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         var picker=new SaveFileDialog {Title="Export patched disc",OverwritePrompt=false,Filter="ISO disc images (*.iso)|*.iso",DefaultExt=".iso",AddExtension=true,InitialDirectory=folder,
             FileName=$"{Path.GetFileNameWithoutExtension(primary.Path)} ({ProjectTitle}).iso"};
@@ -1753,6 +1766,8 @@ public partial class MainWindow : Window
         if(target.Warning is { } warning)
             host.Children.Add(new Border {Background=ThemePalette.Brush("WarningSurface"),BorderBrush=ThemePalette.Brush("WarningLine"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,0,0,10),
                 Child=new TextBlock {Text=warning,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=ThemePalette.Brush("WarningInk")}});
+        var copyWarning=new StackPanel();host.Children.Add(copyWarning);
+        AddCopyWarning(copyWarning,target.Id,target.Sections.Select(s=>s.Table).Distinct().ToArray());
         StackPanel[]? characterPanels = null;
         if(target.Page==View.Characters)
         {
@@ -1795,6 +1810,7 @@ public partial class MainWindow : Window
                     host.Children.Add(WithChoiceSearch(picker, options, field.Label, field.ItemReference));
                     var pickerError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                     host.Children.Add(pickerError);editors.Add((section.Table,field,picker,pickerError));
+                    if(CopyNote(section.Table,target.Id,field) is { } pickerNote)host.Children.Add(pickerNote);
                     continue;
                 }
                 var grid=new Grid {Margin=new Thickness(0,0,0,8)};grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(72)});
@@ -1814,6 +1830,7 @@ public partial class MainWindow : Window
                         host.Children.Add(combo);
                         var wideError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                         host.Children.Add(wideError);editors.Add((section.Table,field,combo,wideError));
+                        if(CopyNote(section.Table,target.Id,field) is { } wideNote)host.Children.Add(wideNote);
                         continue;
                     }
                 }
@@ -1823,6 +1840,7 @@ public partial class MainWindow : Window
                 Grid.SetColumn(input,1);grid.Children.Add(input);host.Children.Add(grid);
                 var fieldError=new TextBlock {Foreground=ThemePalette.Brush("ErrorInk"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,-4,0,8),Visibility=Visibility.Collapsed};
                 host.Children.Add(fieldError);editors.Add((section.Table,field,input,fieldError));
+                if(CopyNote(section.Table,target.Id,field) is { } fieldNote)host.Children.Add(fieldNote);
             }
         }
         StackPanel Buttons(bool primary)

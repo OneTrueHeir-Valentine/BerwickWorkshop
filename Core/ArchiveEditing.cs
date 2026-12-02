@@ -160,12 +160,14 @@ public static class ArchiveEditing
     /// grows into the zero bytes up to its next sector, or, when it needs more, moves to the unused end of DATA3.DAT; its index
     /// row is updated either way. Archives that hold tables read at fixed places (fixedTops) only grow in place.
     /// </summary>
-    public static IReadOnlyList<DiscPatch> Patches(GameArchives archives, IEnumerable<(int Top, Func<byte[], byte[]> Edit)> edits, IReadOnlySet<int> fixedTops)
+    public static IReadOnlyList<DiscPatch> Patches(GameArchives archives, IEnumerable<(int Top, Func<byte[], byte[]> Edit)> edits, IReadOnlySet<int> fixedTops,
+        IReadOnlyDictionary<int, string>? uses = null)
     {
         var patches = new List<DiscPatch>();
         uint free = archives.FreeSector();
         foreach (var group in edits.GroupBy(x => x.Top).OrderBy(g => g.Key))
         {
+            string what = uses is not null && uses.TryGetValue(group.Key, out var use) ? $"Archive {group.Key} ({use})" : $"Archive {group.Key}";
             var original = archives.Top(group.Key);
             var updated = original;
             foreach (var (_, edit) in group) updated = edit(updated);
@@ -181,8 +183,9 @@ public static class ArchiveEditing
                 // The unused end of DATA3.DAT holds one repeated filler byte (zero on the English disc, 0x80 on the Japanese one).
                 var target = archives.ReadData3(free * (long)GameArchives.Sector, updated.Length);
                 if (target.Any(b => b != target[0])) throw new EditException("The space after the game's archives isn't empty on this disc, so an archive can't be moved there.");
-                patches.Add(new(archives.Data3Offset + free * (long)GameArchives.Sector, updated, target));
-                patches.Add(new(archives.RowOffset(group.Key) + 4, [.. BitConverter.GetBytes(free), .. BitConverter.GetBytes((uint)updated.Length)], [.. BitConverter.GetBytes(sector), .. BitConverter.GetBytes(size)]));
+                patches.Add(new(archives.Data3Offset + free * (long)GameArchives.Sector, updated, target) { Source = new($"{what}, moved to unused space") });
+                patches.Add(new(archives.RowOffset(group.Key) + 4, [.. BitConverter.GetBytes(free), .. BitConverter.GetBytes((uint)updated.Length)], [.. BitConverter.GetBytes(sector), .. BitConverter.GetBytes(size)])
+                    { Source = new($"{what}, place and size in the archive index") });
                 free += (uint)(need / GameArchives.Sector);
                 continue;
             }
@@ -194,11 +197,11 @@ public static class ArchiveEditing
                 if (updated[i] == before[i]) continue;
                 int first = i;
                 while (i < updated.Length && updated[i] != before[i]) i++;
-                patches.Add(new(start + first, updated.AsSpan(first, i - first).ToArray(), before.AsSpan(first, i - first).ToArray()));
+                patches.Add(new(start + first, updated.AsSpan(first, i - first).ToArray(), before.AsSpan(first, i - first).ToArray()) { Source = new(what) });
             }
             if (updated.Length < original.Length) throw new InvalidDataException("An archive became shorter.");
             if (updated.Length != original.Length)
-                patches.Add(new(archives.RowOffset(group.Key) + 8, BitConverter.GetBytes((uint)updated.Length), BitConverter.GetBytes(size)));
+                patches.Add(new(archives.RowOffset(group.Key) + 8, BitConverter.GetBytes((uint)updated.Length), BitConverter.GetBytes(size)) { Source = new($"{what}, size in the archive index") });
         }
         return patches;
     }

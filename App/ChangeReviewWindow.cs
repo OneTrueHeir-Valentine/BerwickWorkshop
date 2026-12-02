@@ -18,6 +18,9 @@ internal sealed class ChangeReviewWindow : Window
     private readonly Button save = new() { Content = "Save manifest", IsEnabled = false, Margin = new(0, 0, 8, 0) };
     private readonly Button proceed = new() { Content = "Continue to export", IsEnabled = false, Margin = new(0, 0, 8, 0) };
     private ProjectReview? report;
+    private readonly Button openRecord = new() { Content = "Open record", IsEnabled = false, Margin = new(0, 0, 8, 0) };
+    /// <summary>The record the user chose to open from a row (double-click or Open record); the window closes so it can be shown.</summary>
+    public (string Table, int Id)? OpenRecord { get; private set; }
     private bool busy = true;
 
     public ChangeReviewWindow(EditSession session, bool exporting)
@@ -34,7 +37,7 @@ internal sealed class ChangeReviewWindow : Window
         DockPanel.SetDock(category, Dock.Right); filter.Children.Add(category); filter.Children.Add(search);
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 16, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
-        footer.Children.Add(save); if (exporting) footer.Children.Add(proceed);
+        footer.Children.Add(openRecord); footer.Children.Add(save); if (exporting) footer.Children.Add(proceed);
         var close = new Button { Content = exporting ? "Back" : "Close", IsCancel = true };
         close.Click += (_, _) => Close(); footer.Children.Add(close);
         var details = new System.Windows.Controls.Grid { Height = 190, Margin = new(0, 12, 0, 0) };
@@ -49,11 +52,22 @@ internal sealed class ChangeReviewWindow : Window
         Column(changes, "Original", "Original", 130); Column(changes, "Current", "Current", 130); Column(changes, "File", "File", 120);
         Column(changes, "Evidence", "Evidence.Label", 215);
         Column(checks, "Result", "Severity", 85); Column(checks, "Record", "Id", 65); Column(checks, "Details", "Message", 760);
-        Column(files, "File", "File", 230); Column(files, "Disc offset", "Offset", 160); Column(files, "Bytes", "Length", 100);
-        changes.SelectionChanged += (_, _) => { if (changes.SelectedItem is ChangeEntry row) Show(row.Original, row.Current); };
-        checks.SelectionChanged += (_, _) => { if (checks.SelectedItem is ReviewIssue row) Show("", row.Message); };
+        Column(files, "File", "File", 200); Column(files, "Change", "Change", 420); Column(files, "Disc offset", "Offset", 130); Column(files, "Bytes", "Length", 80);
+        changes.SelectionChanged += (_, _) => { if (changes.SelectedItem is ChangeEntry row) Show(row.Original, row.Current); openRecord.IsEnabled = Selected() is not null; };
+        checks.SelectionChanged += (_, _) => { if (checks.SelectedItem is ReviewIssue row) Show("", row.Message); openRecord.IsEnabled = Selected() is not null; };
+        (string Table, int Id)? Selected() => tabs.SelectedIndex switch
+        {
+            0 when changes.SelectedItem is ChangeEntry change && change.Table.Length > 0 => (change.Table, change.Id),
+            1 when checks.SelectedItem is ReviewIssue { Id: int id } issue && issue.Table.Length > 0 => (issue.Table, id),
+            _ => null,
+        };
+        void Open() { if (!busy && Selected() is { } record) { OpenRecord = record; Close(); } }
+        openRecord.Click += (_, _) => Open();
+        changes.MouseDoubleClick += (_, _) => Open();
+        checks.MouseDoubleClick += (_, _) => Open();
+        openRecord.ToolTip = "Close the review and show this record. Double-clicking a row does the same.";
         files.SelectionChanged += (_, _) => { if (files.SelectedItem is FileChange row) Show(row.Original, row.Current); };
-        tabs.SelectionChanged += (sender, e) => { if (ReferenceEquals(e.Source, tabs)) Show("", ""); };
+        tabs.SelectionChanged += (sender, e) => { if (ReferenceEquals(e.Source, tabs)) { Show("", ""); openRecord.IsEnabled = Selected() is not null; } };
         search.TextChanged += (_, _) => Filter(); category.SelectionChanged += (_, _) => Filter();
         save.Click += (_, _) => Save(session);
         proceed.Click += (_, _) => { if (report is { CanExport: true } && report.Patches.Count > 0) DialogResult = true; };
@@ -83,7 +97,7 @@ internal sealed class ChangeReviewWindow : Window
         bool Matches(params string[] values) => term.Length == 0 || values.Any(v => v.Contains(term, StringComparison.OrdinalIgnoreCase));
         changes.ItemsSource = report.Changes.Where(c => (table == "All tables" || c.Table == table) && Matches(c.Table, c.Record, c.Field, c.Original, c.Current, c.File)).ToList();
         checks.ItemsSource = report.Issues.Where(i => (table == "All tables" || i.Table.Length == 0 || i.Table == table) && Matches(i.Severity, i.Message, i.Code)).ToList();
-        files.ItemsSource = report.Files.Where(f => Matches(f.File, f.Offset.ToString())).ToList();
+        files.ItemsSource = report.Files.Where(f => Matches(f.File, f.Change, f.Offset.ToString())).ToList();
     }
     private void Show(string before, string after) { original.Text = before; current.Text = after; }
     private void Save(EditSession session)
