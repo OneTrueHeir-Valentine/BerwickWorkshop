@@ -129,7 +129,7 @@ public static class XdeltaPatches
         try
         {
             phase?.Report("Writing the project's changes to a temporary disc image");
-            Exporter.Export(originalPath, originalSha256, exported, changes, cancellation: cancellation);
+            Exporter.Export(originalPath, originalSha256, exported, changes, cancellation: cancellation, problemLog: Exporter.MismatchLogPath(patch), problemTarget: patch);
             return Create(tool, originalPath, originalSha256, exported, patch, profile, cancellation, phase);
         }
         finally

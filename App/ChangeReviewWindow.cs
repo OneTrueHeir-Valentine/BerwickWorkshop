@@ -49,7 +49,7 @@ internal sealed class ChangeReviewWindow : Window
         Column(changes, "Original", "Original", 130); Column(changes, "Current", "Current", 130); Column(changes, "File", "File", 120);
         Column(changes, "Evidence", "Evidence.Label", 215);
         Column(checks, "Result", "Severity", 85); Column(checks, "Record", "Id", 65); Column(checks, "Details", "Message", 760);
-        Column(files, "File", "File", 230); Column(files, "Disc offset", "Offset", 160); Column(files, "Bytes", "Length", 100);
+        Column(files, "File", "File", 200); Column(files, "Change", "Change", 420); Column(files, "Disc offset", "Offset", 130); Column(files, "Bytes", "Length", 80);
         changes.SelectionChanged += (_, _) => { if (changes.SelectedItem is ChangeEntry row) Show(row.Original, row.Current); };
         checks.SelectionChanged += (_, _) => { if (checks.SelectedItem is ReviewIssue row) Show("", row.Message); };
         files.SelectionChanged += (_, _) => { if (files.SelectedItem is FileChange row) Show(row.Original, row.Current); };
@@ -83,7 +83,7 @@ internal sealed class ChangeReviewWindow : Window
         bool Matches(params string[] values) => term.Length == 0 || values.Any(v => v.Contains(term, StringComparison.OrdinalIgnoreCase));
         changes.ItemsSource = report.Changes.Where(c => (table == "All tables" || c.Table == table) && Matches(c.Table, c.Record, c.Field, c.Original, c.Current, c.File)).ToList();
         checks.ItemsSource = report.Issues.Where(i => (table == "All tables" || i.Table.Length == 0 || i.Table == table) && Matches(i.Severity, i.Message, i.Code)).ToList();
-        files.ItemsSource = report.Files.Where(f => Matches(f.File, f.Offset.ToString())).ToList();
+        files.ItemsSource = report.Files.Where(f => Matches(f.File, f.Change, f.Offset.ToString())).ToList();
     }
     private void Show(string before, string after) { original.Text = before; current.Text = after; }
     private void Save(EditSession session)

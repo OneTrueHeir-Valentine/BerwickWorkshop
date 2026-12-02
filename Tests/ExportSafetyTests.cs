@@ -13,7 +13,8 @@ public static class ExportSafetyTests
                 string src=Path.Combine(dir,"source.iso"),dst=Path.Combine(dir,"out.iso");File.WriteAllBytes(src,data);
                 string sha=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data));
                 Throws<EditException>(()=>Exporter.Export(src,sha,dst,[new DiscPatch(0,[2],[1]),new DiscPatch(1,[2],[1])]));
-                Equal(false,File.Exists(dst));Equal(1,Directory.GetFiles(dir).Length);
+                // Only the source and the list of problems are left in the folder.
+                Equal(false,File.Exists(dst));Equal(2,Directory.GetFiles(dir).Length);Equal(true,File.Exists(Exporter.MismatchLogPath(dst)));
                 Equal(true,File.ReadAllBytes(src).AsSpan().SequenceEqual(data));
                 Throws<EditException>(()=>Exporter.Export(src,sha,dst,[new DiscPatch(0,[2],[])]));
             }
