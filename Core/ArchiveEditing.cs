@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 
 namespace Berwick.Core;
 
@@ -72,6 +73,81 @@ public static class ArchiveEditing
             parts[i].Bytes.CopyTo(result, parts[i].Offset);
         }
         archive[namesStart..namesEnd].CopyTo(result.AsSpan(names));
+        return result;
+    }
+
+    public static byte[] AddNumbered(ReadOnlySpan<byte> archive, string name, ReadOnlySpan<byte> data)
+    {
+        if (name.Length is < 1 or > 3 || name[0] == '0' || name.Any(c => c is < '0' or > '9'))
+            throw new EditException("The archive entry needs a number from 1 to 999.");
+        var entries = Tarc.Parse(archive);
+        if (entries.Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Count ||
+            entries.Any(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            throw new EditException("The archive contains duplicate file names.");
+        uint hash = 0;
+        foreach (byte c in Encoding.ASCII.GetBytes(name)) hash = (hash << 8) | c;
+        for (int i = 0; i < entries.Count; i++)
+            if (BinaryPrimitives.ReadUInt32LittleEndian(archive[(24 + i * 12)..]) == hash)
+                throw new EditException("The archive already uses this file number.");
+
+        int namesStart = BinaryPrimitives.ReadInt32LittleEndian(archive[8..]), namesEnd = namesStart;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (namesEnd >= archive.Length) throw new EditException("The archive's names are incomplete.");
+            int end = archive[namesEnd..].IndexOf((byte)0);
+            if (end < 0) throw new EditException("The archive's names are incomplete.");
+            namesEnd = checked(namesEnd + end + 1);
+        }
+        if (namesEnd != archive.Length) throw new EditException("The archive has an unexpected layout.");
+        static void CheckGap(ReadOnlySpan<byte> bytes, int start, int end)
+        {
+            if (start < 0 || end < start || end > bytes.Length || bytes[start..end].IndexOfAnyExcept((byte)0) >= 0)
+                throw new EditException("The archive has an unexpected layout.");
+        }
+        int table = checked(16 + entries.Count * 12), previous = table;
+        foreach (var entry in entries)
+        {
+            CheckGap(archive, previous, entry.Offset);
+            previous = checked(entry.Offset + entry.Size);
+        }
+        CheckGap(archive, previous, namesStart);
+
+        int newTable = checked(16 + (entries.Count + 1) * 12), at = newTable;
+        var offsets = new int[entries.Count + 1];
+        for (int i = 0; i < entries.Count; i++)
+        {
+            offsets[i] = at;
+            at = checked((at + entries[i].Size + 4) & ~3);
+        }
+        offsets[entries.Count] = at;
+        int names = checked((at + data.Length + 4) & ~3);
+        byte[] nameBytes = Encoding.ASCII.GetBytes(name);
+        var result = new byte[checked(names + namesEnd - namesStart + nameBytes.Length + 1)];
+        archive[..table].CopyTo(result);
+        BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(4), entries.Count + 1);
+        BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(8), names);
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(16 + i * 12), checked((uint)offsets[i] * 2) | (entry.Compressed ? 1u : 0u));
+            archive.Slice(entry.Offset, entry.Size).CopyTo(result.AsSpan(offsets[i]));
+        }
+        int row = 16 + entries.Count * 12;
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(row), checked((uint)offsets[entries.Count] * 2));
+        BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(row + 4), data.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(row + 8), hash);
+        data.CopyTo(result.AsSpan(offsets[entries.Count]));
+        archive[namesStart..namesEnd].CopyTo(result.AsSpan(names));
+        nameBytes.CopyTo(result.AsSpan(names + namesEnd - namesStart));
+
+        var written = Tarc.Parse(result);
+        if (written.Count != entries.Count + 1 || written[^1].Name != name ||
+            !Tarc.Extract(result, written[^1]).AsSpan().SequenceEqual(data))
+            throw new InvalidDataException("The edited archive couldn't be verified.");
+        for (int i = 0; i < entries.Count; i++)
+            if (written[i].Name != entries[i].Name || written[i].Compressed != entries[i].Compressed ||
+                !result.AsSpan(written[i].Offset, written[i].Size).SequenceEqual(archive.Slice(entries[i].Offset, entries[i].Size)))
+                throw new InvalidDataException("The edited archive couldn't be verified.");
         return result;
     }
 

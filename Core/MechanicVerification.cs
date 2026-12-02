@@ -30,6 +30,7 @@ public static class MechanicVerification
         >= 269 and <= 272 => new(VerificationClassification.StaticallyVerified, true, false),
         267 => new(VerificationClassification.GameplayVerified, true, false, true),
         273 => new(VerificationClassification.Experimental, true, false),
+        274 => new(VerificationClassification.Experimental, true, false),
         _ when MechanicVerificationCatalogue.HistoricalConfirmed.Contains(id) => new(VerificationClassification.StaticallyVerified, false, false, true),
         _ when MechanicVerificationCatalogue.Experimental.Contains(id) => new(VerificationClassification.Experimental, false, false),
         _ when MechanicVerificationCatalogue.PromotionWindows.Contains(id) => new(VerificationClassification.StaticallyVerified, false, false),

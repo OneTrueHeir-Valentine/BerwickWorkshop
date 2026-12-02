@@ -82,6 +82,8 @@ public static class Exporter
         var deployments = new Dictionary<int, byte[]>();
         var placements = new Dictionary<int, byte[]>();
         var changedTexts = session.ChangedTexts;
+        var sharedLoader = new Dictionary<long, DiscPatch>();
+        bool knockAwayMenu = false;
         foreach (var (table, id) in session.EditedRecords)
         {
             if (table == EditSession.Scripts)
@@ -131,14 +133,25 @@ public static class Exporter
                     if (at < 0 || at + 4 > exe.Length) throw new InvalidDataException("The game program is incomplete.");
                     var replacement = edited.AsSpan(i * 4, 4).ToArray();
                     var expected = original.Slice(i * 4, 4).ToArray();
-                    var nativeWrite = new NativePatchWrite(rule.Name, at, expected, replacement);
+                    // The words that load the reserved page are shared by every rule that puts code there.
+                    bool loader = rule.Sites[i].File is not null || rule.Sites[i].Address == GameRules.HeapStartSite;
+                    var nativeWrite = new NativePatchWrite(rule.Name, at, expected, replacement, loader ? NativePatchConflicts.SharedLoader : null);
                     ruleWrites.Add(nativeWrite);
                     nativeWrites.Add(nativeWrite);
-                    patches.Add(new(exe.Offset + at, replacement, expected));
+                    if (loader && sharedLoader.TryGetValue(at, out var written))
+                    {
+                        if (!written.Expected!.AsSpan().SequenceEqual(expected) || !written.Bytes.AsSpan().SequenceEqual(replacement))
+                            throw new EditException($"{rule.Name} and another rule disagree on loading the reserved page.");
+                        continue;
+                    }
+                    var patch = new DiscPatch(exe.Offset + at, replacement, expected);
+                    if (loader) sharedLoader[at] = patch;
+                    patches.Add(patch);
                 }
                 var target = rule.Decode(edited) ?? throw new EditException($"The requested instructions for {rule.Name} aren't recognized.");
                 if (NativeRulePatchPlan.Check(rule, original, target, ruleWrites).FirstOrDefault() is { } incomplete)
                     throw new EditException(incomplete);
+                if (id == GameRules.KnockAwayCommandId && target == 1) knockAwayMenu = true;
                 continue;
             }
             var runs = new List<(int Start, int Length)>();
@@ -174,7 +187,7 @@ public static class Exporter
         }
         if (NativePatchConflicts.Find(nativeWrites).FirstOrDefault() is { } nativeConflict)
             throw new EditException(nativeConflict);
-        if (stable.Count > 0 || furniture.Count > 0 || scripts.Count > 0 || replaced.Count > 0 || deployments.Count > 0 || placements.Count > 0 || changedTexts.Count > 0)
+        if (stable.Count > 0 || furniture.Count > 0 || scripts.Count > 0 || replaced.Count > 0 || deployments.Count > 0 || placements.Count > 0 || changedTexts.Count > 0 || knockAwayMenu)
         {
             // Stable and furniture prices live in compressed event scripts, each stored several times and partly in the same
             // archives; every copy is rewritten in place, one archive at a time.
@@ -217,6 +230,8 @@ public static class Exporter
                 }));
             // Game texts: every copy of sysfont.ar gets the changed entries.
             if (changedTexts.Count > 0) other.AddRange(GameTexts.Edits(archives, changedTexts));
+            // Knock Away as a menu command: its menu entry needs a label in smenui.ar.
+            if (knockAwayMenu) other.AddRange(GameRules.KnockAwayMenuEdits(archives, disc.Profile?.Name == "English v2.3"));
             patches.AddRange(ScriptPrices.Combined(archives, events, other, ArchiveEditing.FixedTops(archives, disc.Profile)));
         }
         return patches.AsReadOnly();

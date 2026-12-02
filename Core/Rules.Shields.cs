@@ -136,6 +136,11 @@ public static partial class GameRules
 
     private static int? GuardDecode(IReadOnlyList<uint> words)
     {
+        // Knock Away as a menu command also loads the reserved page, so with the guard off the last 9 loader words may be loaded.
+        var off = GuardAll(0);
+        int own = off.Length - 9;
+        if (words.Count == off.Length && words.Take(own).SequenceEqual(off.Take(own))
+            && words.Skip(own).SequenceEqual([GameRules.HeapStartReserved, .. GameRules.SegmentReserved])) return 0;
         for (int s = 0; s <= 5; s++) if (GuardAll(s).SequenceEqual(words) || s > 0 && GuardLayout(s, GuardShowOld).SequenceEqual(words)) return s;
         int damage = GuardOriginal.Length + 1;
         var rest = words.Skip(damage).ToArray();
