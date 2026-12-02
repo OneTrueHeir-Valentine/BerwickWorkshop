@@ -322,10 +322,12 @@ public sealed class EditSession
     private static readonly string[] TableOrder = [Items, Characters, Growths, Partners, Bags, Mercenaries, ArmyUnits, Classes, Terrain, TerrainKinds, Rules, StablePrices, FurniturePrices, Recipes, Dishes, Tastes, Deployments, Placements, AnimationSets, AnimationPalettes, MapSprites, ScriptValues, Scripts, Texts];
 
     /// <summary>Project overrides for one record: field values, copy source and display name.</summary>
-    private sealed record RecordState(IReadOnlyDictionary<string, int> Values, int? CopyFrom, string? Name, byte[]? Script = null)
+    private sealed record RecordState(IReadOnlyDictionary<string, int> Values, int? CopyFrom, string? Name, byte[]? Script = null,
+        IReadOnlyDictionary<string, int>? Agreed = null)
     {
         public bool SameAs(RecordState other) => CopyFrom == other.CopyFrom && Name == other.Name
             && Values.Count == other.Values.Count && Values.All(v => other.Values.TryGetValue(v.Key, out int o) && o == v.Value)
+            && (Agreed?.Count ?? 0) == (other.Agreed?.Count ?? 0) && (Agreed ?? new Dictionary<string, int>()).All(a => other.Agreed!.TryGetValue(a.Key, out int o) && o == a.Value)
             && (Script is null ? other.Script is null : other.Script is not null && Script.AsSpan().SequenceEqual(other.Script));
     }
     private sealed record Step(IReadOnlyList<(string Table, int Id, RecordState Before, RecordState After)> Records);
@@ -337,6 +339,10 @@ public sealed class EditSession
     private readonly Dictionary<int, ClassRecord> originalClasses;
     private readonly Dictionary<(string Table, int Id, string Field), int> values = [];
     private readonly Dictionary<(string Table, int Id), int> copies = [];
+    // Fields whose two table copies differ on the disc and that the project writes to both copies anyway, keyed to the value the
+    // copy the game doesn't read held when that was chosen (see TableCopies). Without this, export stops at such a field.
+    // Records show the copy the game reads, so that copy's value is the field's base value.
+    private readonly Dictionary<(string Table, int Id, string Field), int> agreed = [];
     private readonly Dictionary<(string Table, int Id), string> names = [];
     // Events whose lines were changed: the whole new script, decoded.
     private readonly Dictionary<int, byte[]> scripts = [];
@@ -510,7 +516,7 @@ public sealed class EditSession
     public bool IsDirty => position != savedPosition || researchRevision != savedResearchRevision;
     public bool CanUndo => position > 0;
     public bool CanRedo => position < steps.Count;
-    public int ChangeCount => values.Count + copies.Count + names.Count + scripts.Count + texts.Count;
+    public int ChangeCount => values.Count + copies.Count + names.Count + scripts.Count + texts.Count + agreed.Count;
 
     public EditTable Table(string name) => tables.TryGetValue(name, out var t) ? t : throw new EditException("This project contains changes this version can't open.");
 
@@ -524,7 +530,55 @@ public sealed class EditSession
     public int OriginalValue(string table, int id, string field) => ReadValue(table, id, Record(table, id).Span, Table(table).Field(field));
     private int BaseValue(string table, int id, string field) => ReadValue(table, id, BaseRecord(table, id).Span, Table(table).Field(field));
     public int Value(string table, int id, string field) => values.TryGetValue((table, id, field), out int v) ? v : BaseValue(table, id, field);
-    public bool IsEdited(string table, int id) => table == Scripts ? scripts.ContainsKey(id) : table == Texts ? texts.ContainsKey(id) : values.Keys.Any(k => k.Table == table && k.Id == id) || copies.ContainsKey((table, id)) || names.ContainsKey((table, id));
+    public bool IsEdited(string table, int id) => table == Scripts ? scripts.ContainsKey(id) : table == Texts ? texts.ContainsKey(id) : values.Keys.Any(k => k.Table == table && k.Id == id) || copies.ContainsKey((table, id)) || names.ContainsKey((table, id))
+        || agreed.Keys.Any(k => k.Table == table && k.Id == id);
+
+    /// <summary>Fields of one record that the project writes to both table copies although the copies differ, with the value on the disc of the copy the game doesn't read.</summary>
+    public IReadOnlyDictionary<string, int> CopyAgreements(string table, int id) =>
+        agreed.Where(a => a.Key.Table == table && a.Key.Id == id).ToDictionary(a => a.Key.Field, a => a.Value);
+
+    /// <summary>
+    /// Makes both table copies hold one value for each of these differing fields, as one undo step: the first copy's value, or with
+    /// useSecond the second copy's value. That value becomes the field's value, and export writes it to both copies.
+    /// </summary>
+    public bool AgreeCopies(IReadOnlyList<CopyDifference> differences, bool useSecond) =>
+        AgreeCopies(differences, d => useSecond ? d.Second : d.First);
+
+    /// <summary>Both copies get the value the game reads now, for each of these fields, as one undo step. Nothing changes in play.</summary>
+    public bool KeepGameCopies(IReadOnlyList<CopyDifference> differences) => AgreeCopies(differences, TableCopies.Game);
+
+    private bool AgreeCopies(IReadOnlyList<CopyDifference> differences, Func<CopyDifference, int> pick)
+    {
+        if (differences.Count == 0) return false;
+        foreach (var group in differences.GroupBy(d => (d.Table, d.Id)))
+        {
+            var t = Table(group.Key.Table);
+            _ = Record(group.Key.Table, group.Key.Id);
+            var merged = t.Fields.ToDictionary(f => f.Key, f => Value(group.Key.Table, group.Key.Id, f.Key));
+            foreach (var d in group) merged[d.Field.Key] = pick(d);
+            string problem = t.Validate(merged);
+            if (problem.Length > 0) throw new EditException(problem);
+        }
+        return Record(differences.Select(d => (d.Table, d.Id)), () =>
+        {
+            foreach (var d in differences)
+            {
+                agreed[(d.Table, d.Id, d.Field.Key)] = TableCopies.Other(d);
+                Set(d.Table, d.Id, d.Field.Key, pick(d));
+            }
+        });
+    }
+
+    /// <summary>Takes back the choice for these fields (and the value set with it, when the other copy's value was chosen), as one undo step.</summary>
+    public bool ClearCopyAgreements(IReadOnlyList<CopyDifference> differences) =>
+        Record(differences.Select(d => (d.Table, d.Id)), () =>
+        {
+            foreach (var d in differences)
+            {
+                if (!agreed.Remove((d.Table, d.Id, d.Field.Key))) continue;
+                if (Value(d.Table, d.Id, d.Field.Key) == TableCopies.Other(d)) Set(d.Table, d.Id, d.Field.Key, BaseValue(d.Table, d.Id, d.Field.Key));
+            }
+        });
     public int? CopiedFrom(string table, int id) => copies.TryGetValue((table, id), out int from) ? from : null;
     public string? CustomName(string table, int id) => names.TryGetValue((table, id), out var name) ? name : null;
 
@@ -538,7 +592,7 @@ public sealed class EditSession
     }
 
     public IReadOnlyList<(string Table, int Id)> EditedRecords =>
-        values.Keys.Select(k => (k.Table, k.Id)).Concat(copies.Keys).Concat(names.Keys).Concat(scripts.Keys.Select(n => (Scripts, n))).Concat(texts.Keys.Select(n => (Texts, n))).Distinct()
+        values.Keys.Select(k => (k.Table, k.Id)).Concat(agreed.Keys.Select(k => (k.Table, k.Id))).Concat(copies.Keys).Concat(names.Keys).Concat(scripts.Keys.Select(n => (Scripts, n))).Concat(texts.Keys.Select(n => (Texts, n))).Distinct()
               .OrderBy(k => Array.IndexOf(TableOrder, k.Item1)).ThenBy(k => k.Item2).ToList();
 
     public IReadOnlyList<FieldChange> Changes =>
@@ -589,7 +643,8 @@ public sealed class EditSession
 
     private RecordState Capture(string table, int id) => new(
         values.Where(v => v.Key.Table == table && v.Key.Id == id).ToDictionary(v => v.Key.Field, v => v.Value),
-        CopiedFrom(table, id), CustomName(table, id), table == Scripts && scripts.TryGetValue(id, out var script) ? script : table == Texts && texts.TryGetValue(id, out var text) ? text : null);
+        CopiedFrom(table, id), CustomName(table, id), table == Scripts && scripts.TryGetValue(id, out var script) ? script : table == Texts && texts.TryGetValue(id, out var text) ? text : null,
+        agreed.Where(a => a.Key.Table == table && a.Key.Id == id).ToDictionary(a => a.Key.Field, a => a.Value));
 
     private void Restore(string table, int id, RecordState state)
     {
@@ -604,6 +659,8 @@ public sealed class EditSession
             return;
         }
         foreach (var key in values.Keys.Where(k => k.Table == table && k.Id == id).ToList()) values.Remove(key);
+        foreach (var key in agreed.Keys.Where(k => k.Table == table && k.Id == id).ToList()) agreed.Remove(key);
+        foreach (var (field, second) in state.Agreed ?? new Dictionary<string, int>()) agreed[(table, id, field)] = second;
         if (state.CopyFrom is int from) copies[(table, id)] = from; else copies.Remove((table, id));
         if (state.Name is { } name) names[(table, id)] = name; else names.Remove((table, id));
         foreach (var (field, value) in state.Values) values[(table, id, field)] = value;
@@ -823,7 +880,7 @@ public sealed class EditSession
     // Project files
 
     private const string FormatName = "Berwick Workshop project";
-    private const int FormatVersion = 5;
+    private const int FormatVersion = 6;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     private sealed record ProjectChange(string Table, int Id, string? Name, string Field, int Original, int Value);
@@ -832,10 +889,12 @@ public sealed class EditSession
     private sealed record ProjectScript(int Event, string OriginalSha256, string Script);
     private sealed record ProjectText(string Name, string OriginalSha256, string Glyphs);
     public sealed record ProjectResearchNote(string Table, int Id, string Key, string Text);
+    private sealed record ProjectCopyAgreement(string Table, int Id, string Field, int Other);
     private sealed record ProjectFile(string Format, int FormatVersion, string Edition, string EditionSha256, string? AppVersion,
         IReadOnlyList<ProjectChange> Changes, IReadOnlyList<ProjectCopy>? Copies = null, IReadOnlyList<ProjectName>? Names = null,
         IReadOnlyList<ProjectScript>? Scripts = null, IReadOnlyList<ProjectText>? Texts = null,
-        IReadOnlyList<ProjectEvidence>? Evidence = null, IReadOnlyList<ProjectResearchNote>? Notes = null);
+        IReadOnlyList<ProjectEvidence>? Evidence = null, IReadOnlyList<ProjectResearchNote>? Notes = null,
+        IReadOnlyList<ProjectCopyAgreement>? CopyAgreements = null);
 
     private static string Sha(byte[] data) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).ToLowerInvariant();
 
@@ -874,7 +933,7 @@ public sealed class EditSession
         bool extended = copies.Count > 0 || names.Count > 0;
         // Projects with changed scripts need this version; others stay readable by older versions. Built-in evidence is rebuilt on open, so
         // only user notes need format 5.
-        int version = researchNotes.Count > 0 ? FormatVersion
+        int version = agreed.Count > 0 ? FormatVersion : researchNotes.Count > 0 ? 5
             : texts.Count > 0 ? 4 : scripts.Count > 0 ? 3 : extended ? 2 : 1;
         return new ProjectFile(FormatName, version, disc.Edition, disc.Sha256, appVersion,
             values.OrderBy(v => Array.IndexOf(TableOrder, v.Key.Table)).ThenBy(v => v.Key.Id).ThenBy(v => v.Key.Field, StringComparer.Ordinal)
@@ -883,7 +942,9 @@ public sealed class EditSession
             extended ? names.OrderBy(n => n.Key.Id).Select(n => new ProjectName(n.Key.Table, n.Key.Id, n.Value)).ToList() : null,
             scripts.Count > 0 ? scripts.OrderBy(s => s.Key).Select(s => new ProjectScript(s.Key, Sha(scriptRecords.Bytes(s.Key)!), Convert.ToBase64String(s.Value))).ToList() : null,
             texts.Count > 0 ? texts.OrderBy(t => t.Key).Select(t => new ProjectText(TextName(t.Key), Sha(OriginalTextBytes(t.Key)), Convert.ToBase64String(t.Value))).ToList() : null,
-            null, researchNotes.Count > 0 ? ResearchNotes : null);
+            null, researchNotes.Count > 0 ? ResearchNotes : null,
+            agreed.Count > 0 ? agreed.OrderBy(a => Array.IndexOf(TableOrder, a.Key.Table)).ThenBy(a => a.Key.Id).ThenBy(a => a.Key.Field, StringComparer.Ordinal)
+                .Select(a => new ProjectCopyAgreement(a.Key.Table, a.Key.Id, a.Key.Field, a.Value)).ToList() : null);
     }
 
     public void Save(string path, string? appVersion = null)
@@ -1072,6 +1133,22 @@ public sealed class EditSession
             ValidateResearchNoteText(note.Text, location);
             if (!session.researchNotes.TryAdd((note.Table, note.Id, note.Key), note.Text))
                 throw new EditException($"This project contains duplicate research notes for {location}.");
+        }
+        if (file.FormatVersion < 6 && file.CopyAgreements is { Count: > 0 })
+            throw new EditException("This project makes table copies agree but declares a format older than version 6.");
+        if (file.CopyAgreements is { Count: > 0 } agreements)
+        {
+            // Each choice is checked against the disc: the copies must still differ there, and the copy the game doesn't read must still hold the value the project saw.
+            var differences = TableCopies.Find(session).ToDictionary(d => (d.Table, d.Id, d.Field.Key));
+            foreach (var a in agreements)
+            {
+                if (a is null || a.Table is null || a.Field is null) throw new EditException("This project contains an empty table copy choice.");
+                var table = session.Table(a.Table);
+                var field = table.Field(a.Field);
+                if (!differences.TryGetValue((a.Table, a.Id, a.Field), out var d) || TableCopies.Other(d) != a.Other)
+                    throw new EditException($"The disc doesn't match this project: the two copies of {field.Label} of {table.Noun} 0x{a.Id:X3} aren't what the project expects.");
+                if (!session.agreed.TryAdd((a.Table, a.Id, a.Field), a.Other)) throw new EditException("This project lists the same table copy choice twice.");
+            }
         }
         foreach (var (tableName, id) in session.EditedRecords.Where(r => r.Table != Scripts && r.Table != Texts))
         {

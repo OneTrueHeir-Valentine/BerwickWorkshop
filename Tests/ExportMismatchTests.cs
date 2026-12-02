@@ -76,6 +76,51 @@ internal static class ExportMismatchTests
                 var found = PatchChecks.Mismatches(stream, [patches[0], other]);
                 Check(found.Count == 1 && found[0].Describe().StartsWith($"{record}, second copy: Workshop expected"), "The differing copy isn't named.");
             });
+        foreach (var disc in new[] { jp, en })
+            test($"{disc.Edition}: an original disc has no differing table copies", () =>
+            {
+                var session = new EditSession(disc);
+                Check(TableCopies.Find(session).Count == 0, "An original release reported differing copies.");
+            });
+        test($"{en.Edition}: a differing copy is described with names, not numbers", () =>
+        {
+            var session = new EditSession(en);
+            var table = session.Table(EditSession.Characters);
+            var field = table.Fields.Single(f => f.Key == "class");
+            var item = table.Fields.First(f => f.ItemReference);
+            int sword = en.Items.First(i => !i.IsUnused).Id;
+            Check(TableCopies.Describe(session, new(EditSession.Characters, 83, field, 1, 3)) == "Class: first copy Lord (mounted), second copy Knight Lord (mounted), which the game reads",
+                "The class names aren't shown, or the copy the game reads isn't named.");
+            var move = session.Table(EditSession.Classes).Field("move");
+            Check(TableCopies.Describe(session, new(EditSession.Classes, 1, move, 7, 9)) == "Move: first copy 7, which the game reads, second copy 9", "Base data doesn't name the first copy as read.");
+            Check(TableCopies.Show(session, item, 0) == "Empty" && TableCopies.Show(session, item, sword) == session.RecordName(EditSession.Items, sword), "Item names aren't shown.");
+        });
+        test($"{en.Edition}: table copy choices undo, count, save and refuse a disc whose copies match", () =>
+        {
+            var session = new EditSession(en);
+            var field = session.Table(EditSession.Characters).Field("class");
+            int read = session.Value(EditSession.Characters, 83, "class");
+            // Starting records show the second copy, which the game reads; here the first copy (not read) holds another class.
+            Check(TableCopies.GameCopy(EditSession.Characters) == 1 && TableCopies.GameCopy(EditSession.Bags) == 1 && TableCopies.GameCopy(EditSession.Classes) == 0, "Unexpected copy the game reads.");
+            var difference = new CopyDifference(EditSession.Characters, 83, field, read + 2, read);
+            Check(session.AgreeCopies([difference], useSecond: false), "The choice wasn't recorded.");
+            Check(session.Value(EditSession.Characters, 83, "class") == read + 2 && session.ChangeCount == 2
+                && session.CopyAgreements(EditSession.Characters, 83)["class"] == read + 2, "Using the first copy didn't set the value and the choice.");
+            Check(ChangeManifest.Build(session).Any(c => c.Key == "class#copies" && c.Kind == "Copies" && c.Field.Contains("first copy, not read by the game")), "The review doesn't list the choice.");
+            session.Undo();
+            Check(session.ChangeCount == 0 && session.Value(EditSession.Characters, 83, "class") == read, "Undo left the choice.");
+            session.Redo();
+            Check(session.ChangeCount == 2, "Redo lost the choice.");
+            Check(session.ClearCopyAgreements([difference]) && session.ChangeCount == 0 && session.Value(EditSession.Characters, 83, "class") == read, "Undoing the choice left a change.");
+            Check(session.KeepGameCopies([difference]) && session.ChangeCount == 1 && session.Value(EditSession.Characters, 83, "class") == read, "Keeping what the game reads changed the value.");
+            // On the original disc the copies match, so writing the value the game reads to both changes nothing.
+            Check(Exporter.PatchesFor(session, en).Count == 0, "A choice on matching copies wrote something.");
+            string json = session.ToJson();
+            Check(json.Contains("\"copyAgreements\"") && json.Contains("\"formatVersion\": 6"), "The choice isn't saved as format 6.");
+            string message = "";
+            try { EditSession.FromJson(en, json); } catch (EditException ex) { message = ex.Message; }
+            Check(message.Contains("aren't what the project expects"), $"A project whose copies no longer differ was accepted: {message}");
+        });
         test($"{en.Edition}: rule and archive changes are named", () =>
         {
             var session = new EditSession(en);

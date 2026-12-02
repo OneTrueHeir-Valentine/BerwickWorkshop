@@ -179,21 +179,37 @@ public static class Exporter
                 }
                 continue;
             }
-            for (int i = 0; i < edited.Length; i++)
-            {
-                if (edited[i] == original[i]) continue;
-                int start = i;
-                while (i < edited.Length && edited[i] != original[i]) i++;
-                runs.Add((start, i - start));
-            }
             var locations = RecordLocations(disc, table, id);
             string record = RecordLabel(session, table, id);
+            var agreed = session.CopyAgreements(table, id);
             for (int c = 0; c < locations.Count; c++)
             {
                 var (file, location) = locations[c];
                 if (location < 0 || location + edited.Length > file.Length) throw new InvalidDataException("The game data is incomplete.");
+                // What this copy holds: the record's bytes (from the copy the game reads), except in the other copy where the project
+                // chose to make differing copies agree. There that copy's own bytes are expected, so they're overwritten on purpose and nowhere else.
+                var expected = original.ToArray();
+                if (locations.Count > 1 && c != TableCopies.GameCopy(table) && agreed.Count > 0)
+                {
+                    var held = new byte[edited.Length];
+                    using (var stream = new FileStream(disc.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        stream.Position = file.Offset + location;
+                        stream.ReadExactly(held);
+                    }
+                    foreach (var field in session.Table(table).Fields.Where(f => agreed.ContainsKey(f.Key)))
+                        for (int b = field.Offset; b < field.Offset + (field.Bit + field.Width + 7) / 8 && b < held.Length; b++) expected[b] = held[b];
+                }
+                runs.Clear();
+                for (int i = 0; i < edited.Length; i++)
+                {
+                    if (edited[i] == expected[i]) continue;
+                    int start = i;
+                    while (i < edited.Length && edited[i] != expected[i]) i++;
+                    runs.Add((start, i - start));
+                }
                 foreach (var (start, length) in runs)
-                    patches.Add(new(file.Offset + location + start, edited.AsSpan(start, length).ToArray(), original.Slice(start, length).ToArray())
+                    patches.Add(new(file.Offset + location + start, edited.AsSpan(start, length).ToArray(), expected.AsSpan(start, length).ToArray())
                         { Source = new($"{record}, {FieldNames(session, table, start, length)}{CopyText(c, locations.Count)}", table, id) });
             }
         }

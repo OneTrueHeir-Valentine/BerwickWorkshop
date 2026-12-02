@@ -57,6 +57,13 @@ public static class ChangeManifest
                 Add(field.Key, field.Group.Length > 0 ? $"{field.Group}: {field.Label}" : field.Label, Format(before), Format(after), file,
                     table == EditSession.Rules ? "Rule" : "Field");
             }
+            // Fields whose two table copies differ and are written to both: the copy the game doesn't read gets the record's value too.
+            foreach (var (key, other) in session.CopyAgreements(table, id))
+            {
+                var field = session.Table(table).Field(key);
+                Add(key + "#copies", $"{(field.Group.Length > 0 ? $"{field.Group}: {field.Label}" : field.Label)} ({(TableCopies.GameCopy(table) == 0 ? "second" : "first")} copy, not read by the game)",
+                    TableCopies.Show(session, field, other), TableCopies.Show(session, field, session.Value(table, id, key)), file, "Copies");
+            }
         }
         return new(rows.Select(row => row with { Evidence = session.EvidenceFor(row) }).ToList().AsReadOnly(),
             warnings.AsReadOnly());
