@@ -88,7 +88,7 @@ public static class Exporter
         var deployments = new Dictionary<int, byte[]>();
         var placements = new Dictionary<int, byte[]>();
         var changedTexts = session.ChangedTexts;
-        var sharedLoader = new Dictionary<long, DiscPatch>();
+        bool sharedLoaderEdited = false;
         bool knockAwayMenu = false;
         foreach (var (table, id) in session.EditedRecords)
         {
@@ -131,32 +131,25 @@ public static class Exporter
                 // Each instruction of a rule lives at its own address in the game program.
                 var exe = disc.ExecutableFile ?? throw new EditException("The game program wasn't found on this disc.");
                 var rule = GameRules.ById(id);
+                original = disc.OriginalRuleBytes(id).Span;
+                sharedLoaderEdited |= rule.Sites.Any(GameRules.IsSharedLoaderSite);
                 var ruleWrites = new List<NativePatchWrite>();
                 for (int i = 0; i < rule.Sites.Count; i++)
                 {
+                    if (GameRules.IsSharedLoaderSite(rule.Sites[i])) continue;
                     if (edited.AsSpan(i * 4, 4).SequenceEqual(original.Slice(i * 4, 4))) continue;
                     long at = rule.Sites[i].FileOffset;
                     if (at < 0 || at + 4 > exe.Length) throw new InvalidDataException("The game program is incomplete.");
                     var replacement = edited.AsSpan(i * 4, 4).ToArray();
                     var expected = original.Slice(i * 4, 4).ToArray();
-                    // The words that load the reserved page are shared by every rule that puts code there.
-                    bool loader = rule.Sites[i].File is not null || rule.Sites[i].Address == GameRules.HeapStartSite;
-                    var nativeWrite = new NativePatchWrite(rule.Name, at, expected, replacement, loader ? NativePatchConflicts.SharedLoader : null);
+                    var nativeWrite = new NativePatchWrite(rule.Name, at, expected, replacement);
                     ruleWrites.Add(nativeWrite);
                     nativeWrites.Add(nativeWrite);
-                    if (loader && sharedLoader.TryGetValue(at, out var written))
-                    {
-                        if (!written.Expected!.AsSpan().SequenceEqual(expected) || !written.Bytes.AsSpan().SequenceEqual(replacement))
-                            throw new EditException($"{rule.Name} and another rule disagree on loading the reserved page.");
-                        continue;
-                    }
-                    var patch = new DiscPatch(exe.Offset + at, replacement, expected)
-                        { Source = new($"{rule.Name}, game program instruction at 0x{rule.Sites[i].Address:X8}", table, id) };
-                    if (loader) sharedLoader[at] = patch;
-                    patches.Add(patch);
+                    patches.Add(new DiscPatch(exe.Offset + at, replacement, expected)
+                        { Source = new($"{rule.Name}, game program instruction at 0x{rule.Sites[i].Address:X8}", table, id) });
                 }
                 var target = rule.Decode(edited) ?? throw new EditException($"The requested instructions for {rule.Name} aren't recognized.");
-                if (NativeRulePatchPlan.Check(rule, original, target, ruleWrites).FirstOrDefault() is { } incomplete)
+                if (NativeRulePatchPlan.Check(rule, original, target, ruleWrites, includeSharedLoader: false).FirstOrDefault() is { } incomplete)
                     throw new EditException(incomplete);
                 if (id == GameRules.KnockAwayCommandId && target == 1) knockAwayMenu = true;
                 continue;
@@ -211,6 +204,21 @@ public static class Exporter
                 foreach (var (start, length) in runs)
                     patches.Add(new(file.Offset + location + start, edited.AsSpan(start, length).ToArray(), expected.AsSpan(start, length).ToArray())
                         { Source = new($"{record}, {FieldNames(session, table, start, length)}{CopyText(c, locations.Count)}", table, id) });
+            }
+        }
+        if (sharedLoaderEdited)
+        {
+            var exe = disc.ExecutableFile ?? throw new EditException("The game program wasn't found on this disc.");
+            foreach (var word in NativeExtensionActivation.PlanForRules(disc, session))
+            {
+                if (word.FileOffset < 0 || word.FileOffset + 4 > exe.Length)
+                    throw new InvalidDataException("The game program is incomplete.");
+                var expected = new byte[4]; var replacement = new byte[4];
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(expected, word.Expected);
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(replacement, word.Replacement);
+                nativeWrites.Add(new NativePatchWrite("Shared executable loader", word.FileOffset, expected, replacement));
+                patches.Add(new DiscPatch(exe.Offset + word.FileOffset, replacement, expected)
+                    { Source = new("Shared executable loader", EditSession.Rules) });
             }
         }
         if (NativePatchConflicts.Find(nativeWrites).FirstOrDefault() is { } nativeConflict)

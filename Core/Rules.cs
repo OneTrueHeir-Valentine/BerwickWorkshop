@@ -154,6 +154,10 @@ public static partial class GameRules
     internal const long SegmentHeader = 0x74;
     internal static readonly uint[] SegmentOriginal = [1, 0x3B4780, 0x00570380, 0x00570380, 0, 0, 6, 0x10];
     internal static readonly uint[] SegmentReserved = [1, (uint)ReservedFile, ReservedAddress, ReservedAddress, ReservedLength, ReservedLength, 7, 0x80];
+    internal static bool IsSharedLoaderSite(RuleSite site) =>
+        site.FileOffset == FileOf(HeapStartSite) ||
+        (site.FileOffset >= SegmentHeader && site.FileOffset < SegmentHeader + 32 && (site.FileOffset - SegmentHeader) % 4 == 0);
+
     /// <summary>The sites that load the reserved page, set whenever a rule places code there.</summary>
     internal static IEnumerable<RuleSite> ReservedPageSites(Func<int, bool> uses) =>
         new[] { new RuleSite(HeapStartSite, s => uses(s) ? HeapStartReserved : HeapStartOriginal, w => null) { Live = false } }
@@ -1239,7 +1243,7 @@ public static partial class GameRules
     {
         var copy = executable.ToArray();
         foreach (var rule in All)
-            if (rule.Decode(WordsAt(copy, rule)) is not null)
+            if (rule.Decode(rule.Sites.Any(IsSharedLoaderSite) ? WordsAt(executable, rule) : WordsAt(copy, rule)) is not null)
             {
                 var original = rule.Original;
                 for (int i = 0; i < rule.Sites.Count; i++)

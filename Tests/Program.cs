@@ -66,6 +66,7 @@ if (args is ["--xdelta-ui"])
 if (args is ["--native-safety-tests"])
 {
     NativePatchConflictTests.Run(Test);
+    SharedLoaderOwnershipTests.Run(Test);
     NativeExtensionActivationTests.Run(Test);
     NativeExtensionLayoutTests.Run(Test);
     Console.WriteLine($"{passed} passed, {failed} failed");
@@ -564,6 +565,7 @@ NativeElfMetadataTests.Run(Test);
 MechanicVerificationTests.Run(Test);
 CombinedAcceptanceTests.Run(Test);
 NativePatchConflictTests.Run(Test);
+SharedLoaderOwnershipTests.Run(Test);
 NativeSiteInventoryTests.Run(Test);
 RuleInventoryTests.Run(Test);
 RuleAndFieldTests.Run(Test);

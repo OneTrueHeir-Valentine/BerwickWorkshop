@@ -75,6 +75,19 @@ public sealed record InspectionResult(string Path, long Size, string Serial, str
     public IReadOnlyDictionary<int, ReadOnlyMemory<byte>> ArmyUnitBytes { get; init; } = new Dictionary<int, ReadOnlyMemory<byte>>();
     /// <summary>Instruction word at each game rule site, for rules whose current instruction is recognised.</summary>
     public IReadOnlyDictionary<int, ReadOnlyMemory<byte>> RuleWords { get; init; } = new Dictionary<int, ReadOnlyMemory<byte>>();
+    // Keep the exact source instructions alongside the normalized settings used by the editor.
+    public IReadOnlyDictionary<int, ReadOnlyMemory<byte>>? ObservedRuleWords { get; init; }
+    public ReadOnlyMemory<byte> OriginalRuleBytes(int id)
+    {
+        if (ObservedRuleWords is not null)
+        {
+            if (ObservedRuleWords.TryGetValue(id, out var observed)) return observed;
+            throw new EditException("The original rule instructions are unavailable.");
+        }
+        // Synthetic original-disc fixtures predate the observed instruction records.
+        if (IsVerifiedOriginal && RuleWords.TryGetValue(id, out var original)) return original;
+        throw new EditException("The original rule instructions are unavailable. Open the source disc again.");
+    }
     public IsoEntry? ExecutableFile { get; init; }
     /// <summary>Stable price of each horse (4 bytes, little-endian), when the disc's stable event has the known layout.</summary>
     public IReadOnlyDictionary<int, ReadOnlyMemory<byte>> StablePriceBytes { get; init; } = new Dictionary<int, ReadOnlyMemory<byte>>();
@@ -268,9 +281,18 @@ public static class Inspector
             catch (InvalidDataException) { armies.Clear();armyUnitBytes.Clear(); }
         }
         var ruleWords=new Dictionary<int,ReadOnlyMemory<byte>>();
+        var observedRuleWords=new Dictionary<int,ReadOnlyMemory<byte>>();
         if (profile is not null)
             foreach(var rule in GameRules.All)
-                if(rule.Decode(GameRules.WordsAt(exe,rule)) is int setting) ruleWords[rule.Id]=rule.EncodeBytes(setting);
+            {
+                var words = GameRules.WordsAt(exe, rule);
+                if (rule.Decode(words) is not int setting) continue;
+                var raw = new byte[rule.Length];
+                for (int i = 0; i < words.Length; i++)
+                    BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(i * 4, 4), words[i]);
+                observedRuleWords[rule.Id] = raw;
+                ruleWords[rule.Id] = rule.EncodeBytes(setting);
+            }
         var stablePrices=new Dictionary<int,ReadOnlyMemory<byte>>();
         if (profile is not null)
         {
@@ -317,6 +339,6 @@ public static class Inspector
         }
         string serial=Regex.Replace(bootName,"_","-").Replace(".","");
         string version=Regex.Match(config,@"(?im)^\s*VER\s*=\s*([^\r\n]+)").Groups[1].Value.Trim();
-        return new(System.IO.Path.GetFullPath(path),stream.Length,serial,version,$"{crc:X8}",hash,exeHash,profile,iso.Entries,items.AsReadOnly(),tableDifferences) { Characters=characters.AsReadOnly(),CharacterCopiesMatch=characterCopiesMatch,Classes=classes.AsReadOnly(),ClassCopiesMatch=classCopiesMatch,ItemBytes=itemBytes,UnitBytes=unitBytes,GrowthBytes=growthBytes,ClassBytes=classBytes,MovementTypes=movementTypes.AsReadOnly(),TerrainBytes=terrainBytes,TerrainCopiesMatch=terrainCopiesMatch,TerrainKinds=terrainKinds.AsReadOnly(),TerrainKindBytes=terrainKindBytes,TerrainKindCopiesMatch=terrainKindCopiesMatch,CharacterOffsets=characterOffsets,PartnerBytes=partnerBytes,PartnerRows=partnerRows,PartnerCopiesMatch=partnerCopiesMatch,BagBytes=bagBytes,MercenaryBytes=mercenaryBytes,MercenaryRows=mercenaryRows,RecipeBytes=recipeBytes,RecipeRows=recipeRows,DishBytes=dishBytes,DishRows=dishRows,TasteBytes=tasteBytes,TasteRows=tasteRows,Armies=armies.AsReadOnly(),ArmyUnitBytes=armyUnitBytes,IsModified=modified,RuleWords=ruleWords,ExecutableFile=exeEntry,StablePriceBytes=stablePrices,FurniturePriceBytes=furniturePrices,AnimationSetBytes=animationSets,AnimationPaletteBytes=animationPalettes,AnimationRowOffsets=animationOffsets,AnimationSetsOnDisc=setsOnDisc,MapSpriteBytes=mapSprites };
+        return new(System.IO.Path.GetFullPath(path),stream.Length,serial,version,$"{crc:X8}",hash,exeHash,profile,iso.Entries,items.AsReadOnly(),tableDifferences) { Characters=characters.AsReadOnly(),CharacterCopiesMatch=characterCopiesMatch,Classes=classes.AsReadOnly(),ClassCopiesMatch=classCopiesMatch,ItemBytes=itemBytes,UnitBytes=unitBytes,GrowthBytes=growthBytes,ClassBytes=classBytes,MovementTypes=movementTypes.AsReadOnly(),TerrainBytes=terrainBytes,TerrainCopiesMatch=terrainCopiesMatch,TerrainKinds=terrainKinds.AsReadOnly(),TerrainKindBytes=terrainKindBytes,TerrainKindCopiesMatch=terrainKindCopiesMatch,CharacterOffsets=characterOffsets,PartnerBytes=partnerBytes,PartnerRows=partnerRows,PartnerCopiesMatch=partnerCopiesMatch,BagBytes=bagBytes,MercenaryBytes=mercenaryBytes,MercenaryRows=mercenaryRows,RecipeBytes=recipeBytes,RecipeRows=recipeRows,DishBytes=dishBytes,DishRows=dishRows,TasteBytes=tasteBytes,TasteRows=tasteRows,Armies=armies.AsReadOnly(),ArmyUnitBytes=armyUnitBytes,IsModified=modified,RuleWords=ruleWords,ObservedRuleWords=observedRuleWords,ExecutableFile=exeEntry,StablePriceBytes=stablePrices,FurniturePriceBytes=furniturePrices,AnimationSetBytes=animationSets,AnimationPaletteBytes=animationPalettes,AnimationRowOffsets=animationOffsets,AnimationSetsOnDisc=setsOnDisc,MapSpriteBytes=mapSprites };
     }
 }

@@ -3,7 +3,7 @@ namespace Berwick.Core;
 /// <summary>Checks that a rule's writes add up to one complete, known setting.</summary>
 public static class NativeRulePatchPlan
 {
-    public static IReadOnlyList<string> Check(GameRule rule, ReadOnlySpan<byte> original, int setting, IReadOnlyList<NativePatchWrite> writes)
+    public static IReadOnlyList<string> Check(GameRule rule, ReadOnlySpan<byte> original, int setting, IReadOnlyList<NativePatchWrite> writes, bool includeSharedLoader = true)
     {
         if (original.Length != rule.Length) throw new EditException($"The original instructions for {rule.Name} are incomplete.");
         var desired = rule.EncodeBytes(setting);
@@ -13,6 +13,7 @@ public static class NativeRulePatchPlan
         var expectedOffsets = new HashSet<long>();
         for (int i = 0; i < rule.Sites.Count; i++)
         {
+            if (!includeSharedLoader && GameRules.IsSharedLoaderSite(rule.Sites[i])) continue;
             long offset = rule.Sites[i].FileOffset;
             var before = original.Slice(i * 4, 4);
             var after = desired.AsSpan(i * 4, 4);
